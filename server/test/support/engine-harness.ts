@@ -5,7 +5,7 @@ import { PassThrough } from 'node:stream';
 import type { RunRequest } from '../../src/agent/coding-agent.ts';
 import { type ClaudeAgentDeps, ClaudeSdkAgent } from '../../src/agent/claude/sdk-agent.ts';
 import type { AgentConfig } from '../../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import { claudeUsage } from '../../src/db/schema.ts';
 import { agentSettings } from '../../src/setting/agent-settings.ts';
 import { Settings } from '../../src/setting/settings.ts';

@@ -1,7 +1,7 @@
+import { repeat } from '@forgestead/agent-core/platform/schedule.ts';
 import { describe, expect, test } from 'bun:test';
 
 import { IssueScheduler } from '../src/issue/scheduler.ts';
-import { repeat } from '../src/platform/schedule.ts';
 
 describe('주기 작업', () => {
   const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));

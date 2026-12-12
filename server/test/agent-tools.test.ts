@@ -1,11 +1,11 @@
+import { locateClaude } from '@forgestead/agent-core/claude/locator.ts';
+import { describeTool, firstLines, parseResult, resultText } from '@forgestead/agent-core/claude/stream.ts';
 import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import type { Stage } from '../src/agent/coding-agent.ts';
-import { locateClaude } from '../src/agent/claude/locator.ts';
-import { describeTool, firstLines, parseResult, resultText } from '../src/agent/claude/stream.ts';
 import { allowList, askFreeNames, disallowedTools, EDIT_TOOLS, permissionMode, REVIEW_SECRET_READS, REVIEW_TOOLS, skillStageKey, stageNote } from '../src/agent/claude/tools.ts';
 
 const STAGES: readonly Stage[] = ['ANALYZE', 'FIX', 'VERIFY', 'REVIEW'];

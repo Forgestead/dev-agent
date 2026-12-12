@@ -1,10 +1,11 @@
+import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { githubConfig } from '../src/config/github.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { botSetting } from '../src/db/schema.ts';
 import type { GitHubProbe } from '../src/ops/github-check.ts';
 import {
@@ -22,7 +23,6 @@ import {
   toolCheck,
   workDirCheck,
 } from '../src/ops/doctor.ts';
-import type { PortHealth } from '../src/platform/port-health.ts';
 
 const health = (provider: string, status: PortHealth['status'], summary: string, details: Record<string, unknown> = {}): PortHealth => ({ provider, status, summary, details });
 

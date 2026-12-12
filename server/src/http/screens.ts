@@ -1,6 +1,7 @@
+import { serveEmbedded } from '@forgestead/agent-core/http/embedded-static.ts';
+import { serveStatic } from '@forgestead/agent-core/http/static.ts';
+
 import { APP_DIR, type Screen, screenOf } from '../api/screens.ts';
-import { serveEmbedded } from './embedded-static.ts';
-import { serveStatic } from './static.ts';
 
 /**
  * 화면 주소 처리. 화면 앱(`web/` 의 빌드 결과 — 정적 파일 폴더의 `app/`)이 상단바와 탭을 맡는다:

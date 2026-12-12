@@ -1,8 +1,8 @@
+import { isLimitText, parseReset } from '@forgestead/agent-core/usage/limit-text.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { claudeUsage } from '../src/db/schema.ts';
-import { isLimitText, parseReset } from '../src/usage/limit-text.ts';
 import { tokensOf, UsageLog } from '../src/usage/usage-log.ts';
 
 const databases: AppDatabase[] = [];

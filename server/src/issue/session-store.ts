@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, notInArray } from 'drizzle-orm';
 
 import type { IssueSessionView } from '../api/agent.ts';
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { issueSession, prReview } from '../db/schema.ts';
 import { FINISHED, type IssueSession, isActive, isPending, isWaiting, NEW, NOT_ACTIVE, PREPARING, READY, WAITING } from './session.ts';
 

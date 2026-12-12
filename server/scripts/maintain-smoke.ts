@@ -7,17 +7,17 @@
  *
  * 로그인된 Claude Code 가 설치돼 있어야 한다. 임시 폴더에서 돌리고, 끝나면 폴더를 지운다.
  */
+import { listen } from '@forgestead/agent-core/http/listen.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createServices } from '../src/boot/services.ts';
 import { loadConfig } from '../src/config/config.ts';
-import { openDatabase } from '../src/db/database.ts';
+import { openDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
-import { listen } from '../src/http/listen.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
-import { realPath, sameFile } from '../src/platform/real-path.ts';
 
 const MODEL = 'haiku';
 const STEP_TIMEOUT_MS = 10 * 60_000;

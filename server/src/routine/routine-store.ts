@@ -1,6 +1,6 @@
 import { asc, eq, sql } from 'drizzle-orm';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { routine } from '../db/schema.ts';
 import type { Routine, RoutineValues } from './routine.ts';
 

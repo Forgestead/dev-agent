@@ -1,7 +1,7 @@
+import { log } from '@forgestead/agent-core/log.ts';
 import { mkdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { log } from '../log.ts';
 import type { Settings } from '../setting/settings.ts';
 import { DEFAULT_SKILLS } from './default-skills.ts';
 import { type AgentSkill, appliesTo, INLINE_MAX, NOTE_MAX, REVIEW_STAGE, type SkillInput, validate } from './skill.ts';

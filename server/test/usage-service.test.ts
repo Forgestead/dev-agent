@@ -4,7 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { UsageConfig } from '../src/config/usage.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { Settings } from '../src/setting/settings.ts';
 import { type UsageEntry, UsageLog } from '../src/usage/usage-log.ts';
 import {

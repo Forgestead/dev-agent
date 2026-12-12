@@ -1,3 +1,4 @@
+import { type Listener, listen } from '@forgestead/agent-core/http/listen.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,9 +6,8 @@ import { join } from 'node:path';
 
 import { createServices, type Services } from '../src/boot/services.ts';
 import { loadConfig } from '../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler, type Handler } from '../src/http/app.ts';
-import { type Listener, listen } from '../src/http/listen.ts';
 import { Settings } from '../src/setting/settings.ts';
 
 /**

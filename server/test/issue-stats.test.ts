@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import type { MergeGateView, PrReviewFindingView } from '../src/api/agent.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { issueSession, prReview } from '../src/db/schema.ts';
 import { automationStats, parseStatsDays, STATS_SESSION_MAX, waitReasonGroup } from '../src/issue/stats.ts';
 import {

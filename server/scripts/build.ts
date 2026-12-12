@@ -63,7 +63,7 @@ export function staticAssetsModule(staticDir: string, files: readonly string[], 
 }
 
 const ENTRY = `// 생성됨(scripts/build.ts) — 고치지 말 것
-import { registerEmbeddedStatic } from '../src/http/embedded-static.ts';
+import { registerEmbeddedStatic } from '@forgestead/agent-core/http/embedded-static.ts';
 import { STATIC_FILES } from './static-assets.ts';
 
 registerEmbeddedStatic(STATIC_FILES);

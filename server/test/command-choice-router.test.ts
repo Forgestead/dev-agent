@@ -1,9 +1,9 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { ALREADY, CANCELED, EXPIRED, issueLabel, LABEL_MAX } from '../src/command/choice-router.ts';
 import { NOTIFY_OFF_KEY, NOTICE_ISSUE } from '../src/messenger/messenger-service.ts';
 import type { Choice } from '../src/messenger/port.ts';
-import { InputError } from '../src/platform/input-error.ts';
 import {
   captureLogs,
   incoming,

@@ -1,12 +1,12 @@
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { type WorkspaceConfig, workspaceConfig } from '../../src/config/workspace.ts';
-import { type AppDatabase, openMemoryDatabase } from '../../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import { IssueEventBus } from '../../src/issue/event-bus.ts';
 import { Notifications } from '../../src/notify/notifications.ts';
-import { realPath } from '../../src/platform/real-path.ts';
 import type { AgentModels } from '../../src/setting/agent-settings.ts';
 import { WorkspaceApprovals } from '../../src/workspace/approvals.ts';
 import { WorkspaceCheckpoints } from '../../src/workspace/checkpoints.ts';

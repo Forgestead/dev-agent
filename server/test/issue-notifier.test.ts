@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { UsageLimitError } from '../src/agent/coding-agent.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { IssueNotifier, type SelfChannel, splitMessage, type WaitTarget } from '../src/issue/notifier.ts';
 import { Notifications } from '../src/notify/notifications.ts';
 import { AlertService, errorText } from '../src/ops/alerts.ts';

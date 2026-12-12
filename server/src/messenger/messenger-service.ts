@@ -1,5 +1,6 @@
-import { log } from '../log.ts';
-import { CallStats, type PortHealth, type TestResult } from '../platform/port-health.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { CallStats, type PortHealth, type TestResult } from '@forgestead/agent-core/platform/port-health.ts';
+
 import type { Settings } from '../setting/settings.ts';
 import { type Choice, type MessengerPort, NO_MESSENGER, type SelfInbox } from './port.ts';
 

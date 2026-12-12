@@ -1,11 +1,11 @@
+import { Params } from '@forgestead/agent-core/http/params.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import type { Hono } from 'hono';
 
 import type { ActionResult } from '../api/common.ts';
 import type { SkillList } from '../api/settings.ts';
-import { InputError } from '../platform/input-error.ts';
 import { skillView, STAGES } from '../skill/skill.ts';
 import type { SkillService } from '../skill/skill-service.ts';
-import { Params } from './params.ts';
 
 /** 플랫폼 스킬 등록·수정·삭제 API. 경로·요청·응답은 Java `SkillController` 와 같다. 저장 즉시 다음 에이전트 실행부터 반영된다. */
 export function skillRoutes(skills: SkillService): (app: Hono) => void {

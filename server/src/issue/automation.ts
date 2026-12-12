@@ -1,5 +1,6 @@
+import { log } from '@forgestead/agent-core/log.ts';
+
 import type { AutoMergeMode } from '../api/agent.ts';
-import { log } from '../log.ts';
 import type { Settings } from '../setting/settings.ts';
 import { builtinRiskGlobs, parseRiskLines } from './merge-gate.ts';
 import { sameProject, trimProjectPath } from './project-settings.ts';

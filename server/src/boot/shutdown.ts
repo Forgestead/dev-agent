@@ -1,4 +1,4 @@
-import { log } from '../log.ts';
+import { log } from '@forgestead/agent-core/log.ts';
 
 /** 정리 단계가 이보다 오래 걸리면 기다리지 않고 요청한 코드로 끝낸다. */
 export const SHUTDOWN_DEADLINE_MS = 15_000;

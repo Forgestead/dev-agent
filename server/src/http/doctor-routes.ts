@@ -1,7 +1,7 @@
+import { Params } from '@forgestead/agent-core/http/params.ts';
 import type { Hono } from 'hono';
 
 import type { DoctorReport } from '../ops/doctor.ts';
-import { Params } from './params.ts';
 
 /** 설치 점검을 내는 쪽(조립에서는 `ops/doctor.ts` 의 `Doctor`). */
 export interface DoctorSource {

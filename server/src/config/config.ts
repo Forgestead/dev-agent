@@ -1,10 +1,11 @@
+import { type EnvMap, envValue, isBlank } from '@forgestead/agent-core/config/env.ts';
+import { type AccessConfig, accessConfig } from '@forgestead/agent-core/http/access-control.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { detectRunMode, type RunMode } from '@forgestead/agent-core/platform/run-mode.ts';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import pkg from '../../package.json' with { type: 'json' };
-import { log } from '../log.ts';
-import { detectRunMode, type RunMode } from '../platform/run-mode.ts';
-import { type EnvMap, envValue, isBlank, splitCsv } from './env.ts';
 import { type GitHubConfig, githubConfig } from './github.ts';
 import { type IssueConfig, issueConfig, parseBool, parseCount } from './issue.ts';
 import { type ResearchConfig, researchConfig } from './research.ts';
@@ -16,14 +17,6 @@ import { type UsageConfig, usageConfig } from './usage.ts';
 import { type WorkspaceConfig, workspaceConfig } from './workspace.ts';
 
 export const DEFAULT_PORT = 8777;
-
-/** 접근 제어 설정. 뜻은 `http/access-control.ts`. */
-export interface AccessConfig {
-  /** 루프백 외에 상태 변경 요청을 허용할 Origin(정확히 일치). */
-  readonly allowedOrigins: readonly string[];
-  /** 이 PC 외에 받아 줄 Host 이름(소문자, 포트 제외). 허용 Origin 의 호스트를 포함한다. */
-  readonly allowedHosts: ReadonlySet<string>;
-}
 
 export interface AppConfig {
   /** 작업 디렉터리(홈): `.env`·DB·로그가 놓이는 곳. 실행한 현재 디렉터리다. */
@@ -119,28 +112,6 @@ function agentConfig(get: (key: string) => string | undefined): AgentConfig {
     reviewerTimeoutMs: count('ISSUE_VERIFY_REVIEWER_TIMEOUT_MS', 3_600_000),
     idleTimeoutMs: count('ISSUE_AGENT_IDLE_TIMEOUT_MS', 2_700_000),
   };
-}
-
-export function accessConfig(originsCsv: string | undefined, hostsCsv: string | undefined): AccessConfig {
-  const allowedOrigins = splitCsv(originsCsv);
-  const hosts = new Set(splitCsv(hostsCsv).map((h) => h.toLowerCase()));
-  for (const origin of allowedOrigins) {
-    // 잘못 적은 Origin 은 Host 허용에 쓰지 않는다(Origin 확인에서는 그대로 정확히 일치 비교)
-    const host = hostOf(origin);
-    if (host !== null) {
-      hosts.add(host);
-    }
-  }
-  return { allowedOrigins, allowedHosts: hosts };
-}
-
-function hostOf(origin: string): string | null {
-  try {
-    const host = new URL(origin).hostname;
-    return host === '' ? null : host.toLowerCase();
-  } catch {
-    return null;
-  }
 }
 
 /** 포트는 십진 숫자 1~65535 만 받는다. 0(빈 포트)은 화면 주소가 기동마다 달라지므로 받지 않는다. */

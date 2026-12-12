@@ -6,7 +6,7 @@
 // 2000 events on a DONE session and 596 bulk sessions. Deterministic (fixed seed).
 import { join } from 'node:path';
 
-import { openDatabase } from '../../server/src/db/database.ts';
+import { openDatabase } from '../../server/src/db/open.ts';
 import { mulberry32 } from './rng.ts';
 
 const SEED = 20261126;

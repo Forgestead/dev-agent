@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { CodingAgent, ReviewRequest, ReviewRun, RunInfo, RunRequest, RunResult } from '../../src/agent/coding-agent.ts';
 import type { AutoMergeMode } from '../../src/api/agent.ts';
 import { issueConfig, type IssueConfig } from '../../src/config/issue.ts';
-import { type AppDatabase, openMemoryDatabase } from '../../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import { IssueAgentService } from '../../src/issue/agent-service.ts';
 import { type IssueAutomation, issueAutomation, KEY_AUTO_MERGE } from '../../src/issue/automation.ts';
 import { IssueEventBus, type IssueEventView } from '../../src/issue/event-bus.ts';

@@ -1,3 +1,6 @@
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
+import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +9,7 @@ import { join } from 'node:path';
 import { AgentError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { type MaintainConfig, maintainConfig } from '../src/config/maintain.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
 import { maintainRoutes } from '../src/http/maintain-routes.ts';
 import { IssueEventBus } from '../src/issue/event-bus.ts';
@@ -15,9 +18,6 @@ import { systemPrompt } from '../src/maintain/prompts.ts';
 import { type GitFn, MaintainService, locateRepo, runCommand, runGit } from '../src/maintain/service.ts';
 import { MaintainStore } from '../src/maintain/store.ts';
 import { Notifications } from '../src/notify/notifications.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
-import type { RunningProgram } from '../src/platform/running-build.ts';
-import { realPath } from '../src/platform/real-path.ts';
 import { FakeAgent, result } from './support/issue-harness.ts';
 
 /** 켜진 설치의 응답으로 좁힌다(꺼져 있으면 시험 실패). */

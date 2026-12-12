@@ -1,9 +1,10 @@
+import type { StreamMessage } from '@forgestead/agent-core/claude/stream.ts';
+import { realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
+
 import type { ReviewEngine } from '../../api/agent.ts';
-import { realPathOr } from '../../platform/real-path.ts';
 import { AgentError, AgentTimeoutError, type Listener, type ReviewPass, type ReviewRequest, type ReviewRun, type RunResult, UsageLimitError } from '../coding-agent.ts';
 import { codeReviewAvailable, type DetectContext, detectCodeReview, detectDiffReview } from './review-detect.ts';
 import { builtinReviewPrompt, codeReviewPrompt, rulesReviewPrompt } from './review-prompts.ts';
-import type { StreamMessage } from './stream.ts';
 
 /**
  * PR 리뷰 한 번(`CodingAgent.review`)의 흐름: 주 차례(`/code-review`, 없으면 내장 리뷰어) → 맞춤 규칙 차례(규칙이 있고 주 차례가 온전했을 때).

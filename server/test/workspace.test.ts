@@ -1,10 +1,10 @@
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, parse } from 'node:path';
 
 import { AgentError, isSessionMissing } from '../src/agent/coding-agent.ts';
-import { realPath } from '../src/platform/real-path.ts';
 import { MAX_PENDING_PER_TURN, WorkspaceApprovals } from '../src/workspace/approvals.ts';
 import { bashLimitMinutes, systemPrompt } from '../src/workspace/prompts.ts';
 import { READ_TOOLS } from '../src/workspace/service.ts';

@@ -1,6 +1,6 @@
 import { asc, desc, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { researchJob } from '../db/schema.ts';
 import { NEW, RUNNING, type ResearchJob } from './job.ts';
 

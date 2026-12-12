@@ -1,11 +1,11 @@
+import { envValue, readEnvFile, splitCsv } from '@forgestead/agent-core/config/env.ts';
+import { detectRunMode, supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { DEFAULT_PORT, loadConfig } from '../src/config/config.ts';
-import { envValue, readEnvFile, splitCsv } from '../src/config/env.ts';
-import { detectRunMode, supervised } from '../src/platform/run-mode.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'dev-agent-config-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

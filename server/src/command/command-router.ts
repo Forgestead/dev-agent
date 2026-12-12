@@ -1,9 +1,10 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
 import type { IssueAgentService } from '../issue/agent-service.ts';
-import { log } from '../log.ts';
 import { ASK_PROJECT, ISSUE_REPO, MENU_TTL_MS, type ChoiceRegistry, REMOVE_PICK, ARG_PROJECT } from '../messenger/choices.ts';
 import { describe, type MessengerService } from '../messenger/messenger-service.ts';
 import type { Choice } from '../messenger/port.ts';
-import { InputError } from '../platform/input-error.ts';
 import type { ResearchService } from '../research/service.ts';
 import type { WorkspaceService } from '../workspace/service.ts';
 import { PFX as WORK_PREFIX } from '../workspace/workspace.ts';

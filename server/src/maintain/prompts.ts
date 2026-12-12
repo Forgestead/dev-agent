@@ -1,4 +1,4 @@
-import { isWindows } from '../platform/os.ts';
+import { isWindows } from '@forgestead/agent-core/platform/os.ts';
 
 /**
  * 플랫폼 관리 세션의 시스템 프롬프트. 저장소 규칙(CLAUDE.md)은 작업 디렉터리에서 Claude Code 가 스스로 읽으므로 여기에는 이 세션만의

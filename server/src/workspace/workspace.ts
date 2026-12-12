@@ -1,10 +1,10 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { statSync } from 'node:fs';
 import { dirname, isAbsolute, sep } from 'node:path';
 
 import type { WorkspaceTurnView } from '../api/workspace.ts';
 import type { workspace, workspaceTurn } from '../db/schema.ts';
-import { InputError } from '../platform/input-error.ts';
-import { realPath, sameFile } from '../platform/real-path.ts';
 
 /**
  * 작업 공간: 사용자가 등록한 로컬 폴더 하나. 이 폴더를 작업 디렉터리로 한 세션과 대화한다.

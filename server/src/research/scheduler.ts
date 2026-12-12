@@ -1,4 +1,5 @@
-import { repeat } from '../platform/schedule.ts';
+import { repeat } from '@forgestead/agent-core/platform/schedule.ts';
+
 import type { RoutineService } from '../routine/routine-service.ts';
 import type { ResearchService } from './service.ts';
 

@@ -1,4 +1,5 @@
-import { log } from '../log.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+
 import { describe, type MessengerService } from '../messenger/messenger-service.ts';
 import type { IncomingMessage } from '../messenger/port.ts';
 import type { Notifications } from '../notify/notifications.ts';

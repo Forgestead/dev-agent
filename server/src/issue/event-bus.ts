@@ -1,10 +1,10 @@
+import { log } from '@forgestead/agent-core/log.ts';
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 
 import type { IssueEventView } from '../api/common.ts';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { issueEvent } from '../db/schema.ts';
-import { log } from '../log.ts';
 
 /**
  * 활동 로그 이벤트 버스: DB(`issue_event`)에 남기고, 듣고 있는 화면(SSE)에 바로 알린다.

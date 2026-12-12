@@ -1,3 +1,6 @@
+import { embeddedStatic, registerEmbeddedStatic, serveEmbedded } from '@forgestead/agent-core/http/embedded-static.ts';
+import { listen } from '@forgestead/agent-core/http/listen.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,9 +9,6 @@ import { join } from 'node:path';
 import { embeddedFiles, listFiles, STATIC_SOURCE, staticAssetsModule } from '../scripts/build.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createHandler } from '../src/http/app.ts';
-import { embeddedStatic, registerEmbeddedStatic, serveEmbedded } from '../src/http/embedded-static.ts';
-import { listen } from '../src/http/listen.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'dev-agent-embedded-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));

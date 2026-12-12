@@ -1,9 +1,9 @@
+import { isBlank } from '@forgestead/agent-core/config/env.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import type { HealthStatus, PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 import { randomInt } from 'node:crypto';
 
-import { isBlank } from '../../config/env.ts';
 import { type TelegramConfig, allowedChatId, apiUrlKind, hasToken } from '../../config/telegram.ts';
-import { log } from '../../log.ts';
-import type { HealthStatus, PortHealth } from '../../platform/port-health.ts';
 import type { Choice, IncomingMessage, MessengerPort, SelfInbox, SelfMessage } from '../port.ts';
 import { type TelegramApi, TelegramApiError } from './api.ts';
 import { ID_FORMAT, InputLinks, fitOne, forceReplyMarkup, inlineMarkup, isHighSurrogate, keyboard } from './choices.ts';

@@ -1,12 +1,12 @@
+import { sessionEnv } from '@forgestead/agent-core/claude/session-env.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { blockCredentials, credentialBlock, emptyGhConfigDir } from '@forgestead/agent-core/platform/credential-block.ts';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { sessionEnv } from '../src/agent/claude/session-env.ts';
 import { VerifyService } from '../src/issue/verify.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
-import { blockCredentials, credentialBlock, emptyGhConfigDir } from '../src/platform/credential-block.ts';
 
 /**
  * 자격 차단 환경(`platform/credential-block.ts`).

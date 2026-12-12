@@ -5,6 +5,8 @@
  * 로그인된 Claude Code 가 설치돼 있어야 한다. 임시 폴더에서 haiku 로 짧게 돌리고, 끝나면 폴더를 지운다.
  */
 import { query as sdkQuery } from '@anthropic-ai/claude-agent-sdk';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { listProcesses } from '@forgestead/agent-core/platform/process-tree.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -13,10 +15,8 @@ import { join } from 'node:path';
 import { AgentError, type Access, type ReviewRun, type RunRequest, type RunResult, type Stage } from '../src/agent/coding-agent.ts';
 import { ClaudeSdkAgent, type QueryFn } from '../src/agent/claude/sdk-agent.ts';
 import { loadConfig } from '../src/config/config.ts';
-import { openMemoryDatabase } from '../src/db/database.ts';
+import { openMemoryDatabase } from '../src/db/open.ts';
 import { claudeUsage } from '../src/db/schema.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
-import { listProcesses } from '../src/platform/process-tree.ts';
 import { agentSettings } from '../src/setting/agent-settings.ts';
 import { Settings } from '../src/setting/settings.ts';
 import { UsageLog } from '../src/usage/usage-log.ts';

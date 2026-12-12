@@ -1,10 +1,10 @@
+import { Params, pathId } from '@forgestead/agent-core/http/params.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import type { Hono } from 'hono';
 
 import type { ActionResult } from '../api/common.ts';
 import type { MaintainSubmit } from '../api/maintain.ts';
 import type { MaintainService } from '../maintain/service.ts';
-import { InputError } from '../platform/input-error.ts';
-import { Params, pathId } from './params.ts';
 
 /**
  * 플랫폼 관리(상단바 렌치 버튼의 채팅 창) API. 경로·요청·응답은 Java `MaintainController` 와 같다.

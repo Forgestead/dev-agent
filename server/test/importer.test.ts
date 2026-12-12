@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import * as schema from '../src/db/schema.ts';
 import { type ImportSource, ImportError, importInto } from '../src/importer/importer.ts';
 import { targetTablesOf, toTarget } from '../src/importer/plan.ts';

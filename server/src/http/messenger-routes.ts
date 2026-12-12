@@ -1,8 +1,8 @@
+import { Params } from '@forgestead/agent-core/http/params.ts';
 import type { Hono } from 'hono';
 
 import type { ActionResult, MessengerNotify } from '../api/common.ts';
 import { type MessengerService, NOTICE_HINTS, NOTICES } from '../messenger/messenger-service.ts';
-import { Params } from './params.ts';
 
 /** 메신저 탭 「메신저 알림」 카드 API. 경로·응답은 Java `AdminController` 의 이 부분과 같다. 바꾼 값은 다음 알림부터 적용된다. */
 export function messengerRoutes(messenger: Pick<MessengerService, 'connected' | 'notifyOn' | 'setNotify'>): (app: Hono) => void {

@@ -1,6 +1,6 @@
+import { log } from '@forgestead/agent-core/log.ts';
 import { resolve } from 'node:path';
 
-import { log } from '../log.ts';
 import { ERROR, GIT, INFO, type IssueEventBus } from './event-bus.ts';
 import type { GitRunner } from './git-runner.ts';
 import type { GitHubClient, Project } from './github-client.ts';

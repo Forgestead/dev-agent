@@ -1,5 +1,6 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
 import type { routine } from '../db/schema.ts';
-import { InputError } from '../platform/input-error.ts';
 import { EFFORTS, MODELS } from '../research/job.ts';
 
 /**

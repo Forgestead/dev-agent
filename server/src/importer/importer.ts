@@ -1,7 +1,7 @@
+import { snapshot } from '@forgestead/agent-core/db/migrate.ts';
 import type { Database, Statement } from 'bun:sqlite';
 
-import { snapshot } from '../db/migrate.ts';
-import type { AppDatabase } from '../db/database.ts';
+import type { AppDatabase } from '../db/open.ts';
 import { convertRow, planTable, type TablePlan, type TargetTable, targetTablesOf } from './plan.ts';
 
 /** 원본 DB(옛 설치의 PostgreSQL). 읽기만 한다. */

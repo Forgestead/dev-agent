@@ -1,7 +1,9 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
 import type { IssueAgentService } from '../issue/agent-service.ts';
 import type { Issue } from '../issue/github-client.ts';
 import { shortSha } from '../issue/texts.ts';
-import { log } from '../log.ts';
 import {
   ARG_BASE,
   ARG_GENERATION,
@@ -37,7 +39,6 @@ import {
 } from '../messenger/choices.ts';
 import { describe, type MessengerService } from '../messenger/messenger-service.ts';
 import type { Choice, IncomingMessage } from '../messenger/port.ts';
-import { InputError } from '../platform/input-error.ts';
 import type { ResearchService } from '../research/service.ts';
 import { FAILURE, ISSUE_PREFIX, RESEARCH_PREFIX } from './command-router.ts';
 

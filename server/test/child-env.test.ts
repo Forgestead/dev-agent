@@ -1,8 +1,7 @@
+import { cleanEnv, isSecretKey, SECRET_KEYS } from '@forgestead/agent-core/platform/child-env.ts';
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-
-import { cleanEnv, isSecretKey, SECRET_KEYS } from '../src/platform/child-env.ts';
 
 test('비밀 변수를 모두 지운다', () => {
   const env = Object.fromEntries(SECRET_KEYS.map((k) => [k, 'secret-value']));

@@ -1,8 +1,8 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { FAILURE, GUIDE } from '../src/command/command-router.ts';
 import { NOTIFY_OFF_KEY, NOTICE_ISSUE } from '../src/messenger/messenger-service.ts';
-import { InputError } from '../src/platform/input-error.ts';
 import { captureLogs, FakeMessengerPort, type MessengerHarness, messengerHarness } from './support/messenger-harness.ts';
 
 /**

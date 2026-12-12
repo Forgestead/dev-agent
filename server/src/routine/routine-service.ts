@@ -1,6 +1,7 @@
-import { log } from '../log.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
 import type { Notifications } from '../notify/notifications.ts';
-import { InputError } from '../platform/input-error.ts';
 import type { ResearchJob } from '../research/job.ts';
 import type { ResearchService } from '../research/service.ts';
 import { MAX_ROUTINES, type Routine, type RoutineInput, isDue, normalize, projectList } from './routine.ts';

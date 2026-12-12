@@ -1,3 +1,4 @@
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +6,6 @@ import { join } from 'node:path';
 
 import { githubConfig } from '../src/config/github.ts';
 import { DIFF_SAFE, GitRunner, MAX_REF_FILES, authEnv } from '../src/issue/git-runner.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
 
 /**
  * 인증 환경변수는 원격 명령에만, 모든 git 호출에 훅·fsmonitor 무력화, 커밋·푸시 전에 worktree 의 `.git` 파일 확인.

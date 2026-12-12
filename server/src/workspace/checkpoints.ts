@@ -1,9 +1,9 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { readFileSync, statSync } from 'node:fs';
 import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { log } from '../log.ts';
-import { InputError } from '../platform/input-error.ts';
 import { type Snapshot, resolveInside, snapshot, stampOf } from './files.ts';
 
 /**

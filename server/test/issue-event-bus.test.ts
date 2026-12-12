@@ -1,7 +1,7 @@
+import { sseResponse, type SseChannel } from '@forgestead/agent-core/http/sse.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
-import { sseResponse, type SseChannel } from '../src/http/sse.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { ERROR, INFO, IssueEventBus, type IssueEventView, TOOL } from '../src/issue/event-bus.ts';
 
 const databases: AppDatabase[] = [];

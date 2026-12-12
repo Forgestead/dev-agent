@@ -1,3 +1,4 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { describe, expect, test } from 'bun:test';
 
 import {
@@ -12,7 +13,6 @@ import {
   usageHint,
   validate,
 } from '../src/mcp/mcp-server.ts';
-import { InputError } from '../src/platform/input-error.ts';
 
 /** Java `McpServerValidationTest`·`McpPlaceholderSecurityTest`(검증 부분)·`McpCustomOnlyTest`(이름 예약 없음)를 옮긴 것 + TS 에서 더한 규칙. */
 

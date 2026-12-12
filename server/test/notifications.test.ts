@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
 
 import { loadConfig } from '../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { notification } from '../src/db/schema.ts';
 import { createHandler } from '../src/http/app.ts';
 import { notificationRoutes } from '../src/http/notification-routes.ts';

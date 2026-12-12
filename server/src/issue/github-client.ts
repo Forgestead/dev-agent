@@ -1,6 +1,7 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import { deadline } from '@forgestead/agent-core/platform/deadline.ts';
+
 import { type GitHubConfig, apiUrlPolicy, cloneUrl, repoUrl } from '../config/github.ts';
-import { log } from '../log.ts';
-import { deadline } from '../platform/deadline.ts';
 import { MAX_CONTEXT_PAGES, PULL_STATUS_QUERY, type PullStatus, graphqlUrl, mergePages, parsePullStatusPage, tailLines } from './ci.ts';
 import type { MergeMethod } from './project-settings.ts';
 

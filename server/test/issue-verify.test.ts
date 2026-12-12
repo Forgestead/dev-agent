@@ -1,3 +1,4 @@
+import { isWindows, shellLine } from '@forgestead/agent-core/platform/os.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +6,6 @@ import { join } from 'node:path';
 
 import type { VerifyConfig } from '../src/config/issue.ts';
 import { type Check, VerifyService, type VerifyServiceOptions, allOk, anyCheckPassed, checkStatus, parseVerdict, report } from '../src/issue/verify.ts';
-import { isWindows, shellLine } from '../src/platform/os.ts';
 
 /**
  * 검증 단계의 판정 해석·빌드 명령 선택·보고서 글·리뷰어 프롬프트, 그리고 검사 명령 실행(성공·실패·상한·중단).

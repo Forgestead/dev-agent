@@ -1,6 +1,7 @@
+import { log } from '@forgestead/agent-core/log.ts';
+
 import type { SelfChannel, WaitTarget } from '../issue/notifier.ts';
 import { MERGE_WAIT, REVIEW_WAIT } from '../issue/session.ts';
-import { log } from '../log.ts';
 import {
   ARG_BASE,
   ARG_GENERATION,

@@ -1,7 +1,8 @@
+import { resultText, type StreamMessage } from '@forgestead/agent-core/claude/stream.ts';
+
 import type { ReviewLevel } from '../../api/agent.ts';
 import type { ReviewPass } from '../coding-agent.ts';
 import { isCapped, parseFindings } from './review-parse.ts';
-import { resultText, type StreamMessage } from './stream.ts';
 
 /**
  * 리뷰 한 차례의 스트림을 보고 「온전히 돌았는가」를 가린다(순수 함수). 리뷰가 조용히 헛돌았는데(명령을 부르지 않음·다른 범위를 읽음·

@@ -1,11 +1,11 @@
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, parse, resolve, sep } from 'node:path';
 
-import { cleanEnv } from '../src/platform/child-env.ts';
-import { InputError } from '../src/platform/input-error.ts';
-import { realPath } from '../src/platform/real-path.ts';
 import {
   MAX_TEXT_BYTES,
   browse,

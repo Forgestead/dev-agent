@@ -1,5 +1,6 @@
+import { repeat } from '@forgestead/agent-core/platform/schedule.ts';
+
 import type { IssueConfig } from '../config/issue.ts';
-import { repeat } from '../platform/schedule.ts';
 import { type IssueAgentService, PR_CHECK_MS } from './agent-service.ts';
 
 export interface IssueSchedulerOptions {
