@@ -36,14 +36,15 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: server/.bun-version
+      # 서버 의존(공통 코어 @forgestead/agent-core 포함)을 먼저 받는다 — 화면 앱이 읽는 응답 타입(server/src/api)이 코어 타입을 다시 내보낸다
+      - name: 의존성 설치
+        run: bun install --frozen-lockfile
       # 화면 앱(web/)을 먼저 빌드한다 — 결과(server/static/app)를 실행 파일이 넣고, 화면 시험·--check 가 본다
       - name: 화면 앱 빌드
         working-directory: web
         run: |
           bun install --frozen-lockfile
           bun run build
-      - name: 의존성 설치
-        run: bun install --frozen-lockfile
       - name: 타입 검사
         run: bun run typecheck
       - name: 단위 테스트
@@ -70,6 +71,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: server/.bun-version
+      # 타입 검사가 읽는 응답 타입(server/src/api)이 공통 코어(@forgestead/agent-core)의 타입을 다시 내보낸다
+      - name: 서버 의존성 설치
+        working-directory: server
+        run: bun install --frozen-lockfile
       - name: 의존성 설치
         run: bun install --frozen-lockfile
       - name: 타입 검사
