@@ -1,10 +1,10 @@
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
-import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
-import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
+import { newestMtime, type RunningProgram, SOURCE_EXTENSIONS } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { AgentError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
 import { loadConfig } from '../src/config/config.ts';
@@ -14,6 +14,7 @@ import { createHandler } from '../src/http/app.ts';
 import { maintainRoutes } from '../src/http/maintain-routes.ts';
 import { IssueEventBus } from '../src/issue/event-bus.ts';
 import { ABORTED, DONE, FAILED, NEW, RUNNING, eventId, isSourceRepo, parseStatus } from '../src/maintain/maintain.ts';
+import { sourceDirs } from '../src/maintain/program.ts';
 import { systemPrompt } from '../src/maintain/prompts.ts';
 import { type GitFn, MaintainService, locateRepo, runCommand, runGit } from '../src/maintain/service.ts';
 import { MaintainStore } from '../src/maintain/store.ts';
@@ -407,6 +408,27 @@ describe('플랫폼 관리: 현황·저장소 상태·푸시', () => {
     const st = on(await h.service.status());
     expect(st.restartNeeded).toBeUndefined();
     expect(st.builtAt).toBeUndefined();
+  });
+
+  test('「재시작 적용」: 프로그램을 주지 않으면(소스 실행) dev server/src 와 core src 중 늦은 시각을 본다', async () => {
+    // core 의 소스 파일 하나를 dev 의 어느 파일보다 늦은 시각으로 둔다(내용은 그대로, 끝나면 시각을 되돌린다).
+    // core 폴더는 program.ts 를 거치지 않고 따로 찾는다 — 그래야 기본 폴더 목록을 잘못 바꿔도 시험이 깨진다
+    const coreFile = realPath(Bun.resolveSync('@forgestead/agent-core/log.ts', import.meta.dir));
+    const devDir = join(import.meta.dir, '..', 'src');
+    const saved = statSync(coreFile);
+    const sec = Math.ceil(Date.now() / 1000) + 2;
+    expect(newestMtime(devDir, SOURCE_EXTENSIONS)!).toBeLessThan(sec * 1000);
+    utimesSync(coreFile, sec, sec);
+    try {
+      const h = harness();
+      const st = on(await h.service.status());
+      expect(st.builtAt).toBe(sec * 1000);
+      const newest = Math.max(...sourceDirs().map((d) => newestMtime(d, SOURCE_EXTENSIONS) ?? 0));
+      expect(st.builtAt).toBe(Math.round(newest));
+      expect(sameFile(dirname(coreFile), sourceDirs()[1]!)).toBe(true);
+    } finally {
+      utimesSync(coreFile, saved.atime, saved.mtime);
+    }
   });
 
   test('「재시작 적용」: 감시자 없이 띄웠으면(bun run dev) 바뀌어도 띄우지 않는다 — 「재시작」이 거부된다', async () => {
