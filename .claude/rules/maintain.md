@@ -129,7 +129,7 @@ package.json 의 `test` 스크립트를 돌린다. PR #23 검수에서 실측했
 「재시작 적용」을 띄울지는 `/api/maintain/status` 의 두 값으로 정한다.
 
 - 값: `builtAt`, `restartNeeded`.
-- 코드: core `platform/running-build.ts` 의 `thisProgram`(소스 실행이면 dev `server/src` 를 본다).
+- 코드: `maintain/program.ts` 의 `devProgram`. 실행 파일이면 core `platform/running-build.ts` 의 `thisProgram` 그대로다.
 
 아래 둘을 모두 만족하면 띄운다.
 
@@ -142,11 +142,14 @@ package.json 의 `test` 스크립트를 돌린다. PR #23 검수에서 실측했
 | 실행 방식      | 바뀌었다고 보는 경우                                       |
 |----------------|------------------------------------------------------------|
 | 실행 파일로 돎 | 그 파일의 번호, 크기, 고친 시각이 띄울 때와 다르다         |
-| 소스로 돎      | `server/src` 에서 가장 늦게 고친 파일이 띄운 뒤에 고쳐졌다 |
+| 소스로 돎      | 두 폴더(아래)에서 가장 늦게 고친 파일이 띄운 뒤에 고쳐졌다 |
 
 - 실행 파일은 시각만 보면 안 된다.
   `mv`, `cp -p` 로 넣은 옛 시각의 새 파일을 놓친다.
-- 소스로 돌 때 보는 파일은 `server/src` 의 코드와 글로 불러오는 파일이다.
+- 소스로 돌 때 보는 폴더는 dev `server/src` 와 공통 코어의 `src` 둘이다.
+  - `bun install` 로 core 판만 바뀌어도 다시 띄워야 반영되기 때문이다.
+  - core 폴더는 `node_modules` 경로를 박지 않고 모듈 해석으로 찾아 링크를 푼다. `bun link` 여도 맞다.
+- 보는 파일은 두 폴더의 코드와 글로 불러오는 파일이다.
 - 글로 불러오는 파일의 확장자:
   - `.ts`
   - `.sql`
