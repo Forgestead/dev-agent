@@ -146,15 +146,9 @@ package.json 의 `test` 스크립트를 돌린다. PR #23 검수에서 실측했
 
 - 실행 파일은 시각만 보면 안 된다.
   `mv`, `cp -p` 로 넣은 옛 시각의 새 파일을 놓친다.
-- 소스로 돌 때 보는 폴더는 dev `server/src` 와 공통 코어의 `src` 둘이다.
-  - `bun install` 로 core 판만 바뀌어도 다시 띄워야 반영되기 때문이다.
+- 소스로 돌 때 보는 폴더는 dev `server/src` 와 공통 코어의 `src` 둘이다. core 판만 바뀌어도 다시 띄워야 한다.
   - core 폴더는 `node_modules` 경로를 박지 않고 모듈 해석으로 찾아 링크를 푼다. `bun link` 여도 맞다.
-- 보는 파일은 두 폴더의 코드와 글로 불러오는 파일이다.
-- 글로 불러오는 파일의 확장자:
-  - `.ts`
-  - `.sql`
-  - `.template`
-  - `.json`
+- 보는 파일은 두 폴더의 코드와 글로 불러오는 파일(`.ts`, `.sql`, `.template`, `.json`)이다.
 
 ## git 과 Origin 확인
 
