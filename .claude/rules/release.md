@@ -4,7 +4,6 @@ paths:
   - "server/scripts/notices.ts"
   - "server/release/**"
   - ".github/workflows/release.yml"
-  - "server/src/http/embedded-static.ts"
   - "server/test/notices.test.ts"
   - "server/test/embedded-static.test.ts"
 ---
@@ -43,7 +42,7 @@ paths:
 화면을 내주는 순서는 아래와 같다. 코드는 `http/app.ts` 다.
 
 1. 화면 폴더. 소스 실행이거나 `DEV_AGENT_STATIC_DIR` 일 때다.
-2. 넣은 화면. 코드는 `http/embedded-static.ts` 다.
+2. 넣은 화면. 코드는 core `http/embedded-static.ts` 다.
    - 목록에 있는 이름만 내준다.
    - ETag 는 내용 해시다.
 
@@ -60,8 +59,9 @@ paths:
 들어가는 것은 아래와 같다.
 
 - **빌드 메타 정보의 입력에서 실제로 묶은 패키지만**
-  - 지금은 hono/drizzle-orm/claude-agent-sdk 다.
+  - 지금은 hono/drizzle-orm/claude-agent-sdk/@forgestead/agent-core 등이다.
   - 설치만 된 선택 의존성은 넣지 않는다.
+  - 패키지에 NOTICE 파일이 있으면 라이선스 글 다음에 싣는다. Apache-2.0 4(d) 다. 지금은 공통 코어가 그렇다.
 - 화면 앱이 묶은 패키지. React 등이다.
   - 화면 빌드가 남긴 `app/.vite/license.json` 에서 읽는다.
   - 코드: `webNotices`

@@ -2,7 +2,6 @@
 paths:
   - "server/src/notify/**"
   - "server/src/usage/**"
-  - "server/src/platform/port-health.ts"
   - "server/src/http/notification-routes.ts"
   - "server/src/http/usage-routes.ts"
   - "server/src/http/platform-routes.ts"

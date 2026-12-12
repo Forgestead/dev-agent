@@ -46,12 +46,13 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 백엔드는 `server/`, 화면 앱은 `web/` 에 있다.
 이 문서와 `.claude/rules/` 의 경로는 아래 기준으로 읽는다.
 
-| 표기                               | 기준              |
-|------------------------------------|-------------------|
-| `static/…`                         | `server/static/…` |
-| `test/…`, `scripts/…`, `release/…` | `server/` 아래    |
-| 그 밖의 `…/….ts`                   | `server/src/`     |
-| `web/…`                            | 화면 앱           |
+| 표기                               | 기준                                         |
+|------------------------------------|----------------------------------------------|
+| `static/…`                         | `server/static/…`                            |
+| `test/…`, `scripts/…`, `release/…` | `server/` 아래                               |
+| 그 밖의 `…/….ts`                   | `server/src/`                                |
+| `web/…`                            | 화면 앱                                      |
+| core `…`, core 규칙 `<이름>.md`    | 공통 코어의 `src/…`, `.claude/rules/<이름>.md` |
 
 `server/static/` 에는 고정해 둔 vendor 와 화면 앱 빌드 결과 `app/` 이 있다.
 
@@ -59,6 +60,8 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 
 ## 포트-어댑터 구조
 
+분야와 무관한 기반은 공통 코어 `@forgestead/agent-core`(태그 의존)다.
+원본은 https://github.com/Forgestead/agent-core 이고, 설치본은 `server/node_modules/@forgestead/agent-core/` 다.
 코어는 포트만 의존한다.
 
 | 포트                                 | 하는 일                           |
@@ -99,7 +102,7 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 모든 포트는 `health()` 를 구현해야 한다.
 즉시 응답하고, 호출을 하지 않는다.
 
-- 타입: `platform/port-health.ts` 의 `PortHealth`, `CallStats`
+- 타입: core `platform/port-health.ts` 의 `PortHealth`, `CallStats`
 
 코딩 에이전트 포트는 토큰을 쓰지 않는 `selfTest()` 도 구현한다.
 
@@ -123,9 +126,9 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 | 플랫폼 관리        | `maintain/`, `http/maintain-routes.ts`, `web/src/ui/Maintain.tsx`                                                  |
 | 스킬/MCP/구성 묶음 | `skill/` `mcp/` `bundle/`, `http/skill-routes.ts`, `mcp-routes.ts`, `bundle-routes.ts`, `agent-settings-routes.ts` |
 | 알림함             | `notify/`, `http/notification-routes.ts`, `web/src/lib/notices.ts`, `web/src/ui/TopBar.tsx`                        |
-| 사용량/연동 카드   | `usage/`, `platform/port-health.ts`, `http/usage-routes.ts`, `platform-routes.ts`                                  |
+| 사용량/연동 카드   | `usage/`, `http/usage-routes.ts`, `platform-routes.ts`                                                             |
 | 기동/운영          | `main.ts` `boot/` `ops/` `importer/`, `http/system-routes.ts`, `doctor-routes.ts`                                  |
-| 공통               | `http/` `platform/` `config/` `db/` `setting/`                                                                     |
+| 공통               | `http/`(라우트), `config/`(설정 키), `db/`(스키마, `open.ts`), `setting/`(`bot_setting`). 나머지는 core        |
 | 화면 앱            | `web/`, `api/`(서버와 함께 쓰는 응답 타입/화면 목록), `http/screens.ts`                                            |
 | React 화면         | `web/src/screens/`(`home/`, `agent/`, `research/`, `workspace/`, `Messenger.tsx`, `settings/`)                     |
 
@@ -226,10 +229,6 @@ PR 뒤 자동화를 켜면 아래 순서로 이어진다.
 `.env` 틀, DB 열기, 조립을 한다.
 설치 점검, 재시작, 종료를 맡는다.
 옛 판 데이터 이전은 `--import` 로 한다.
-
-### 공통
-
-접근 보호와 라우트, OS 와 자식 프로세스, 설정 읽기, SQLite, `bot_setting` 이다.
 
 ### 화면 앱
 

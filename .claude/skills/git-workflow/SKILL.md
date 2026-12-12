@@ -211,6 +211,7 @@ bun run build
 ```
 
 - 빌드 결과는 `server/static/app` 에 놓인다. 서버 빌드와 e2e 가 이것을 쓴다.
+- `server/` 에서 `bun install` 을 먼저 한다. 화면 앱이 읽는 응답 타입이 공통 코어의 타입을 다시 내보낸다.
 
 ### `server/`
 

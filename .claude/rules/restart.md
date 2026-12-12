@@ -2,7 +2,6 @@
 paths:
   - "server/src/http/system-routes.ts"
   - "server/src/boot/shutdown.ts"
-  - "server/src/platform/run-mode.ts"
   - "server/release/dev-agent.service"
   - "server/test/system-routes.test.ts"
   - "server/test/shutdown.test.ts"
@@ -30,7 +29,7 @@ systemd 유닛 파일은 `release/dev-agent.service` 다.
 
 `bun run dev` 로 띄웠거나 실행 파일을 직접 띄웠으면 감시자가 없다.
 
-코드: `platform/run-mode.ts`
+코드: core `platform/run-mode.ts`
 
 ### 작업 중인 세션이 있을 때
 

@@ -287,7 +287,7 @@ PR 상태를 읽지 못한 것도 예외에 든다.
   - 10초는 `GATE_UNKNOWN_WAIT_MS` 다.
 - 판정은 마지막 응답 하나로 한다.
 - 기다림은 `#gateWaits` 의 AbortController 다. 중단이나 `#killReview` 가 깨운다.
-- `sleep` 은 의존으로 받는 `platform/sleep.ts` 다. 보통 타이머이고, 끊기면 조용히 풀린다.
+- `sleep` 은 의존으로 받는 core `platform/sleep.ts` 다. 보통 타이머이고, 끊기면 조용히 풀린다.
 
 ### 3단계: 판정과 쓰기
 
