@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { type NewJob, ResearchJobStore } from '../src/research/job-store.ts';
 import { ABORTED, DONE, FAILED, NEW, RUNNING, eventId, isActive, isIssueDraft, jobView, projectList } from '../src/research/job.ts';
 

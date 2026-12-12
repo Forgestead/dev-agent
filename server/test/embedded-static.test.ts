@@ -1,3 +1,6 @@
+import { embeddedStatic, registerEmbeddedStatic } from '@forgestead/agent-core/http/embedded-static.ts';
+import { listen } from '@forgestead/agent-core/http/listen.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,9 +9,6 @@ import { join } from 'node:path';
 import { embeddedFiles, listFiles, STATIC_SOURCE, staticAssetsModule } from '../scripts/build.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createHandler } from '../src/http/app.ts';
-import { embeddedStatic, registerEmbeddedStatic, serveEmbedded } from '../src/http/embedded-static.ts';
-import { listen } from '../src/http/listen.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'dev-agent-embedded-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -26,42 +26,7 @@ function files(entries: Record<string, string>): ReadonlyMap<string, string> {
 }
 
 describe('실행 파일에 넣은 화면', () => {
-  test('주소의 이름으로 찾아 형식·캐시 머리글과 함께 내주고, 같은 ETag 면 304', async () => {
-    const map = files({ 'home.html': '<html>홈</html>', 'vendor/highlight/hl.js': 'var x=1;' });
-    const res = (await serveEmbedded(map, '/home.html', new Request('http://x/home.html')))!;
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toStartWith('text/html');
-    expect(res.headers.get('cache-control')).toBe('no-cache');
-    expect(await res.text()).toBe('<html>홈</html>');
-    const js = (await serveEmbedded(map, '/vendor/highlight/hl.js', new Request('http://x/')))!;
-    expect(js.headers.get('content-type')).toStartWith('text/javascript');
-    const etag = res.headers.get('etag')!;
-    const again = (await serveEmbedded(map, '/home.html', new Request('http://x/home.html', { headers: { 'If-None-Match': etag } })))!;
-    expect(again.status).toBe(304);
-    const head = (await serveEmbedded(map, '/home.html', new Request('http://x/home.html', { method: 'HEAD' })))!;
-    expect(await head.text()).toBe('');
-  });
-
-  test('ETag 는 이름이 아니라 실제 파일로 기억한다 — 같은 이름이 다른 내용이면 304 를 주지 않는다', async () => {
-    const a = new Map([['home.html', join(root, 'a-home.html')]]);
-    const b = new Map([['home.html', join(root, 'b-home.html')]]);
-    writeFileSync(join(root, 'a-home.html'), '<html>A</html>');
-    writeFileSync(join(root, 'b-home.html'), '<html>BB</html>');
-    const etagA = (await serveEmbedded(a, '/home.html', new Request('http://x/')))!.headers.get('etag')!;
-    const fromB = (await serveEmbedded(b, '/home.html', new Request('http://x/', { headers: { 'If-None-Match': etagA } })))!;
-    expect(fromB.status).toBe(200);
-    expect(await fromB.text()).toBe('<html>BB</html>');
-  });
-
-  test('목록에 없는 이름·바깥을 가리키는 표기는 없는 것으로 답한다', async () => {
-    const map = files({ 'home.html': 'h' });
-    for (const path of ['/nope.html', '/', '/../home.html'.replace('home', 'etc/passwd'), '/%2e%2e/secret', '/home.html%00', '/%E0%A4%A']) {
-      expect(await serveEmbedded(map, path, new Request('http://x/')), path).toBeNull();
-    }
-    // 정규화하면 같은 이름이 되는 표기는 그 파일(목록 밖으로는 나갈 수 없다)
-    expect((await serveEmbedded(map, '/a/../home.html', new Request('http://x/')))?.status).toBe(200);
-  });
-
+  // 넣은 화면을 찾아 내주기(형식·ETag·목록 밖 거절)는 core 의 시험이 본다. 여기서는 dev 의 조립(createHandler)을 본다.
   test('화면 폴더가 없으면 넣은 화면을 내준다(폴더가 있으면 폴더가 먼저)', async () => {
     const config = { ...loadConfig({}, new Map(), root), staticDir: null };
     expect(embeddedStatic()).toBeNull();

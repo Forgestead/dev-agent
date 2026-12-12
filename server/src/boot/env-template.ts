@@ -1,7 +1,7 @@
+import { log } from '@forgestead/agent-core/log.ts';
 import { chmodSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { log } from '../log.ts';
 import TEMPLATE from './env.template' with { type: 'text' };
 
 export const ENV_FILE = '.env';

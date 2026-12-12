@@ -1,4 +1,4 @@
-import { isBlank } from './env.ts';
+import { isBlank } from '@forgestead/agent-core/config/env.ts';
 
 /**
  * GitHub 연동 설정. 토큰은 fine-grained PAT 이고 `.env` 의 `GITHUB_TOKEN` 에만 둔다.

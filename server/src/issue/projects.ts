@@ -1,3 +1,5 @@
+import { log } from '@forgestead/agent-core/log.ts';
+
 import type { ActionResult } from '../api/common.ts';
 import type {
   ProjectBranchSettings,
@@ -10,7 +12,6 @@ import type {
   SetProjectsResult,
 } from '../api/settings.ts';
 import type { IssueConfig } from '../config/issue.ts';
-import { log } from '../log.ts';
 import type { Settings } from '../setting/settings.ts';
 import { type GitHubClient, GitHubError, type Project, type RepoList, ownerRepo } from './github-client.ts';
 import {

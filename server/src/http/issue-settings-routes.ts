@@ -1,3 +1,5 @@
+import { fromPage } from '@forgestead/agent-core/http/access-control.ts';
+import { ParamError, Params } from '@forgestead/agent-core/http/params.ts';
 import type { Hono } from 'hono';
 
 import type { AutoMergeMode } from '../api/agent.ts';
@@ -21,8 +23,6 @@ import { sameProject } from '../issue/project-settings.ts';
 import type { IssueProjects } from '../issue/projects.ts';
 import { parseStatsDays } from '../issue/stats.ts';
 import type { VerifyService } from '../issue/verify.ts';
-import { fromPage } from './access-control.ts';
-import { ParamError, Params } from './params.ts';
 
 export interface IssueSettingsDeps {
   readonly projects: Pick<IssueProjects, 'settingsView' | 'saveSettings'>;

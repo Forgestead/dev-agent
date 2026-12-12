@@ -1,3 +1,4 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
   chmodSync,
@@ -17,7 +18,6 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { InputError } from '../src/platform/input-error.ts';
 import { KEEP_TURNS, MAX_FILE_BYTES, MAX_FILES, WorkspaceCheckpoints } from '../src/workspace/checkpoints.ts';
 import { type Snapshot, changes, snapshot } from '../src/workspace/files.ts';
 

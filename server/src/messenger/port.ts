@@ -1,4 +1,4 @@
-import type { PortHealth } from '../platform/port-health.ts';
+import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 
 /**
  * 메신저 포트(Java `MessengerPort` 와 같은 규약). 코어(명령 라우터·알림)는 이 인터페이스만 알고, 실제 메신저(Telegram 등)는 어댑터

@@ -1,5 +1,5 @@
-import { log } from '../log.ts';
-import { isBlank, splitCsv } from './env.ts';
+import { isBlank, splitCsv } from '@forgestead/agent-core/config/env.ts';
+import { log } from '@forgestead/agent-core/log.ts';
 
 /**
  * 이슈 에이전트 설정(`ISSUE_*`). 라벨이 붙은 열린 이슈를 폴링해: 소스 준비 → 분석·설계(확인) → 수정 → 검증 → 리뷰(확인)

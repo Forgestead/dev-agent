@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
 
 import type { IssueAutomationStats } from '../api/settings.ts';
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { issueSession, prReview } from '../db/schema.ts';
 import { MERGE_WAIT } from './session.ts';
 

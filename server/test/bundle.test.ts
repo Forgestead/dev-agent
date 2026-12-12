@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { type BundleDeps, type BundleMcpServer, FORMAT, bundleFileName, exportBundle, importBundle } from '../src/bundle/bundle.ts';
 import { loadConfig } from '../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
 import { bundleRoutes } from '../src/http/bundle-routes.ts';
 import { issueAutomation, mergePolicyLog } from '../src/issue/automation.ts';

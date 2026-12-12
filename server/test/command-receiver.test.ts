@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { MessengerReceiver } from '../src/command/receiver.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { botSetting } from '../src/db/schema.ts';
 import type { IncomingMessage } from '../src/messenger/port.ts';
 import { MessengerService } from '../src/messenger/messenger-service.ts';

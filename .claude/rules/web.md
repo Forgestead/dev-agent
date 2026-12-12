@@ -51,7 +51,7 @@ id 와 클래스는 옛 화면과 같게 둔다. e2e 가 같은 선택자로 보
 화면 앱을 고쳤으면 `web/` 에서 다시 빌드한다.
 서버는 다시 띄우지 않아도 된다. 소스 실행은 요청마다 폴더의 파일을 읽기 때문이다.
 
-- 코드: `http/static.ts` 의 `no-cache` 와 ETag.
+- 코드: core `http/static.ts` 의 `no-cache` 와 ETag.
 - 화면 확인은 헤드리스 Playwright 스크립트로 할 수 있다. 실측한 것이다.
 
 ## 서버와 함께 쓰는 API 타입

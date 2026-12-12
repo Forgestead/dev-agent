@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { loadConfig } from '../src/config/config.ts';
 import { githubConfig } from '../src/config/github.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
 import { type DoctorSource, doctorRoutes } from '../src/http/doctor-routes.ts';
 import { Doctor, type DoctorReport } from '../src/ops/doctor.ts';

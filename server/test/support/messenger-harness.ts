@@ -1,17 +1,17 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 import { spyOn } from 'bun:test';
 
 import { CommandRouter, MessengerMenus } from '../../src/command/command-router.ts';
 import { ChoiceRouter } from '../../src/command/choice-router.ts';
 import { issueChannel } from '../../src/command/channels.ts';
-import { type AppDatabase, openMemoryDatabase } from '../../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import type { IssueAgentService, ReplyOutcome } from '../../src/issue/agent-service.ts';
 import type { Issue } from '../../src/issue/github-client.ts';
 import { IssueNotifier, type WaitTarget } from '../../src/issue/notifier.ts';
-import { log } from '../../src/log.ts';
 import { ChoiceRegistry } from '../../src/messenger/choices.ts';
 import { MessengerService } from '../../src/messenger/messenger-service.ts';
 import type { Choice, IncomingMessage, MessengerPort, SelfInbox } from '../../src/messenger/port.ts';
-import type { PortHealth } from '../../src/platform/port-health.ts';
 import type { ResearchService } from '../../src/research/service.ts';
 import { Settings } from '../../src/setting/settings.ts';
 import type { WorkspaceService } from '../../src/workspace/service.ts';

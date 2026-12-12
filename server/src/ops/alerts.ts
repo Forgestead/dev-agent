@@ -1,4 +1,5 @@
-import { log } from '../log.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+
 import type { Notifications } from '../notify/notifications.ts';
 
 /**

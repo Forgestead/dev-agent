@@ -1,5 +1,5 @@
-import { isSecretKey } from '../platform/child-env.ts';
-import { InputError } from '../platform/input-error.ts';
+import { isSecretKey } from '@forgestead/agent-core/platform/child-env.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 
 /**
  * 사용자가 화면(설정 탭)에서 등록한 MCP 서버와 그 규칙. Java `McpServer`·`McpConfigService.validate` 와 같은 규칙이다.

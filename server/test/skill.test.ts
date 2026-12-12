@@ -1,13 +1,13 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { loadConfig } from '../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
 import { skillRoutes } from '../src/http/skill-routes.ts';
-import { InputError } from '../src/platform/input-error.ts';
 import { Settings } from '../src/setting/settings.ts';
 import { DEFAULT_SKILLS } from '../src/skill/default-skills.ts';
 import { appliesTo, DEFAULT_STAGES, INLINE_MAX, NOTE_MAX, STAGES, stageList, validate } from '../src/skill/skill.ts';

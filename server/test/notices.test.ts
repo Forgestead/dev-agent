@@ -62,6 +62,28 @@ describe('서드파티 목록', () => {
     expect(uniqueNotices([c, c, { ...c, version: '2.0.0' }]).map((n) => n.version)).toEqual(['1.0.0', '2.0.0']);
   });
 
+  test('패키지에 NOTICE 가 있으면 그 글도 싣는다(Apache-2.0 4(d)), 없으면 항목이 없다', () => {
+    const n = packageNotice(pkg(join(root, 'n'), { name: 'n', version: '1.0.0', license: 'Apache-2.0' }, { LICENSE: 'Apache 글', NOTICE: '\nN 고지\nCopyright 2026\n' }));
+    expect(n).toEqual({ name: 'n', version: '1.0.0', license: 'Apache-2.0', homepage: null, text: 'Apache 글', notice: 'N 고지\nCopyright 2026' });
+    const txt = packageNotice(pkg(join(root, 'n2'), { name: 'n2', version: '1.0.0', license: 'Apache-2.0' }, { LICENSE: 'Apache 글', 'NOTICE.txt': 'N2 고지' }));
+    expect(txt.notice).toBe('N2 고지');
+    const none = packageNotice(pkg(join(root, 'n3'), { name: 'n3', version: '1.0.0', license: 'MIT' }, { LICENSE: 'MIT 글' }));
+    expect('notice' in none).toBe(false);
+    // 실제 묶이는 공통 코어는 NOTICE 를 싣고 있다
+    expect(packageNotice(resolve(import.meta.dir, '../node_modules/@forgestead/agent-core')).notice).toContain('Forgestead agent-core');
+  });
+
+  test('글: NOTICE 는 그 패키지의 라이선스 글 다음에 코드 블록으로', () => {
+    const text = noticesText({
+      appVersion: '3.0.0',
+      bunVersion: '1.3.14',
+      packages: [{ name: '@x/core', version: '0.1.0', license: 'Apache-2.0', homepage: null, text: 'Apache License', notice: 'X core\nCopyright 2026' }],
+      vendors: [],
+    });
+    expect(text).toContain('## @x/core 0.1.0 — Apache-2.0\n\n```\nApache License\n```\n\nNOTICE:\n\n```\nX core\nCopyright 2026\n```');
+    expect(text.match(/^## .*/gm)).toEqual(['## Bun 1.3.14 (런타임)', '## @x/core 0.1.0 — Apache-2.0']);
+  });
+
   test('화면에 넣은 외부 파일: VERSION.md 의 이름·버전과 라이선스', () => {
     const dir = join(root, 'static', 'vendor', 'highlight');
     mkdirSync(dir, { recursive: true });

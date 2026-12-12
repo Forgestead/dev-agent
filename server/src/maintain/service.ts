@@ -1,3 +1,8 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { killTree } from '@forgestead/agent-core/platform/process-tree.ts';
+import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
 import { dirname, resolve } from 'node:path';
 
 import {
@@ -14,12 +19,7 @@ import type { MaintainOverview, MaintainStatus, MaintainThread } from '../api/ma
 import type { MaintainConfig } from '../config/maintain.ts';
 import { CLAUDE, ERROR, INFO, type IssueEventBus, STATE } from '../issue/event-bus.ts';
 import { WorkQueue } from '../issue/work-queue.ts';
-import { log } from '../log.ts';
 import type { Notifications } from '../notify/notifications.ts';
-import { cleanEnv } from '../platform/child-env.ts';
-import { killTree } from '../platform/process-tree.ts';
-import { type RunningProgram, thisProgram } from '../platform/running-build.ts';
-import { InputError } from '../platform/input-error.ts';
 import type { AgentModels } from '../setting/agent-settings.ts';
 import {
   ABORTED,
@@ -37,6 +37,7 @@ import {
   parseStatus,
   turnView,
 } from './maintain.ts';
+import { devProgram } from './program.ts';
 import { systemPrompt } from './prompts.ts';
 import type { MaintainStore } from './store.ts';
 
@@ -536,7 +537,8 @@ export class MaintainService {
     }
     // 띄운 뒤 프로그램(실행 파일·소스)이 바뀌었으면 다시 띄워야 반영된다 → 창에 「재시작 적용」.
     // 감시자 없이 띄웠으면(bun run dev·실행 파일 직접) 「재시작」이 거부되니 띄우지 않는다
-    const program = this.#d.program ?? thisProgram();
+    // 소스로 돌 때는 dev `server/src` 와 공통 코어의 `src` 를 함께 본다(`program.ts`)
+    const program = this.#d.program ?? devProgram();
     const built = program.builtAt();
     if (built !== null) {
       m.builtAt = Math.round(built);

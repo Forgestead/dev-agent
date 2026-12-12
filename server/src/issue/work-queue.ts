@@ -1,4 +1,4 @@
-import { log } from '../log.ts';
+import { log } from '@forgestead/agent-core/log.ts';
 
 /**
  * 이슈 에이전트의 작업 줄.

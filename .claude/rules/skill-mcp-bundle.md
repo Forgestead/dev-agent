@@ -167,7 +167,7 @@ SDK 가 `mcpServers` 를 객체로 받기 때문이다.
 
 ### 주의: `.env` 의 환경 이름
 
-엔진의 `session-env.ts` 는 MCP 값을 세션 환경 위에 얹는다.
+엔진이 쓰는 core `claude/session-env.ts` 는 MCP 값을 세션 환경 위에 얹는다.
 
 - 그래서 OS 에는 없고 `.env` 에만 있는 이름을 MCP 서버가 참조할 수 있다.
   예: `PATH`, `NODE_OPTIONS`

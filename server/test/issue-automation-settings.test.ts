@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { openMemoryDatabase } from '../src/db/database.ts';
+import { openMemoryDatabase } from '../src/db/open.ts';
 import {
   AUTO_MERGE_DEFAULT,
   autoMergeNote,

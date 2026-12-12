@@ -1,3 +1,6 @@
+import { fromPage } from '@forgestead/agent-core/http/access-control.ts';
+import { Params, pathId } from '@forgestead/agent-core/http/params.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import type { Context, Hono } from 'hono';
 import { basename } from 'node:path';
 
@@ -15,11 +18,8 @@ import type {
   WorkspaceThread,
   WorkspaceViewError,
 } from '../api/workspace.ts';
-import { InputError } from '../platform/input-error.ts';
 import { imageType } from '../workspace/files.ts';
 import type { WorkspaceService } from '../workspace/service.ts';
-import { fromPage } from './access-control.ts';
-import { Params, pathId } from './params.ts';
 
 /** 파일을 덮어쓰거나 실행을 허용하는 호출을 화면 밖(Origin 없음)에서 받았을 때의 답. */
 const FOREIGN = '이 화면에서만 요청할 수 있습니다.';

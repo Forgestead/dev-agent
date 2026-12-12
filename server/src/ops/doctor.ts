@@ -1,3 +1,8 @@
+import { type EnvMap, readEnvFile } from '@forgestead/agent-core/config/env.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { capture } from '@forgestead/agent-core/platform/capture.ts';
+import { osName } from '@forgestead/agent-core/platform/os.ts';
+import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 import { sql } from 'drizzle-orm';
 import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -7,16 +12,11 @@ import type { CodingAgent } from '../agent/coding-agent.ts';
 import type { DoctorReport, DoctorSummary } from '../api/settings.ts';
 import { ENV_FILE } from '../boot/env-template.ts';
 import { type LegacyKeys, findLegacyKeys, legacyHints } from '../boot/legacy-env.ts';
-import { type EnvMap, readEnvFile } from '../config/env.ts';
 import type { GitHubConfig } from '../config/github.ts';
 import type { IssueConfig } from '../config/issue.ts';
-import type { AppDatabase } from '../db/database.ts';
+import type { AppDatabase } from '../db/open.ts';
 import { IMPORTED_KEY } from '../importer/importer.ts';
 import { EMBEDDED_DATA_DIR } from '../importer/legacy-home.ts';
-import { log } from '../log.ts';
-import { capture } from '../platform/capture.ts';
-import { osName } from '../platform/os.ts';
-import type { PortHealth } from '../platform/port-health.ts';
 import { type Check, type CheckStatus, check } from './check.ts';
 import { type GitHubProbe, githubCheck } from './github-check.ts';
 

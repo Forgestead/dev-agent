@@ -1,45 +1,15 @@
+import { SECRET_KEYS } from '@forgestead/agent-core/platform/child-env.ts';
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { cleanEnv, isSecretKey, SECRET_KEYS } from '../src/platform/child-env.ts';
-
-test('비밀 변수를 모두 지운다', () => {
-  const env = Object.fromEntries(SECRET_KEYS.map((k) => [k, 'secret-value']));
-  expect(cleanEnv(env)).toEqual({});
-});
+// cleanEnv 자체(지우기·대소문자·남기는 토큰·등록)는 core 의 시험이 본다. 여기서는 dev 의 키와 소스를 본다.
 
 test('앱 설정의 비밀 키를 목록이 덮는다', () => {
+  // dev 는 비밀 키를 따로 등록하지 않는다 — core 의 기본 목록이 dev 의 비밀 설정 키를 모두 덮어야 한다
   for (const key of ['DB_URL', 'DB_USERNAME', 'DB_PASSWORD', 'GITHUB_TOKEN', 'GITLAB_TOKEN', 'TELEGRAM_BOT_TOKEN']) {
     expect(SECRET_KEYS, key).toContain(key);
   }
-});
-
-test('gh·GitHub Enterprise 토큰은 앱 비밀이 아니라 남긴다(이슈·질의 세션과 검증 명령에서만 자격 차단이 지운다)', () => {
-  for (const key of ['GH_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']) {
-    expect(SECRET_KEYS, key).not.toContain(key);
-    expect(isSecretKey(key), key).toBe(false);
-  }
-  const env = { GH_TOKEN: 'x', gh_enterprise_token: 'y', GITHUB_ENTERPRISE_TOKEN: 'z', PATH: '/bin' };
-  expect(cleanEnv(env)).toEqual(env);
-});
-
-test('대소문자 변형도 지우고 나머지는 남긴다', () => {
-  const env = { TELEGRAM_BOT_TOKEN: '111111:fake', telegram_bot_token: 'x', Db_Password: 'p', TELEGRAM_CHAT_ID: '1', PATH: '/bin' };
-  expect(cleanEnv(env)).toEqual({ TELEGRAM_CHAT_ID: '1', PATH: '/bin' });
-});
-
-test('자식이 정당하게 쓰는 토큰 변수는 지우지 않는다', () => {
-  expect(isSecretKey('gitlab_token')).toBe(true);
-  expect(isSecretKey('CLAUDE_CODE_OAUTH_TOKEN')).toBe(false);
-  expect(isSecretKey('NPM_TOKEN')).toBe(false);
-  expect(isSecretKey(null)).toBe(false);
-});
-
-test('원래 환경 객체는 바꾸지 않고, 값이 없는 항목은 뺀다', () => {
-  const env = { GITHUB_TOKEN: 't', KEEP: '1', GONE: undefined };
-  expect(cleanEnv(env)).toEqual({ KEEP: '1' });
-  expect(env.GITHUB_TOKEN).toBe('t');
 });
 
 /**

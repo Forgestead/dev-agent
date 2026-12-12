@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 
 import type { PrReviewFindingView, PrReviewView, ReviewEngine, ReviewSeverity } from '../api/agent.ts';
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { prReview } from '../db/schema.ts';
 
 /**

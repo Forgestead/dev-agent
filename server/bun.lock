@@ -6,6 +6,8 @@
       "name": "dev-agent-server",
       "dependencies": {
         "@anthropic-ai/claude-agent-sdk": "0.3.336",
+        "@forgestead/agent-core": "github:Forgestead/agent-core#v0.1.0",
+        "@modelcontextprotocol/sdk": "^1.29.0",
         "drizzle-orm": "0.45.4",
         "hono": "^4.10.0",
       },
@@ -96,6 +98,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.25.12", "", { "os": "win32", "cpu": "ia32" }, "sha512-HkqnmmBoCbCwxUKKNPBixiWDGCpQGVsrQfJoVGYLPT41XWF8lHuE5N6WhVia2n4o5QK5M4tYr21827fNhi4byQ=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
+
+    "@forgestead/agent-core": ["@forgestead/agent-core@github:Forgestead/agent-core#b5bce9c", { "peerDependencies": { "@anthropic-ai/claude-agent-sdk": "0.3.336", "@modelcontextprotocol/sdk": "^1.29.0", "drizzle-orm": "0.45.4", "hono": "^4.10.0" } }, "Forgestead-agent-core-b5bce9c", "sha512-X3sGW1lRxFP3cizeCff6hTvfHpAD8Oo/UfJhJ5AA2XcZ8RZc6tgzuMqum/9tFAX2c8n8vFNQ9mNT0NOFXrxnlg=="],
 
     "@hono/node-server": ["@hono/node-server@2.1.11", "", { "peerDependencies": { "hono": "^4 || ^5.0.0-0" } }, "sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog=="],
 

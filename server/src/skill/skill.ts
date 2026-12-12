@@ -1,5 +1,6 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
 import type { SkillView } from '../api/settings.ts';
-import { InputError } from '../platform/input-error.ts';
 
 /**
  * 플랫폼 스킬: 에이전트에게 주는 재사용 가능한 작업 지침(이름 + 한 줄 설명 + 본문). Java `AgentSkill` 과 같은 규칙이다.

@@ -1,3 +1,4 @@
+import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import type { Hono } from 'hono';
 import { resolve } from 'node:path';
 
@@ -7,7 +8,7 @@ import { ChoiceRouter } from '../command/choice-router.ts';
 import { CommandRouter, MessengerMenus } from '../command/command-router.ts';
 import { MessengerReceiver } from '../command/receiver.ts';
 import type { AppConfig } from '../config/config.ts';
-import type { AppDatabase } from '../db/database.ts';
+import type { AppDatabase } from '../db/open.ts';
 import { bundleRoutes } from '../http/bundle-routes.ts';
 import { doctorRoutes } from '../http/doctor-routes.ts';
 import { agentSettingsRoutes } from '../http/agent-settings-routes.ts';
@@ -48,7 +49,6 @@ import { TelegramMessenger } from '../messenger/telegram/adapter.ts';
 import { Notifications } from '../notify/notifications.ts';
 import { AlertService } from '../ops/alerts.ts';
 import { Doctor } from '../ops/doctor.ts';
-import { supervised } from '../platform/run-mode.ts';
 import { ResearchAttachments } from '../research/attachments.ts';
 import { ResearchJobStore } from '../research/job-store.ts';
 import { ResearchScheduler } from '../research/scheduler.ts';

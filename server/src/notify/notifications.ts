@@ -1,8 +1,8 @@
+import { log } from '@forgestead/agent-core/log.ts';
 import { desc, sql } from 'drizzle-orm';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { notification } from '../db/schema.ts';
-import { log } from '../log.ts';
 
 /**
  * 알림함 기록(`notification`). 사용자가 알아야 할 일은 메신저 전송과 별개로 여기에 남긴다

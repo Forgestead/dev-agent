@@ -1,10 +1,10 @@
+import type { StreamMessage } from '@forgestead/agent-core/claude/stream.ts';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { ReviewLevel } from '../src/api/agent.ts';
 import { codeReviewAvailable, detectCodeReview, detectDiffReview, readRangeDiff } from '../src/agent/claude/review-detect.ts';
-import type { StreamMessage } from '../src/agent/claude/stream.ts';
 
 /**
  * 리뷰가 「온전히 돌았는가」 가리기. 고정 자료(`fixtures/review/*.json`)는 엔진과 같은 옵션(`settingSources: []`·`strictMcpConfig`·금지 목록·

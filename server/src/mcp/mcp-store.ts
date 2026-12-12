@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { mcpServer } from '../db/schema.ts';
 import type { McpServer, McpServerValues } from './mcp-server.ts';
 

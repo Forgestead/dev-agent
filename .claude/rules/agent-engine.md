@@ -1,8 +1,6 @@
 ---
 paths:
   - "server/src/agent/**"
-  - "server/src/platform/credential-block.ts"
-  - "server/src/platform/process-tree.ts"
   - "server/test/agent-*.ts"
   - "server/test/credential-block.test.ts"
   - "server/test/fixtures/review/**"
@@ -26,19 +24,20 @@ paths:
 |---------------------|-----------------------------------------------|
 | `sdk-agent.ts`      | `ClaudeSdkAgent`, provider `claude-agent-sdk` |
 | `tools.ts`          | 도구 허용/금지, 권한 방식                     |
-| `stream.ts`         | 메시지 -> 활동 이벤트/결과                    |
-| `session-env.ts`    | 세션 환경                                     |
-| `locator.ts`        | Claude Code 찾기                              |
-| `probe.ts`          | Claude Code 찾기/버전 확인                    |
 | `review.ts`         | PR 리뷰: 차례 잇기                            |
 | `review-detect.ts`  | PR 리뷰: 온전히 돌았는지 가리기               |
 | `review-parse.ts`   | PR 리뷰: 원문 풀기                            |
 | `review-prompts.ts` | PR 리뷰: 프롬프트                             |
 
+엔진이 쓰는 부품은 core `claude/` 에 있다.
+스트림 해석 `stream.ts`, 세션 환경 `session-env.ts`, Claude Code 찾기 `locator.ts`, 버전 확인 `probe.ts`,
+실행 타입과 오류 `types.ts` 다. `coding-agent.ts` 가 타입과 오류를 다시 내보낸다.
+core 의 실행기 `runClaude` 는 dev 엔진이 아직 쓰지 않는다.
+
 ## Claude Code 찾기
 
 Claude Code 경로는 박아 두지 않는다.
-`CLAUDE_EXE_COMMAND` 를 비우면 `locator.ts` 의 `locateClaude` 가 아래 순서로 찾는다.
+`CLAUDE_EXE_COMMAND` 를 비우면 core `claude/locator.ts` 의 `locateClaude` 가 아래 순서로 찾는다.
 
 1. PATH
 2. OS 별 위치
@@ -194,7 +193,7 @@ SDK 는 `assistant.error: 'model_not_found'` 와 `is_error` result 를 준다.
   - 리셋 시각 `resetsAt` 은 초 단위다.
 - `assistant.error: 'rate_limit'`
 - 한도 안내 문구
-  - 코드: `usage/limit-text.ts` 의 `isLimitText`
+  - 코드: core `usage/limit-text.ts` 의 `isLimitText`
 
 ### 잘못 읽지 않게 하는 규칙
 
@@ -237,17 +236,8 @@ SDK 는 `assistant.error: 'model_not_found'` 와 `is_error` result 를 준다.
 Claude Code 가 명령을 다른 그룹에 띄우기 때문이다.
 실측: 그룹에 SIGKILL 을 보내도 `ping` 이 남았다.
 
-그래서 `platform/process-tree.ts` 가 부모 번호를 따라 자손을 찾는다.
-OS 마다 다르게 다룬다.
-
-- 유닉스: 부모가 죽으면 자손의 부모 번호가 바뀐다.
-  그래서 **죽이기 전에** 목록을 뜬다.
-- Windows: 반대로 부모가 죽어도 부모 번호가 남고 pid 를 다시 쓴다.
-  - 그래서 만들어진 시각 `CreationDate` 를 함께 읽는다.
-  - 부모보다 먼저 만들어진 프로세스는 자손으로 보지 않는다.
-    끝난 세션이면 띄운 시각과 비교한다.
-  - 이것을 빼면 무관한 프로세스를 죽일 수 있다.
-- 목록 조회의 상한은 10초다.
+그래서 core `platform/process-tree.ts` 가 부모 번호를 따라 자손을 찾는다.
+OS 마다 다른 점(유닉스는 죽이기 전에 목록, Windows 는 `CreationDate`)은 core 규칙 `platform.md` 에 있다.
 
 ### 결과를 받은 뒤
 
@@ -291,7 +281,7 @@ systemPrompt: {type:'preset', preset:'claude_code', append, snapshot:false}
 
 ## 세션 환경
 
-**세션 환경**은 `cleanEnv()` 위에 `session-env.ts` 가 값을 얹어 만든다.
+**세션 환경**은 `cleanEnv()` 위에 core `claude/session-env.ts` 가 값을 얹어 만든다.
 얹는 값은 아래와 같다.
 
 - `DEV_AGENT_PORT`
@@ -304,7 +294,7 @@ SDK 는 `env` 를 주지 않으면 `process.env` 를 통째로 넘긴다.
 
 ## 자격 차단
 
-자격 차단은 `platform/credential-block.ts` 의 `blockCredentials` 가 만드는 환경이다.
+자격 차단은 core `platform/credential-block.ts` 의 `blockCredentials` 가 만드는 환경이다.
 사용자의 git/gh 인증을 **실수로** 쓰지 않게 한다.
 
 적용 대상은 아래와 같다.
@@ -682,7 +672,7 @@ JSON 배열의 칸은 아래 다섯이다.
 리뷰 차례의 토큰은 다른 단계와 다르게 센다.
 
 - 리뷰 차례는 result 의 `modelUsage` 합으로 센다.
-  - 코드: `stream.ts` 의 `withModelUsage`
+  - 코드: core `claude/stream.ts` 의 `withModelUsage`
 - `usage` 는 본 실행의 호출만 센다. SDK 문서에 있는 내용이다.
   그래서 포크 안의 일이 빠진다.
   실측: 출력 258 대 984.
@@ -792,7 +782,7 @@ PR 리뷰는 아래에서 시험한다.
 ## 활동 이벤트의 글
 
 활동 이벤트의 글은 화면 계약이다.
-글을 만드는 코드는 `stream.ts` 다.
+글을 만드는 코드는 core `claude/stream.ts` 다. dev 는 도구 상세(`toolDetail`)를 켜지 않는다.
 
 - 에이전트 화면의 「서브 에이전트」 탭이 두 글을 짝짓는다.
   - 시작 글: `Agent …`

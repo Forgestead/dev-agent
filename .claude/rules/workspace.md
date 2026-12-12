@@ -95,7 +95,7 @@ paths:
 - 묻지 않는 도구는 `READ_TOOLS` 뿐이다. Read, Grep, Glob, LS 다.
 - 엔진의 훅 때문에 읽기 전용 셸 명령 `ls` 도 묻는다. smoke 로 실측했다.
 - 확인 id 는 2^52 아래 무작위 수로, 16자리다.
-  `http/params.ts` 의 `pathId` 가 안전한 정수까지 받는다.
+  core `http/params.ts` 의 `pathId` 가 안전한 정수까지 받는다.
 
 ### 「확인 후 실행」이 스스로 뚫리지 않게 지킬 것
 

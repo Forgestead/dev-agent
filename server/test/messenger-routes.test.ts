@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
 
 import { loadConfig } from '../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler, type Handler } from '../src/http/app.ts';
 import { messengerRoutes } from '../src/http/messenger-routes.ts';
 import { MessengerService, NOTIFY_OFF_KEY } from '../src/messenger/messenger-service.ts';

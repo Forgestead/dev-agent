@@ -1,12 +1,12 @@
+import { parseVersion, probeVersion } from '@forgestead/agent-core/claude/probe.ts';
+import { sessionEnv } from '@forgestead/agent-core/claude/session-env.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { credentialBlock } from '@forgestead/agent-core/platform/credential-block.ts';
 import { describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { AgentTimeoutError, inputTotal, type RunResult, tokensText, UsageLimitError } from '../src/agent/coding-agent.ts';
-import { parseVersion, probeVersion } from '../src/agent/claude/probe.ts';
-import { sessionEnv } from '../src/agent/claude/session-env.ts';
-import { cleanEnv } from '../src/platform/child-env.ts';
-import { credentialBlock } from '../src/platform/credential-block.ts';
 
 describe('포트의 결과·오류', () => {
   const result: RunResult = {

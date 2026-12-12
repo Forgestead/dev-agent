@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import type { PrReviewFindingView } from '../src/api/agent.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { prReview } from '../src/db/schema.ts';
 import { findingsOf, type NewPrReview, PrReviewStore, reviewView } from '../src/issue/review-store.ts';
 import { IssueSessionStore } from '../src/issue/session-store.ts';

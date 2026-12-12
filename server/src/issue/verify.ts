@@ -1,11 +1,11 @@
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { blockCredentials, emptyGhConfigDir } from '@forgestead/agent-core/platform/credential-block.ts';
+import { isWindows, shellLine, viaShell } from '@forgestead/agent-core/platform/os.ts';
+import { killTree } from '@forgestead/agent-core/platform/process-tree.ts';
 import { statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import type { VerifyConfig } from '../config/issue.ts';
-import { cleanEnv } from '../platform/child-env.ts';
-import { blockCredentials, emptyGhConfigDir } from '../platform/credential-block.ts';
-import { isWindows, shellLine, viaShell } from '../platform/os.ts';
-import { killTree } from '../platform/process-tree.ts';
 import { type IssueSession, sessionRef } from './session.ts';
 import { section } from './texts.ts';
 

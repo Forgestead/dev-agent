@@ -1,5 +1,5 @@
-import { log } from '../log.ts';
-import { isBlank } from './env.ts';
+import { isBlank } from '@forgestead/agent-core/config/env.ts';
+import { log } from '@forgestead/agent-core/log.ts';
 
 /** 고를 수 있는 메신저 어댑터. 새 어댑터를 더하면 여기와 조립(`boot/services.ts`)에 더한다. */
 export const MESSENGERS: readonly string[] = ['none', 'telegram'];

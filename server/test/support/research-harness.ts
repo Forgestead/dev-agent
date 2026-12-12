@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { issueConfig } from '../../src/config/issue.ts';
 import { type ResearchConfig, researchConfig } from '../../src/config/research.ts';
-import { type AppDatabase, openMemoryDatabase } from '../../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import { IssueEventBus } from '../../src/issue/event-bus.ts';
 import { IssueProjects } from '../../src/issue/projects.ts';
 import { IssueSessionStore } from '../../src/issue/session-store.ts';

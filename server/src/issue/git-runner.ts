@@ -1,11 +1,11 @@
+import { log } from '@forgestead/agent-core/log.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { type GitHubConfig, apiUrlPolicy, webBase } from '../config/github.ts';
 import type { IssueConfig } from '../config/issue.ts';
-import { log } from '../log.ts';
-import { cleanEnv } from '../platform/child-env.ts';
-import { realPath, sameFile } from '../platform/real-path.ts';
 import { parseRangeShape, RANGE_BYTES_MAX, type RangeShape } from './merge-gate.ts';
 
 /**

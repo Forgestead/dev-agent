@@ -1,4 +1,16 @@
 import { type Options, query as sdkQuery, type SpawnedProcess, type SpawnOptions } from '@anthropic-ai/claude-agent-sdk';
+import { findClaude } from '@forgestead/agent-core/claude/locator.ts';
+import { parseVersion, probeVersion } from '@forgestead/agent-core/claude/probe.ts';
+import { sessionEnv } from '@forgestead/agent-core/claude/session-env.ts';
+import { parseResult, RunStream, type StreamMessage, withModelUsage } from '@forgestead/agent-core/claude/stream.ts';
+import type { EnvMap } from '@forgestead/agent-core/config/env.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { emptyGhConfigDir } from '@forgestead/agent-core/platform/credential-block.ts';
+import { deadline } from '@forgestead/agent-core/platform/deadline.ts';
+import { CallStats, type PortHealth, type TestResult } from '@forgestead/agent-core/platform/port-health.ts';
+import { killOrphansOf, killTree } from '@forgestead/agent-core/platform/process-tree.ts';
+import { isLimitText, parseReset } from '@forgestead/agent-core/usage/limit-text.ts';
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -6,15 +18,7 @@ import { basename } from 'node:path';
 
 import pkg from '../../../package.json' with { type: 'json' };
 import type { AgentConfig } from '../../config/config.ts';
-import type { EnvMap } from '../../config/env.ts';
-import { log } from '../../log.ts';
-import { cleanEnv } from '../../platform/child-env.ts';
-import { emptyGhConfigDir } from '../../platform/credential-block.ts';
-import { deadline } from '../../platform/deadline.ts';
-import { CallStats, type PortHealth, type TestResult } from '../../platform/port-health.ts';
-import { killOrphansOf, killTree } from '../../platform/process-tree.ts';
 import type { AgentSettings } from '../../setting/agent-settings.ts';
-import { isLimitText, parseReset } from '../../usage/limit-text.ts';
 import type { UsageSink } from '../../usage/usage-log.ts';
 import {
   AgentError,
@@ -31,11 +35,7 @@ import {
   tokensText,
   UsageLimitError,
 } from '../coding-agent.ts';
-import { findClaude } from './locator.ts';
-import { parseVersion, probeVersion } from './probe.ts';
 import { type LimitSignal, type PassRun, runReview } from './review.ts';
-import { sessionEnv } from './session-env.ts';
-import { parseResult, RunStream, type StreamMessage, withModelUsage } from './stream.ts';
 import { ASK_INTERNAL_TOOLS, allowList, askFreeNames, disallowedTools, permissionMode, REVIEW_TOOLS, skillStageKey, stageNote } from './tools.ts';
 
 /**

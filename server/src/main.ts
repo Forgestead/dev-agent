@@ -1,3 +1,8 @@
+import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
+import { embeddedStatic } from '@forgestead/agent-core/http/embedded-static.ts';
+import { type Listener, PortInUseError, listen } from '@forgestead/agent-core/http/listen.ts';
+import { fileLogPath, log, startFileLog, stopFileLog } from '@forgestead/agent-core/log.ts';
+import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,15 +12,10 @@ import { findLegacyKeys, legacyHints } from './boot/legacy-env.ts';
 import { createServices } from './boot/services.ts';
 import { makeShutdown } from './boot/shutdown.ts';
 import { loadConfig } from './config/config.ts';
-import { readEnvFile } from './config/env.ts';
-import { type AppDatabase, openDatabase } from './db/database.ts';
+import { type AppDatabase, openDatabase } from './db/open.ts';
 import { createHandler } from './http/app.ts';
-import { embeddedStatic } from './http/embedded-static.ts';
 import { runImport } from './importer/cli.ts';
-import { type Listener, PortInUseError, listen } from './http/listen.ts';
 import { systemRoutes } from './http/system-routes.ts';
-import { fileLogPath, log, startFileLog, stopFileLog } from './log.ts';
-import { supervised } from './platform/run-mode.ts';
 
 /**
  * 진입점. 작업 디렉터리(홈)는 실행한 현재 디렉터리다. 로그는 표준 출력과 홈의 `logs/dev-agent.log`(`log.ts`)에 남긴다.

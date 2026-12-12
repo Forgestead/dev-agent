@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
 
 import { loadConfig } from '../src/config/config.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { agentSettingsRoutes } from '../src/http/agent-settings-routes.ts';
 import { createHandler } from '../src/http/app.ts';
 import { agentSettings, reviewWeakened } from '../src/setting/agent-settings.ts';

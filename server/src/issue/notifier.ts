@@ -1,6 +1,7 @@
+import { log } from '@forgestead/agent-core/log.ts';
+
 import type { UsageLimitError } from '../agent/coding-agent.ts';
 import type { IssueConfig } from '../config/issue.ts';
-import { log } from '../log.ts';
 import type { Notifications } from '../notify/notifications.ts';
 import type { Alerts } from '../ops/alerts.ts';
 

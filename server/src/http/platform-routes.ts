@@ -1,10 +1,10 @@
+import { Params } from '@forgestead/agent-core/http/params.ts';
+import type { PortHealth, TestResult } from '@forgestead/agent-core/platform/port-health.ts';
 import type { Hono } from 'hono';
 
 import type { CodingAgent } from '../agent/coding-agent.ts';
 import type { PlatformInfo, PortEntry } from '../api/platform.ts';
-import type { PortHealth, TestResult } from '../platform/port-health.ts';
 import type { AgentModels } from '../setting/agent-settings.ts';
-import { Params } from './params.ts';
 
 /** 연동 카드가 보는 메신저 쪽(조립에서는 `MessengerService`). */
 export interface MessengerStatus {

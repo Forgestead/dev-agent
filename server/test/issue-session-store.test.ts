@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { IssueSessionStore, type NewSession, sessionView } from '../src/issue/session-store.ts';
 import { ABORTED, ANALYZING, CI_WAIT, DESIGN_WAIT, DONE, FAILED, FIXING, holdsSlot, isPrStage, isWaiting, MERGE_WAIT, MERGING, NEW, PR_FIXING, PR_POLL_STATES, PR_REVIEWING, PREPARING, READY, REVIEW_WAIT } from '../src/issue/session.ts';
 

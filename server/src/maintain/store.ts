@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, lt, max, sql } from 'drizzle-orm';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { maintainTurn } from '../db/schema.ts';
 import { type MaintainTurn, NEW, RUNNING } from './maintain.ts';
 

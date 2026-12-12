@@ -1,7 +1,6 @@
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-
-import { cleanEnv } from '../src/platform/child-env.ts';
 
 /**
  * `schema.ts` 의 변경으로 마이그레이션을 만든다.  사용: `bun run db:generate <이름>`  (예: `bun run db:generate add_workspace_tag`)
@@ -40,7 +39,7 @@ const entries = [...journal.entries].sort((a, b) => a.idx - b.idx);
 
 const lines = [
   '// 만든 파일이다. 손으로 고치지 말고 `bun run db:generate <이름>` 을 돌린다.',
-  "import type { Migration } from '../migrate.ts';",
+  "import type { Migration } from '@forgestead/agent-core/db/migrate.ts';",
   '',
   ...entries.map((e) => `import m${e.idx} from './${e.tag}.sql' with { type: 'text' };`),
   '',

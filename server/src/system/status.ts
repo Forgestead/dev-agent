@@ -1,7 +1,8 @@
+import { osName } from '@forgestead/agent-core/platform/os.ts';
+import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
+
 import type { SystemStatus } from '../api/common.ts';
 import type { AppConfig } from '../config/config.ts';
-import { osName } from '../platform/os.ts';
-import { supervised } from '../platform/run-mode.ts';
 
 /**
  * 기능 모듈이 상태에 보태는 값. 모듈을 옮길 때마다 여기에 연결한다.

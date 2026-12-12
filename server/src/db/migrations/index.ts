@@ -1,5 +1,5 @@
 // 만든 파일이다. 손으로 고치지 말고 `bun run db:generate <이름>` 을 돌린다.
-import type { Migration } from '../migrate.ts';
+import type { Migration } from '@forgestead/agent-core/db/migrate.ts';
 
 import m0 from './0000_init.sql' with { type: 'text' };
 import m1 from './0001_pr_flow.sql' with { type: 'text' };

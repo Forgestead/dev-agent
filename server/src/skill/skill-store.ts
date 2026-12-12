@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import type { Db } from '../db/database.ts';
+import type { Db } from '../db/open.ts';
 import { agentSkill } from '../db/schema.ts';
 import type { AgentSkill, SkillValues } from './skill.ts';
 

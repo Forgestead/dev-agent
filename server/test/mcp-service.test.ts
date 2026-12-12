@@ -1,12 +1,12 @@
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import type { ClaudeAgentDeps } from '../src/agent/claude/sdk-agent.ts';
 import { type McpConfig, mcpConfig } from '../src/config/mcp.ts';
-import { type AppDatabase, openMemoryDatabase } from '../src/db/database.ts';
+import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import type { McpServerInput, McpServerValues } from '../src/mcp/mcp-server.ts';
 import { McpService } from '../src/mcp/mcp-service.ts';
 import { McpServerStore } from '../src/mcp/mcp-store.ts';
-import { InputError } from '../src/platform/input-error.ts';
 import type { WorkspaceCatalog } from '../src/workspace/service.ts';
 
 /** Java `McpCustomOnlyTest`·`McpSessionSelectionTest`·`McpPlaceholderSecurityTest`(값 넘기기)를 옮긴 것 + 저장·삭제·「env 없음」. */

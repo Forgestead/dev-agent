@@ -14,6 +14,8 @@ export interface PackageNotice {
   readonly homepage: string | null;
   /** 패키지에 든 라이선스 파일의 글(없으면 null) */
   readonly text: string | null;
+  /** 패키지에 든 NOTICE 파일의 글. Apache-2.0 4(d) 에 따라 함께 싣는다(없으면 항목이 없다). */
+  readonly notice?: string;
 }
 
 /**
@@ -38,10 +40,16 @@ export function bundledPackages(inputs: readonly string[], cwd: string): string[
 }
 
 const LICENSE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
+const NOTICE_FILE = /^notice(\.(md|txt))?$/i;
+
+/** 폴더에서 이름이 맞는 첫 파일의 글(없으면 null). */
+function fileText(dir: string, pattern: RegExp): string | null {
+  const file = existsSync(dir) ? readdirSync(dir).find((n) => pattern.test(n)) : undefined;
+  return file === undefined ? null : readFileSync(join(dir, file), 'utf8').trim();
+}
 
 function licenseText(dir: string): string | null {
-  const file = existsSync(dir) ? readdirSync(dir).find((n) => LICENSE_FILE.test(n)) : undefined;
-  return file === undefined ? null : readFileSync(join(dir, file), 'utf8').trim();
+  return fileText(dir, LICENSE_FILE);
 }
 
 /**
@@ -50,7 +58,10 @@ function licenseText(dir: string): string | null {
  */
 export const LICENSE_OVERRIDES = resolve(import.meta.dir, '../release/licenses');
 
-/** 패키지 폴더 하나의 알림(이름·버전·라이선스·라이선스 글). 패키지에 라이선스 파일이 없으면 `overrides` 폴더에서 찾는다. */
+/**
+ * 패키지 폴더 하나의 알림(이름·버전·라이선스·라이선스 글, 있으면 NOTICE 글).
+ * 패키지에 라이선스 파일이 없으면 `overrides` 폴더에서 찾는다.
+ */
 export function packageNotice(dir: string, overrides: string = LICENSE_OVERRIDES): PackageNotice {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
     name: string;
@@ -61,12 +72,14 @@ export function packageNotice(dir: string, overrides: string = LICENSE_OVERRIDES
   };
   const license = typeof pkg.license === 'string' ? pkg.license : (pkg.license?.type ?? '알 수 없음');
   const repo = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+  const notice = fileText(dir, NOTICE_FILE);
   return {
     name: pkg.name,
     version: pkg.version,
     license,
     homepage: pkg.homepage ?? repo?.replace(/^git\+/, '').replace(/\.git$/, '') ?? null,
     text: licenseText(dir) ?? overrideText(overrides, pkg.name),
+    ...(notice === null ? {} : { notice }),
   };
 }
 
@@ -155,6 +168,9 @@ export function noticesText(opts: {
       throw new Error(`라이선스 글이 없는 패키지: ${p.name} ${p.version}(${p.license}) — 그 저장소의 LICENSE 를 server/release/licenses/${p.name.replaceAll('/', '__')}.txt 로 넣으세요`);
     }
     out.push(fence(p.text), '');
+    if (p.notice !== undefined) {
+      out.push('NOTICE:', '', fence(p.notice), '');
+    }
   }
   for (const v of opts.vendors) {
     out.push(`## ${v.name}${v.version === null ? '' : ` ${v.version}`} (화면에 넣은 파일)`, '');

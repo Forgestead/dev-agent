@@ -1,4 +1,5 @@
-import { isBlank } from './env.ts';
+import { isBlank } from '@forgestead/agent-core/config/env.ts';
+
 import { parseBool, parseCount } from './issue.ts';
 
 /**

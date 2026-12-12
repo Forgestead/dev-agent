@@ -1,4 +1,4 @@
-import { isBlank } from './env.ts';
+import { isBlank } from '@forgestead/agent-core/config/env.ts';
 
 /**
  * Telegram 메신저 어댑터 설정(`TELEGRAM_*`, Java `TelegramProperties` 와 같은 키). `PLATFORM_MESSENGER=telegram` 일 때만 쓰인다.

@@ -129,7 +129,7 @@ PR 뒤 자동화를 켰으면 CI 읽기 권한을 탐침한다.
 ## 재는 방식
 
 - 항목은 함께 잰다.
-- 도구 실행은 `platform/capture.ts` 로 한다. `cleanEnv` 를 쓰고 상한은 10초다.
+- 도구 실행은 core `platform/capture.ts` 로 한다. `cleanEnv` 를 쓰고 상한은 10초다.
 - 재는 중에 온 요청은 같은 결과를 기다린다.
 
 **짧은 명령의 상한은 `capture` 로 건다.**

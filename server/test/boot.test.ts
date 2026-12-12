@@ -1,3 +1,6 @@
+import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
+import { isSecretKey } from '@forgestead/agent-core/platform/child-env.ts';
+import { isWindows } from '@forgestead/agent-core/platform/os.ts';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,10 +9,7 @@ import { join } from 'node:path';
 import { ENV_FILE, ENV_TEMPLATE, ensureEnvFile } from '../src/boot/env-template.ts';
 import { findLegacyKeys, legacyHints } from '../src/boot/legacy-env.ts';
 import { DEFAULT_PORT, loadConfig } from '../src/config/config.ts';
-import { readEnvFile } from '../src/config/env.ts';
-import { openMemoryDatabase } from '../src/db/database.ts';
-import { isSecretKey } from '../src/platform/child-env.ts';
-import { isWindows } from '../src/platform/os.ts';
+import { openMemoryDatabase } from '../src/db/open.ts';
 import { Settings } from '../src/setting/settings.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'dev-agent-boot-'));
