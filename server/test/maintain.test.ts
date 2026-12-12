@@ -2,11 +2,12 @@ import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { fileId, newestMtime, type RunningProgram, SOURCE_EXTENSIONS } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { AgentError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
+import { createServices } from '../src/boot/services.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { type MaintainConfig, maintainConfig } from '../src/config/maintain.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -29,19 +30,22 @@ function on<T extends { readonly enabled: boolean }>(x: T): Extract<T, { enabled
 
 /** Java `MaintainServiceTest` 를 옮긴 것 + 저장소 찾기·접수·실행·중단·푸시·화면 API. */
 
+/** 마지막으로 만든 임시 폴더(harness 의 홈). 한 시험에서 여럿 만들면 `roots` 로 모두 지운다. */
 let root: string;
+const roots: string[] = [];
 let database: AppDatabase | null = null;
 
 afterEach(() => {
   database?.close();
   database = null;
-  if (root !== undefined) {
-    rmSync(root, { recursive: true, force: true });
+  for (const dir of roots.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
 function tmp(): string {
   root = realPath(mkdtempSync(join(tmpdir(), 'dev-agent-maintain-')));
+  roots.push(root);
   return root;
 }
 
@@ -95,8 +99,8 @@ interface Harness {
   advance(ms: number): void;
 }
 
-/** `program`: 고정한 하나, 또는 만드는 함수(서비스가 만들 때 부른다). */
-function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: GitFn, program?: RunningProgram | (() => RunningProgram), supervised = true): Harness {
+/** `program`: 미리 만든 프로그램(main.ts 가 프로세스 시작 때 만들어 넘기는 것). 없으면 서비스가 만든다. */
+function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: GitFn, program?: RunningProgram, supervised = true): Harness {
   const base = tmp();
   const repo = repoDir ?? sourceRepo(base);
   database = openMemoryDatabase();
@@ -122,7 +126,7 @@ function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: Git
     newId: () => `sid-${++ids}`,
     now,
     ...(gitFn === undefined ? {} : { git: gitFn }),
-    ...(program === undefined ? {} : { program: typeof program === 'function' ? program : () => program }),
+    ...(program === undefined ? {} : { program }),
     supervised,
   });
   return {
@@ -411,28 +415,29 @@ describe('플랫폼 관리: 현황·저장소 상태·푸시', () => {
     expect(st.builtAt).toBeUndefined();
   });
 
-  test('「재시작 적용」: 실행 파일을 바꿔 넣으면(cp+mv) 서비스를 만들 때 만든 같은 program 이 알아본다', async () => {
-    // core thisProgram 의 실행 파일 방식처럼: 만들 때 파일 id 를 잡고, 부를 때마다 지금 id 와 비교한다.
-    // 부를 때마다 새로 만들면 늘 자기 자신과 비교해 바뀐 것을 영영 모른다(3.7.1 까지의 결함)
+  test('「재시작 적용」: 실행 파일을 바꿔 넣으면(cp+mv) 미리 만든 program 으로 알아본다 — 기동 사이에 바꿔도', async () => {
+    // core thisProgram 의 실행 파일 방식처럼: 만들 때 파일 id 를 잡고, 부를 때마다 지금 id 와 비교한다
     const dir = tmp();
     const exe = join(dir, 'dev-agent');
     writeFileSync(exe, 'v1');
-    let made = 0;
-    const program = (): RunningProgram => {
-      made += 1;
+    const capture = (): RunningProgram => {
       const first = fileId(exe);
       return { startedAt: 1_000, builtAt: () => statSync(exe).mtimeMs, changed: () => fileId(exe) !== first };
     };
+    // 새 실행 파일을 옆에 만들어 mv 로 넣는다(파일 번호가 바뀐다)
+    const swap = (content: string) => {
+      writeFileSync(join(dir, 'dev-agent.new'), content);
+      renameSync(join(dir, 'dev-agent.new'), exe);
+    };
+    const program = capture(); // 프로세스 시작 때(main.ts 맨 앞)
+    swap('v2'); // DB 열기·마이그레이션 사이에 업데이터가 넣었다
+    // 서비스를 만들 때 잡았다면 새 파일이 기준이 되어 끝까지 모른다(이 PR 첫 고침의 빈틈)
+    expect(capture().changed()).toBe(false);
     const h = harness({}, undefined, undefined, program);
-    expect(on(await h.service.status()).restartNeeded).toBe(false);
-    // 새 실행 파일을 옆에 만들어 mv 로 넣었다(파일 번호가 바뀐다)
-    writeFileSync(join(dir, 'dev-agent.new'), 'v2');
-    renameSync(join(dir, 'dev-agent.new'), exe);
+    expect(on(await h.service.status()).restartNeeded).toBe(true);
+    swap('v3'); // 띄운 뒤에 또 넣어도 그대로 안다(부를 때마다 새로 만들지 않는다 — 3.7.1 까지의 결함)
     h.advance(10_000); // 상태는 3초 기억한다
     expect(on(await h.service.status()).restartNeeded).toBe(true);
-    h.advance(10_000);
-    expect(on(await h.service.status()).restartNeeded).toBe(true);
-    expect(made).toBe(1);
   });
 
   test('「재시작 적용」: 프로그램을 주지 않으면(소스 실행) dev server/src 와 core src 중 늦은 시각을 본다', async () => {
@@ -538,5 +543,32 @@ describe('플랫폼 관리 화면 API', () => {
     expect((await call('POST', '/api/maintain/1/abort')).body).toEqual({ ok: true, result: '이미 끝난 요청입니다 (DONE).' });
     expect((await call('GET', '/api/maintain/status')).body).toMatchObject({ enabled: true, branch: 'main' });
     expect((await call('POST', '/api/maintain/push')).body).toEqual({ ok: true, result: 'main 브랜치를 origin 에 올렸습니다.' });
+  });
+});
+
+describe('플랫폼 관리: 기동 배선(「재시작 적용」 기준은 프로세스 시작 때)', () => {
+  test('기동(createServices)은 넘겨받은 program 을 그대로 플랫폼 관리에 쓴다', async () => {
+    const base = tmp();
+    const repo = sourceRepo(base);
+    // 이 프로세스와 다른 값을 돌려주는 가짜 — 기동이 새로 만들면 builtAt 이 실제 소스 시각이 되어 깨진다
+    const program: RunningProgram = { startedAt: 1_000, builtAt: () => 2_000, changed: () => true };
+    const env = { DEV_AGENT_RUN_MODE: 'systemd', MAINTAIN_REPO_DIR: repo, ISSUE_ENABLED: 'false' };
+    const config = { ...loadConfig(env, new Map(), base), port: 18_779 };
+    database = openMemoryDatabase();
+    const services = createServices(config, database, { program });
+    try {
+      const handler = createHandler(config, { routes: services.routes });
+      const res = await handler(new Request(`http://127.0.0.1:${config.port}/api/maintain/status`));
+      expect(await res.json()).toMatchObject({ enabled: true, builtAt: 2_000, restartNeeded: true });
+    } finally {
+      await services.stop();
+    }
+  });
+
+  test('main.ts 는 다른 초기화보다 먼저 program 을 만들어 기동에 넘긴다', () => {
+    const src = readFileSync(join(import.meta.dir, '..', 'src', 'main.ts'), 'utf8');
+    // main() 의 첫 문장(주석은 건너뛴다)이 program 만들기다 — 홈·로그·.env·포트·DB 보다 먼저
+    expect(src).toMatch(/async function main\(\): Promise<void> \{\n(?:[ \t]*\/\/[^\n]*\n)*[ \t]*const program = devProgram\(\);\n/);
+    expect(src).toContain('createServices(live, database, { program })');
   });
 });

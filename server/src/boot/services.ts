@@ -1,4 +1,5 @@
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
+import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
 import type { Hono } from 'hono';
 import { resolve } from 'node:path';
 
@@ -82,11 +83,17 @@ export interface Services {
   stop(): Promise<void>;
 }
 
+/** 조립할 때 밖에서 넘기는 것. */
+export interface ServicesOptions {
+  /** 프로세스 시작 직후 `main.ts` 가 만든 이 프로그램(「재시작 적용」 판정). 없으면 플랫폼 관리가 만들 때 만든다(시험·스모크). */
+  readonly program?: RunningProgram;
+}
+
 /**
  * 기능 모듈을 조립한다. **어댑터(`agent/claude/*`)를 고르는 곳은 여기뿐이다** — 기능 코드는 포트(`CodingAgent`)만 안다.
  * `config.port` 는 실제로 연 포트여야 한다(세션 환경·알림 글의 화면 주소에 쓴다).
  */
-export function createServices(config: AppConfig, database: AppDatabase): Services {
+export function createServices(config: AppConfig, database: AppDatabase, options: ServicesOptions = {}): Services {
   const db = database.db;
   const settings = new Settings(db);
   const usage = new UsageLog(db);
@@ -216,6 +223,7 @@ export function createServices(config: AppConfig, database: AppDatabase): Servic
     models: () => agentConfig.models(),
     usage,
     supervised: supervised(config.runMode),
+    ...(options.program === undefined ? {} : { program: options.program }),
   });
 
   // ── 자기 대화 명령: 첫 단어로 이슈·질문·작업을 나누고, 버튼 눌림·답장 입력은 선택지 라우터로
