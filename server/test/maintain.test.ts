@@ -566,7 +566,8 @@ describe('플랫폼 관리: 기동 배선(「재시작 적용」 기준은 프�
   });
 
   test('main.ts 는 다른 초기화보다 먼저 program 을 만들어 기동에 넘긴다', () => {
-    const src = readFileSync(join(import.meta.dir, '..', 'src', 'main.ts'), 'utf8');
+    // 윈도우 체크아웃은 줄 끝이 CRLF 다 — 맞춰 놓고 본다
+    const src = readFileSync(join(import.meta.dir, '..', 'src', 'main.ts'), 'utf8').replace(/\r\n/g, '\n');
     // main() 의 첫 문장(주석은 건너뛴다)이 program 만들기다 — 홈·로그·.env·포트·DB 보다 먼저
     expect(src).toMatch(/async function main\(\): Promise<void> \{\n(?:[ \t]*\/\/[^\n]*\n)*[ \t]*const program = devProgram\(\);\n/);
     expect(src).toContain('createServices(live, database, { program })');
