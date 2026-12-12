@@ -74,7 +74,11 @@ export interface MaintainServiceDeps {
   readonly git?: GitFn;
   readonly newId?: () => string;
   readonly now?: () => number;
-  /** 지금 도는 프로그램(「재시작 적용」 판정 — 시험에서 바꿔 끼운다). 기본은 이 프로세스. */
+  /**
+   * 지금 도는 프로그램(「재시작 적용」 판정). `main.ts` 가 프로세스 시작 직후(다른 초기화 전) 만들어 넘긴다 —
+   * 실행 파일 방식은 만들 때 파일 id 를 잡아 비교하므로, 늦게 만들면 그 사이 바꿔 넣은 새 파일이 기준이 된다.
+   * 없으면 서비스를 만들 때 만든다(시험·스모크).
+   */
   readonly program?: RunningProgram;
   /** 종료 코드 10 으로 끝나면 다시 띄워 주는 감시자가 있는가(없으면 「재시작」이 거부되니 버튼을 띄우지 않는다). */
   readonly supervised?: boolean;
@@ -166,6 +170,8 @@ function messageOf(e: unknown): string {
  */
 export class MaintainService {
   readonly #d: MaintainServiceDeps;
+  /** 프로세스 시작 때 잡은 이 프로그램(「재시작 적용」 판정). */
+  readonly #program: RunningProgram;
   readonly #repo: string | null;
   readonly #reason: string | null;
   readonly #queue = new WorkQueue(1);
@@ -187,6 +193,9 @@ export class MaintainService {
     this.#git = deps.git ?? runGit;
     this.#newId = deps.newId ?? (() => crypto.randomUUID());
     this.#now = deps.now ?? Date.now;
+    // 프로그램은 한 번만 잡는다. status() 마다 새로 만들면 실행 파일 id 를 늘 자기 자신과 비교해
+    // 바꿔 넣은 실행 파일을 영영 알아보지 못한다(3.7.1 까지의 결함)
+    this.#program = deps.program ?? devProgram();
   }
 
   get enabled(): boolean {
@@ -538,7 +547,7 @@ export class MaintainService {
     // 띄운 뒤 프로그램(실행 파일·소스)이 바뀌었으면 다시 띄워야 반영된다 → 창에 「재시작 적용」.
     // 감시자 없이 띄웠으면(bun run dev·실행 파일 직접) 「재시작」이 거부되니 띄우지 않는다
     // 소스로 돌 때는 dev `server/src` 와 공통 코어의 `src` 를 함께 본다(`program.ts`)
-    const program = this.#d.program ?? devProgram();
+    const program = this.#program;
     const built = program.builtAt();
     if (built !== null) {
       m.builtAt = Math.round(built);

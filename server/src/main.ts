@@ -15,6 +15,7 @@ import { loadConfig } from './config/config.ts';
 import { type AppDatabase, openDatabase } from './db/open.ts';
 import { createHandler } from './http/app.ts';
 import { runImport } from './importer/cli.ts';
+import { devProgram } from './maintain/program.ts';
 import { systemRoutes } from './http/system-routes.ts';
 
 /**
@@ -24,6 +25,9 @@ import { systemRoutes } from './http/system-routes.ts';
  * `--import <원본> [--replace]`: 옛 설치(Java 판)의 DB 를 이 홈으로 옮기고 끝낸다(`importer/cli.ts`).
  */
 async function main(): Promise<void> {
+  // 지금 도는 프로그램을 가장 먼저(다른 초기화 전) 잡는다. 실행 파일 방식은 만들 때 파일 id 를 잡으므로, DB 열기·
+  // 마이그레이션 뒤에 잡으면 그 사이 업데이터가 mv 로 넣은 새 파일이 기준이 되어 「재시작 적용」이 끝까지 안 뜬다
+  const program = devProgram();
   const checkOnly = process.argv.includes('--check');
   const home = checkOnly ? mkdtempSync(join(tmpdir(), 'dev-agent-check-')) : process.cwd();
   if (checkOnly) {
@@ -58,7 +62,7 @@ async function main(): Promise<void> {
 
   // 접근 보호가 믿는 Origin 은 실제로 연 포트로 정한다(`--check` 는 빈 포트를 받는다).
   const live = { ...config, port: listener.port };
-  const services = createServices(live, database);
+  const services = createServices(live, database, { program });
   // 기동 정리(작업 중이던 세션 닫기)를 끝낸 뒤에 요청을 받는다 — 그 전의 요청은 503
   // --check 는 메신저를 받지도 보내지도 않는다(운영 중인 봇과 같은 토큰이 OS 환경에 있을 수 있다)
   await services.start({ messenger: !checkOnly });
