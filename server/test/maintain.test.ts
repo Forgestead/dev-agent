@@ -1,8 +1,8 @@
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
-import { newestMtime, type RunningProgram, SOURCE_EXTENSIONS } from '@forgestead/agent-core/platform/running-build.ts';
+import { fileId, newestMtime, type RunningProgram, SOURCE_EXTENSIONS } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -95,7 +95,8 @@ interface Harness {
   advance(ms: number): void;
 }
 
-function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: GitFn, program?: RunningProgram, supervised = true): Harness {
+/** `program`: 고정한 하나, 또는 만드는 함수(서비스가 만들 때 부른다). */
+function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: GitFn, program?: RunningProgram | (() => RunningProgram), supervised = true): Harness {
   const base = tmp();
   const repo = repoDir ?? sourceRepo(base);
   database = openMemoryDatabase();
@@ -121,7 +122,7 @@ function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: Git
     newId: () => `sid-${++ids}`,
     now,
     ...(gitFn === undefined ? {} : { git: gitFn }),
-    ...(program === undefined ? {} : { program }),
+    ...(program === undefined ? {} : { program: typeof program === 'function' ? program : () => program }),
     supervised,
   });
   return {
@@ -408,6 +409,30 @@ describe('플랫폼 관리: 현황·저장소 상태·푸시', () => {
     const st = on(await h.service.status());
     expect(st.restartNeeded).toBeUndefined();
     expect(st.builtAt).toBeUndefined();
+  });
+
+  test('「재시작 적용」: 실행 파일을 바꿔 넣으면(cp+mv) 서비스를 만들 때 만든 같은 program 이 알아본다', async () => {
+    // core thisProgram 의 실행 파일 방식처럼: 만들 때 파일 id 를 잡고, 부를 때마다 지금 id 와 비교한다.
+    // 부를 때마다 새로 만들면 늘 자기 자신과 비교해 바뀐 것을 영영 모른다(3.7.1 까지의 결함)
+    const dir = tmp();
+    const exe = join(dir, 'dev-agent');
+    writeFileSync(exe, 'v1');
+    let made = 0;
+    const program = (): RunningProgram => {
+      made += 1;
+      const first = fileId(exe);
+      return { startedAt: 1_000, builtAt: () => statSync(exe).mtimeMs, changed: () => fileId(exe) !== first };
+    };
+    const h = harness({}, undefined, undefined, program);
+    expect(on(await h.service.status()).restartNeeded).toBe(false);
+    // 새 실행 파일을 옆에 만들어 mv 로 넣었다(파일 번호가 바뀐다)
+    writeFileSync(join(dir, 'dev-agent.new'), 'v2');
+    renameSync(join(dir, 'dev-agent.new'), exe);
+    h.advance(10_000); // 상태는 3초 기억한다
+    expect(on(await h.service.status()).restartNeeded).toBe(true);
+    h.advance(10_000);
+    expect(on(await h.service.status()).restartNeeded).toBe(true);
+    expect(made).toBe(1);
   });
 
   test('「재시작 적용」: 프로그램을 주지 않으면(소스 실행) dev server/src 와 core src 중 늦은 시각을 본다', async () => {
