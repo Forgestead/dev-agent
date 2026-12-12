@@ -1,23 +1,10 @@
-/** 연동(포트 구현체) 상태 API 의 모양 — 서버(`platform/port-health.ts`·`http/platform-routes.ts`)와 화면이 함께 쓴다. */
+/**
+ * 연동(포트 구현체) 상태 API 의 모양 — 서버(`http/platform-routes.ts`)와 화면이 함께 쓴다.
+ * 한 포트의 상태(`PortHealth`)와 연결 테스트 결과(`TestResult`)는 core `api/platform.ts` 에 있고 여기서 다시 내보낸다.
+ */
+import type { PortHealth } from '@forgestead/agent-core/api/platform.ts';
 
-/** ok(정상) / warn(동작하지만 주의) / down(최근 호출 실패·연결 없음) */
-export type HealthStatus = 'ok' | 'warn' | 'down';
-
-export interface PortHealth {
-  readonly provider: string;
-  readonly status: HealthStatus;
-  /** 한 줄 상태 설명 */
-  readonly summary: string;
-  /** 화면에 그대로 나열할 부가 정보(비밀값 금지). 넣은 순서대로 보인다. */
-  readonly details: Record<string, unknown>;
-}
-
-/** 연결 테스트 결과(`POST /api/platform/test`). */
-export interface TestResult {
-  readonly ok: boolean;
-  readonly message: string;
-  readonly elapsedMs: number;
-}
+export type { HealthStatus, PortHealth, TestResult } from '@forgestead/agent-core/api/platform.ts';
 
 /** 연동 카드의 한 줄. */
 export interface PortEntry extends PortHealth {
