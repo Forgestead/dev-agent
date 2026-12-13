@@ -88,7 +88,7 @@ issue/research/workspace/maintain/command/http, `messenger/messenger-service.ts`
 
 새 메신저나 코딩 에이전트는 포트를 구현하고 조립에서 고른다.
 
-**기능 코드(issue/research/workspace/maintain/command/http)에서 어댑터(`agent/claude/*`,
+**도메인 코어(issue/research/workspace/maintain/command/http)에서 어댑터(`agent/claude/*`,
 메신저 어댑터)를 직접 가져오지 말 것.**
 
 ### 메신저 id 와 커서

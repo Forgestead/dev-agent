@@ -12,13 +12,13 @@ paths:
 
 ## 포트와 구현체
 
-코어는 포트 `agent/coding-agent.ts` 의 `CodingAgent` 만 의존한다.
+도메인 코어는 포트 `agent/coding-agent.ts` 의 `CodingAgent` 만 의존한다.
 
 - 메서드: `run`, `kill`, `runInfo`, `health`, `selfTest`
 - PR 리뷰용 메서드: `review`, `reviewSupport`
 
 구현체는 `agent/claude/` 에만 있다.
-기능 코드에서 `agent/claude/*` 를 직접 가져오지 말 것.
+도메인 코어에서 `agent/claude/*` 를 직접 가져오지 말 것.
 
 | 파일                | 맡은 일                                       |
 |---------------------|-----------------------------------------------|
