@@ -9,9 +9,10 @@ import { maintainDialog } from '../ui/maintain-store.ts';
 import { closeSelectPopup } from '../ui/select-popup.ts';
 import { Toasts } from '../ui/toast.tsx';
 import { TopBar } from '../ui/TopBar.tsx';
-import { linkTarget, screenById, screenByKey } from './routes.ts';
+import { linkTarget, screenById } from './routes.ts';
 import { SCREEN_VIEWS } from './screen-views.tsx';
 import { shell, useShell } from './shell.ts';
+import { shellShortcut } from './shortcuts.ts';
 
 /** 같은 출처의 화면 링크를 누르면 탭 이동으로 바꾼다(문서를 새로 읽지 않게). */
 function onDocumentClick(e: MouseEvent): void {
@@ -29,23 +30,23 @@ function onDocumentClick(e: MouseEvent): void {
   }
 }
 
-/** 단축키: Alt+1~6 탭, Alt+T 테마, Alt+N 알림함, Alt+M 플랫폼 관리. */
+/**
+ * 단축키: Alt+1~6 탭, Alt+T 테마, Alt+N 알림함, Alt+M 플랫폼 관리. 자판 위치(`code`)로 본다(`shellShortcut`).
+ * 기본 동작은 모두 막는다 — macOS 의 Option+T 는 입력칸에 `†` 를 쓰기 때문이다.
+ */
 function onKeyDown(e: KeyboardEvent): void {
-  if (!e.altKey || e.ctrlKey || e.metaKey) {
+  const s = shellShortcut(e);
+  if (s === null) {
     return;
   }
-  const s = screenByKey(e.key);
-  const k = e.key.toLowerCase();
-  if (s !== null) {
-    e.preventDefault();
-    shell.open({ screen: s, hash: '' });
-  } else if (k === 't') {
+  e.preventDefault();
+  if (s.kind === 'screen') {
+    shell.open({ screen: s.screen, hash: '' });
+  } else if (s.kind === 'theme') {
     toggleTheme();
-  } else if (k === 'n') {
-    e.preventDefault();
+  } else if (s.kind === 'notices') {
     notices.setOpen(!notices.snapshot().open);
-  } else if (k === 'm') {
-    e.preventDefault();
+  } else {
     void maintainDialog.open();
   }
 }

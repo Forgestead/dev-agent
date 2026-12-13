@@ -42,7 +42,7 @@ id 와 클래스는 옛 화면과 같게 둔다. e2e 가 같은 선택자로 보
 ### 확인
 
 - `bun test`: 순수 함수를 본다.
-  주소 풀기, 알림함 합치기, 배터리, 상태 칩, 작은 마크다운의 이스케이프가 대상이다.
+  주소 풀기, 셸 단축키, 알림함 합치기, 배터리, 상태 칩, 작은 마크다운의 이스케이프가 대상이다.
 - `bun run typecheck`, `bun run build`.
 - 화면 동작은 e2e 가 본다.
 
@@ -191,6 +191,9 @@ id 와 클래스는 옛 화면과 같게 둔다. e2e 가 같은 선택자로 보
 - 설정의 구획은 `#s=system|agent|projects|automation|skills|mcp` 로 고른다.
 - 프로젝트 설정은 `#s=projects&p=owner%2Frepo` 다.
 - 상단바 단축키: 알림함 Alt+N, 플랫폼 관리 Alt+M, 테마 Alt+T.
+- 셸 단축키는 자판 위치(`e.code`: `Digit1`, `KeyT`)로 본다.
+  macOS 의 Option+숫자는 `e.key` 가 `¡` 같은 다른 글자라 `e.key` 로는 먹지 않는다.
+  - 코드: `web/src/shell/shortcuts.ts` 의 `shellShortcut`. 시험은 `web/test/shortcuts.test.ts`.
 
 ### 옛 주소
 
