@@ -1,6 +1,7 @@
 import { type EnvMap, envValue, isBlank } from '@forgestead/agent-core/config/env.ts';
 import { type AccessConfig, accessConfig } from '@forgestead/agent-core/http/access-control.ts';
 import { log } from '@forgestead/agent-core/log.ts';
+import type { PeerOptions } from '@forgestead/agent-core/platform/peers.ts';
 import { detectRunMode, type RunMode } from '@forgestead/agent-core/platform/run-mode.ts';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,6 +12,7 @@ import { type IssueConfig, issueConfig, parseBool, parseCount } from './issue.ts
 import { type ResearchConfig, researchConfig } from './research.ts';
 import { type MaintainConfig, maintainConfig } from './maintain.ts';
 import { type McpConfig, mcpConfig } from './mcp.ts';
+import { peersConfig } from './peers.ts';
 import { type PlatformConfig, platformConfig } from './platform.ts';
 import { type TelegramConfig, telegramConfig } from './telegram.ts';
 import { type UsageConfig, usageConfig } from './usage.ts';
@@ -40,6 +42,8 @@ export interface AppConfig {
   /** 포트 구현체 고르기(`PLATFORM_MESSENGER`). */
   readonly platform: PlatformConfig;
   readonly usage: UsageConfig;
+  /** 떠 있는 플랫폼 찾기(`FORGESTEAD_RUN_DIR`, `FORGESTEAD_PEERS` — research·video 와 같은 키). 위 막대의 전환 메뉴가 쓴다. */
+  readonly peers: PeerOptions;
 }
 
 /** 코딩 에이전트의 실행 파일과 단계별 기본값. 모델·노력은 화면에서 바꾼 값(`bot_setting`)이 먼저다 — 여기는 초기값. */
@@ -92,6 +96,7 @@ export function loadConfig(osEnv: EnvMap, fileEnv: ReadonlyMap<string, string>, 
     telegram: telegramConfig(get),
     platform: platformConfig(get),
     usage: usageConfig(get),
+    peers: peersConfig(get),
   };
 }
 

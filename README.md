@@ -540,6 +540,7 @@ bun run build          # dist/dev-agent (화면 포함). 교차 빌드: bun run 
 |---|---|
 | `ADMIN_PORT` | 화면 포트(기본 8777, 127.0.0.1 에만 엶) |
 | `ACCESS_ALLOWED_ORIGINS` / `ACCESS_ALLOWED_HOSTS` | 다른 기기에서 접속할 때(사설망 — `tailscale serve` 등) 그 주소(`https://<MagicDNS 이름>:8443`) · 추가로 받아 줄 호스트 이름. 기본은 이 PC 만 |
+| `FORGESTEAD_RUN_DIR` / `FORGESTEAD_PEERS` | 위 막대 「플랫폼 전환」 메뉴가 쓰는, 세 제품(Dev · Research · Video Agent)이 같이 쓰는 키: 뜬 제품이 자기 주소를 적는 알림 폴더(절대 경로, 기본 `~/.forgestead/run` — 세 제품에 같은 값을 줘야 서로 찾음) · `off` 면 알리지도 찾지도 않음(시험·데모 인스턴스) |
 | `CLAUDE_EXE_COMMAND` / `CLAUDE_CLI_COMMAND` | Claude Code 실행 파일 경로. 비우면 자동 탐색(PATH → Windows 는 npm 전역 설치, 그 밖은 Homebrew·`/usr/local/bin`·`~/.claude/local` → `~/.local/bin`) · 찾지 못했을 때 쓸 명령(기본 `claude`) |
 | `ISSUE_ENABLED` / `ISSUE_PROJECTS` / `ISSUE_LABEL` | 이슈 에이전트(기본 끔) · 대상 저장소 초기값 `owner/repo`(화면 값이 앞섬, 상한 50개) · 라벨(`ai-fix` — 키를 두고 비우면 자동 처리 끔) |
 | `GITHUB_TOKEN` / `GITHUB_API_URL` / `GITHUB_TRUSTED_AUTHORS_ONLY` | GitHub fine-grained PAT(비어도 기동 — 설치 점검이 알림, 자식 프로세스에는 전달되지 않음) · API 주소(기본 `https://api.github.com`, https 만) · 작성자가 저장소 OWNER/MEMBER/COLLABORATOR 인 이슈만 처리(기본 켜짐) |

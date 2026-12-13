@@ -2,6 +2,7 @@ import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
 import { embeddedStatic } from '@forgestead/agent-core/http/embedded-static.ts';
 import { type Listener, PortInUseError, listen } from '@forgestead/agent-core/http/listen.ts';
 import { fileLogPath, log, startFileLog, stopFileLog } from '@forgestead/agent-core/log.ts';
+import { type AnnounceHandle, announcePlatform } from '@forgestead/agent-core/platform/peers.ts';
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,6 +13,7 @@ import { findLegacyKeys, legacyHints } from './boot/legacy-env.ts';
 import { createServices } from './boot/services.ts';
 import { makeShutdown } from './boot/shutdown.ts';
 import { loadConfig } from './config/config.ts';
+import { devSelf } from './config/peers.ts';
 import { type AppDatabase, openDatabase } from './db/open.ts';
 import { createHandler } from './http/app.ts';
 import { runImport } from './importer/cli.ts';
@@ -61,15 +63,20 @@ async function main(): Promise<void> {
   const database = openOrExit(home);
 
   // 접근 보호가 믿는 Origin 은 실제로 연 포트로 정한다(`--check` 는 빈 포트를 받는다).
-  const live = { ...config, port: listener.port };
+  // --check 는 다른 플랫폼에 알리지도 찾지도 않는다(임시 인스턴스가 사용자의 알림 ~/.forgestead/run/dev.json 을 덮어쓰지 않게)
+  const live = { ...config, port: listener.port, peers: checkOnly ? { ...config.peers, enabled: false } : config.peers };
   const services = createServices(live, database, { program });
   // 기동 정리(작업 중이던 세션 닫기)를 끝낸 뒤에 요청을 받는다 — 그 전의 요청은 503
   // --check 는 메신저를 받지도 보내지도 않는다(운영 중인 봇과 같은 토큰이 OS 환경에 있을 수 있다)
   await services.start({ messenger: !checkOnly });
 
-  // 정리(수신 루프 → 서버 → DB)가 실패하거나 멈춰도 요청한 코드로 끝낸다(감시자가 코드로 다시 띄울지 정한다)
+  // 다른 플랫폼에 떴다고 알린 것(요청을 받기 시작한 뒤에 쓴다). 끝날 때 이 프로세스가 쓴 알림만 지운다
+  let announced: AnnounceHandle | null = null;
+  // 정리(플랫폼 알림 → 수신 루프 → 서버 → DB)가 실패하거나 멈춰도 요청한 코드로 끝낸다(감시자가 코드로 다시 띄울지 정한다)
   const shutdown = makeShutdown(
     [
+      // 먼저 지운다 — 서버가 내려가는 동안 다른 플랫폼의 메뉴가 이 인스턴스로 옮겨 가지 않게
+      { name: '플랫폼 알림', run: () => announced?.close() },
       { name: '서비스', run: () => services.stop() },
       { name: '서버', run: () => listener.server.stop(true) },
       { name: 'DB', run: () => database.close() },
@@ -79,6 +86,10 @@ async function main(): Promise<void> {
   // 재시작·종료 API: 정리한 뒤 종료 코드로 끝낸다(10 이면 감시자가 다시 띄운다)
   const system = systemRoutes({ supervised: supervised(live.runMode), busy: () => services.status.busy(), exit: (code) => void shutdown(code) });
   listener.serve(createHandler(live, { status: services.status, routes: [...services.routes, system] }));
+  // 요청을 받기 시작했으니 알린다(research·video 의 전환 메뉴가 이 포트를 부른다). 바로 돌아오고 던지지 않는다.
+  // 정리 단계를 거치지 않고 끝나도(처리되지 않은 오류) 지운다 — close() 는 동기이고 여러 번 불러도 된다
+  announced = announcePlatform(devSelf(live), live.peers);
+  process.on('exit', () => announced?.close());
 
   if (checkOnly) {
     await shutdown((await selfCheck(listener.port)) ? 0 : 1);
