@@ -103,9 +103,10 @@ describe.skipIf(process.env.SLOW_TESTS !== '1')('빌드한 실행 파일', () =>
     const port = probe.port;
     await probe.server.stop(true);
     writeFileSync(join(home, '.env'), `ADMIN_PORT=${port}\n`);
-    // 셸의 설정(ADMIN_PORT·화면 폴더·작업 디렉터리)이 섞이지 않게 앱 설정 키는 빼고, 포트는 환경으로도 준다(환경이 .env 보다 앞선다)
-    const env = Object.fromEntries(Object.entries(cleanEnv()).filter(([k]) => !/^(ADMIN_|DEV_AGENT_|ISSUE_|PLATFORM_|TELEGRAM_|MAINTAIN_)/i.test(k)));
-    const app = Bun.spawn([exe], { cwd: home, env: { ...env, ADMIN_PORT: String(port) }, stdout: 'ignore', stderr: 'ignore' });
+    // 셸의 설정(ADMIN_PORT·화면 폴더·작업 디렉터리)이 섞이지 않게 앱 설정 키는 빼고, 포트는 환경으로도 준다(환경이 .env 보다 앞선다).
+    // 시험 인스턴스라 다른 플랫폼에 알리지 않는다(사용자의 ~/.forgestead/run/dev.json 을 덮어쓰지 않게)
+    const env = Object.fromEntries(Object.entries(cleanEnv()).filter(([k]) => !/^(ADMIN_|DEV_AGENT_|ISSUE_|PLATFORM_|TELEGRAM_|MAINTAIN_|FORGESTEAD_)/i.test(k)));
+    const app = Bun.spawn([exe], { cwd: home, env: { ...env, ADMIN_PORT: String(port), FORGESTEAD_PEERS: 'off' }, stdout: 'ignore', stderr: 'ignore' });
     try {
       const base = `http://127.0.0.1:${port}`;
       let up = false;
