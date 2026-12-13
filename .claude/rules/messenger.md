@@ -21,7 +21,7 @@ paths:
 
 - 자기 대화 하나만 받고 보낸다.
 - 커서는 어댑터가 정한다.
-  코어는 `bot_setting.messenger_cursor.<provider>` 에 저장만 한다.
+  도메인 코어는 `bot_setting.messenger_cursor.<provider>` 에 저장만 한다.
 - 버튼/답장 입력을 받는다.
 - 네트워크 호출은 비동기다.
 - `receiveSelf` 는 `signal` 로 끊는다.
@@ -38,7 +38,7 @@ paths:
 - `PLATFORM_MESSENGER` 는 `config/platform.ts` 에 있다.
 - 모르는 값이면 경고하고 none 으로 기동한다.
 
-기능 코드는 `MessengerService` 와 채널만 안다.
+도메인 코어의 기능(이슈, 질의, 작업 공간 …)은 `MessengerService` 와 채널만 안다.
 `MessengerService` 가 맡는 것:
 
 - 알림 유형 끄기: `notifyOn`
@@ -59,7 +59,7 @@ paths:
 운영 중인 봇과 같은 토큰이 OS 환경에 있을 수 있기 때문이다.
 그러면 getUpdates 를 다투거나 글을 읽음 처리한다.
 
-## 코어
+## 도메인 코어
 
 받은 글은 수신 루프에서 라우터로 넘어간다.
 채널은 `command/channels.ts` 에 있다.

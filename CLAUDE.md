@@ -62,7 +62,10 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 
 분야와 무관한 기반은 공통 코어 `@forgestead/agent-core`(태그 의존)다.
 원본은 https://github.com/Forgestead/agent-core 이고, 설치본은 `server/node_modules/@forgestead/agent-core/` 다.
-코어는 포트만 의존한다.
+
+이 저장소에서 어댑터와 조립이 아닌 코드는 **도메인 코어**라 부른다.
+issue/research/workspace/maintain/command/http, `messenger/messenger-service.ts` 같은 것이다.
+공통 코어와 다른 것이다. 도메인 코어는 어댑터가 아니라 포트만 의존한다.
 
 | 포트                                 | 하는 일                           |
 |--------------------------------------|-----------------------------------|
@@ -70,7 +73,7 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 | `agent/coding-agent.ts`              | `CodingAgent`                     |
 
 `MessengerPort` 에는 방 목록, 다른 방 읽기, 그룹 전송이 없다.
-알림 유형 켜고 끄기는 코어 `messenger/messenger-service.ts` 가 맡는다.
+알림 유형 켜고 끄기는 도메인 코어의 `messenger/messenger-service.ts` 가 맡는다.
 
 ### 구현체와 조립
 
@@ -85,17 +88,17 @@ JDK 나 DB 서버 없이 실행 파일 하나로 설치하고, 빠르게 기동�
 
 새 메신저나 코딩 에이전트는 포트를 구현하고 조립에서 고른다.
 
-**기능 코드(issue/research/workspace/maintain/command/http)에서 어댑터(`agent/claude/*`,
+**도메인 코어(issue/research/workspace/maintain/command/http)에서 어댑터(`agent/claude/*`,
 메신저 어댑터)를 직접 가져오지 말 것.**
 
 ### 메신저 id 와 커서
 
 **메신저의 사용자/메시지 id 는 어댑터가 정하는 문자열**이다.
 예는 Slack `ts`, Discord snowflake 다.
-코어는 같은지만 비교한다.
+도메인 코어는 같은지만 비교한다.
 
 `receiveSelf` 는 자기 대화의 새 글을 시간순으로 돌려주고, 글마다 `cursorAfter` 를 준다.
-코어는 커서를 해석하지 않고 `bot_setting.messenger_cursor.<provider>` 에 저장만 한다.
+도메인 코어는 커서를 해석하지 않고 `bot_setting.messenger_cursor.<provider>` 에 저장만 한다.
 
 ### 상태 확인
 
@@ -285,7 +288,7 @@ React/Vite 다.
 ### 봇이 보낸 글 거르기
 
 봇이 보낸 글을 거르는 것은 어댑터 책임이다.
-`MessengerPort.receiveSelf` 규약이고, 코어는 접두어로 거르지 않는다.
+`MessengerPort.receiveSelf` 규약이고, 도메인 코어는 접두어로 거르지 않는다.
 
 사용자 계정의 자기방을 쓰던 예전 메신저는 봇 메시지 접두어(`[이슈]`, `[질의]`, `[봇]` …)로 걸렀다.
 
