@@ -95,3 +95,36 @@ test('TC-006 작업 공간에서 단축키로 다른 화면에 오면 단축키�
   await expect(page.locator('#noticePanel')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+// macOS: Option+digit/letter types another character, so `key` is '¡' / '™' / '†' / 'Dead' while `code` keeps the key
+// position. Playwright's keyboard always sends the US `key`, so the mac form is sent as a trusted key event over CDP.
+test('TC-006 macOS 꼴 Alt 단축키(key 가 ¡·™·†·Dead)도 자판 위치로 탭·테마·알림함을 연다', { tag: ['@core'] }, async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await openScreen(page, '/messenger');
+  await expect(page.getByText('메신저 알림').filter({ visible: true }).first()).toBeVisible();
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { seenKeys: string[] }).seenKeys = seen;
+    document.addEventListener('keydown', (e) => seen.push(`${e.key}|${e.code}|${e.altKey}`), true);
+  });
+  const cdp = await page.context().newCDPSession(page);
+  const option = async (key: string, code: string, keyCode: number) => {
+    const ev = { modifiers: 1, key, code, windowsVirtualKeyCode: keyCode };
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...ev });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...ev });
+  };
+  await option('¡', 'Digit1', 49);
+  await expect(page).toHaveURL(/\/home$/);
+  // The page did see the mac form (not a US '1').
+  expect(await page.evaluate(() => (window as unknown as { seenKeys: string[] }).seenKeys[0])).toBe('¡|Digit1|true');
+  await option('™', 'Digit2', 50);
+  await expect(page).toHaveURL(/\/agent(#.*)?$/);
+  const theme = await page.locator('html').getAttribute('data-theme');
+  await option('†', 'KeyT', 84);
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', theme ?? '');
+  await option('Dead', 'KeyN', 78);
+  await expect(page.locator('#noticePanel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#noticePanel')).toBeHidden();
+  expect(errors).toEqual([]);
+});
