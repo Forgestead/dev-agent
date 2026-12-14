@@ -39,7 +39,8 @@ main_pid() { systemctl show -p MainPID --value "$NAME"; }
 sudo mkdir -p "$APP_HOME"
 sudo cp "$BIN" "$APP_HOME/dev-agent"
 sudo chown -R "$(id -un)" "$APP_HOME"
-printf 'ADMIN_PORT=%s\n' "$PORT" > "$APP_HOME/.env"
+# FORGESTEAD_PEERS=off: 확인용 인스턴스라 다른 플랫폼(research, video)에 알리지도 찾지도 않는다
+printf 'ADMIN_PORT=%s\nFORGESTEAD_PEERS=off\n' "$PORT" > "$APP_HOME/.env"
 sed -e "s#<SERVICE_USER>#$(id -un)#" -e "s#<APP_HOME>#$APP_HOME#g" -e "s#<TOOLS_PATH>#/usr/local/bin#" "$UNIT_SRC" \
   | sudo tee "/etc/systemd/system/$NAME.service" > /dev/null
 # (출력을 변수로 받는다 — `… | grep -q` 는 pipefail 에서 앞 명령이 SIGPIPE 로 끝나 조용히 지나갈 수 있다)
