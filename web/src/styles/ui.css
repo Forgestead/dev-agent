@@ -229,6 +229,36 @@ a.nitem:hover { background: var(--surface2); }
 .nitem .nt { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 .nempty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
 
+/* ---------- 플랫폼 전환(브랜드 옆 격자 단추 + 작은 메뉴 — ui/PlatformSwitcher.tsx). 줄: 상태 점 · 이름·라벨 · 상태/버전 · 「지금」 ---------- */
+.pswitch { position: relative; flex: none; margin-left: -8px; }
+#platformBtn.on { color: var(--text); background: var(--surface2); border-color: var(--line2); }
+.pswitch-pop { position: absolute; left: 0; top: 42px; width: 320px; max-width: calc(100vw - 24px); background: var(--surface); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 18px 44px -12px rgba(0,0,0,.55); z-index: 60; overflow: hidden; animation: pop .13s ease-out; }
+.pswitch-pop[hidden] { display: none; }
+.pswitch-pop .pshead { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; font-weight: 700; }
+.psnotes:empty { display: none; }
+.psnote { padding: 8px 14px; font-size: 12.5px; line-height: 1.5; border-bottom: 1px solid var(--line); }
+.psnote.warn { color: var(--warn); background: var(--warnbg); }
+.psnote.err { color: var(--err); background: var(--errbg); }
+.psmenu { padding: 5px; display: flex; flex-direction: column; gap: 1px; }
+.psitem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: var(--text); text-decoration: none !important; outline: none; cursor: default; }
+a.psitem.go { cursor: pointer; }
+.psitem:focus, a.psitem.go:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.psitem:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+/* 고를 수 없는 줄(꺼짐·확인 중·모름·이 PC 밖)은 흐리게. 지금 줄은 또렷하게 두고 「지금」 꼬리표로 */
+.psitem[aria-disabled="true"]:not(.current) .psb, .psitem[aria-disabled="true"]:not(.current) .psdot { opacity: .5; }
+.psdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
+.psdot.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+.psdot.off { background: transparent; border: 1.5px solid var(--muted); }
+.psdot.wait { animation: blink 1.2s infinite; }
+.psb { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.psn { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psn .psl { color: var(--muted); font-size: 12px; margin-left: 2px; }
+.pss { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.pstag { flex: none; font-size: 11px; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 999px; padding: 1px 8px; }
+.psgo { flex: none; display: inline-flex; color: var(--muted); }
+a.psitem.go:hover .psgo, a.psitem.go:focus .psgo { color: var(--accent); }
+.psretry { align-self: flex-start; margin: 2px 5px 4px; }
+
 /* ---------- 버전 표시(상단바, 배터리 왼쪽) ---------- */
 .top .ver { font-family: var(--mono); font-size: 11px; color: var(--muted); text-decoration: none !important; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
 .top .ver:hover { color: var(--text2); background: var(--surface2); }
@@ -248,6 +278,9 @@ a.nitem:hover { background: var(--surface2); }
   .battery { height: 44px; min-width: 44px; justify-content: center; margin-right: 0; padding: 0 8px; }
   .notice-wrap { position: static; }
   .notice-panel { left: 10px; right: 10px; top: 100%; width: auto; max-width: none; }
+  /* 플랫폼 전환: 1행 브랜드 바로 뒤. 메뉴는 알림함처럼 화면 폭에 맞춘다 */
+  .pswitch { order: 1; position: static; margin-left: -4px; }
+  .pswitch-pop { left: 10px; right: 10px; top: 100%; width: auto; max-width: none; }
 }
 /* 넓은 화면부터 차례로 덜어 낸다: 단축키 표시 → 부제·탭 여백 → 버전·사용량 글자 → (태블릿) 로고 글자·상단 띠. 탭 이름은 601px 이상에서 늘 보인다 */
 @media (max-width: 1420px) { .nav a .k { display: none; } }

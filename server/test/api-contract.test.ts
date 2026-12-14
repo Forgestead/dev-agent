@@ -6,23 +6,19 @@ import { HOME_PATH, SCREENS, screenOf } from '../src/api/screens.ts';
 
 const API_DIR = join(import.meta.dir, '../src/api');
 const IMPORT_SPEC = /\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm;
-/** 공통 코어의 응답 타입 폴더 — 이 폴더처럼 타입만 있는 파일이다. */
+/**
+ * 공통 코어의 응답 폴더 — 이 폴더처럼 화면과 함께 쓰는 타입과 작은 표(플랫폼 표 `PLATFORMS`)만 있고 아무것도 가져오지 않는 파일이다
+ * (아래 둘째 시험이 본다). 그래서 타입만이 아니라 값도 다시 내보내도 화면 묶음에 서버 코드가 딸려 가지 않는다.
+ */
 const CORE_API = /^@forgestead\/agent-core\/api\/[\w-]+\.ts$/;
 
 function specsOf(src: string): string[] {
   return [...src.matchAll(IMPORT_SPEC)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
 }
 
-/** `import type {…} from` 나 `export type {…} from` 로만 쓰였는지 — 그래야 화면 빌드가 지운다. */
-function typeOnly(src: string, spec: string): boolean {
-  const all = src.split(`'${spec}'`).length - 1;
-  const typed = [...src.matchAll(/\b(?:import|export)\s+type\s+\{[^}]*\}\s+from\s+'([^']+)'/g)].filter((m) => m[1] === spec).length;
-  return all > 0 && all === typed;
-}
-
 describe('화면과 함께 쓰는 API 계약(src/api)', () => {
   // 화면 빌드(web/)가 이 폴더의 파일을 그대로 묶는다 — 서버 모듈(Bun·DB·Hono)을 가져오면 화면 빌드에 딸려 들어간다
-  test('같은 폴더의 파일과 공통 코어의 응답 타입(타입만) 말고는 아무것도 가져오지 않는다', () => {
+  test('같은 폴더의 파일과 공통 코어의 응답 파일 말고는 아무것도 가져오지 않는다', () => {
     const files = readdirSync(API_DIR).filter((f) => f.endsWith('.ts'));
     expect(files.length).toBeGreaterThan(0);
     const bad: string[] = [];
@@ -32,7 +28,7 @@ describe('화면과 함께 쓰는 API 계약(src/api)', () => {
         if (/^\.\/[\w-]+\.ts$/.test(spec)) {
           continue;
         }
-        if (!CORE_API.test(spec) || !typeOnly(src, spec)) {
+        if (!CORE_API.test(spec)) {
           bad.push(`${f}: ${spec}`);
         }
       }
@@ -40,7 +36,7 @@ describe('화면과 함께 쓰는 API 계약(src/api)', () => {
     expect(bad).toEqual([]);
   });
 
-  test('가져오는 공통 코어의 응답 타입 파일도 아무것도 가져오지 않는다', () => {
+  test('가져오는 공통 코어의 응답 파일도 아무것도 가져오지 않는다', () => {
     const core = new Set<string>();
     for (const f of readdirSync(API_DIR).filter((name) => name.endsWith('.ts'))) {
       for (const spec of specsOf(readFileSync(join(API_DIR, f), 'utf8'))) {

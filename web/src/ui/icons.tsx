@@ -22,6 +22,15 @@ export const Moon = ({ size }: P) => (
     <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
   </Svg>
 );
+/** 플랫폼 전환(네 칸 격자) */
+export const Apps = ({ size }: P) => (
+  <Svg size={size}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+  </Svg>
+);
 export const Logo = () => (
   <Svg size={20}>
     <path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z" />

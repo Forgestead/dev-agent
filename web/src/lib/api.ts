@@ -2,6 +2,7 @@ import type { AgentDiff, AgentOverview, AgentSessionDetail, CreateIssueResult, O
 import type { ActionResult, IssueEventView, MessengerNotify, NotificationList, SystemStatus } from '@api/common.ts';
 import type { ResearchOverview, RoutineList, WorkspaceOverview, WorkspaceThreadRow } from '@api/lists.ts';
 import type { MaintainOverview, MaintainStatus, MaintainSubmit, MaintainThread } from '@api/maintain.ts';
+import { PLATFORMS_PATH } from '@api/peers.ts';
 import type { PlatformInfo, TestResult } from '@api/platform.ts';
 import type { AttachResult, ResearchBranches, ResearchOptions, ResearchSubmitResult, ResearchThread, RoutineRunResult } from '@api/research.ts';
 import type {
@@ -207,6 +208,8 @@ export const api = {
     rawUrl: (id: number, path: string, v?: number) => `/api/workspaces/${id}/raw?path=${encodeURIComponent(path)}${v ? `&v=${v}` : ''}`,
   },
   platform: () => getJson<PlatformInfo>('/api/platform'),
+  /** 위 막대 「플랫폼 전환」 메뉴: dev·research·video 가 이 PC 에 떠 있는지(메뉴를 열 때만 부른다). 모양은 부르는 쪽이 확인한다 */
+  platforms: () => getJson<unknown>(PLATFORMS_PATH),
   platformTest: (port: string) => postForm<TestResult>('/api/platform/test', { port }),
   agentModels: () => getJson<AgentModelsInfo>('/api/agent-models'),
   /** 리뷰 두 칸은 뺄 수 있다 — 빠진 칸은 서버가 그대로 둔다(정한 적 없으면 계속 테스트 값을 따른다). */
