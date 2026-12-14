@@ -93,6 +93,8 @@ paths:
 
 - 답이 없으면 40분 뒤 거부한다. 코드: `ASK_WAIT_MS`.
 - 묻지 않는 도구는 `READ_TOOLS` 뿐이다. Read, Grep, Glob, LS 다.
+  - 작업 폴더와 스킬 폴더 안을 읽을 때만이다(3.8.2). 밖을 읽으면 묻는다.
+  - 엔진이 경로를 본다. `.claude/rules/agent-engine.md` 의 「읽기 범위」에 있다.
 - 엔진의 훅 때문에 읽기 전용 셸 명령 `ls` 도 묻는다. smoke 로 실측했다.
 - 확인 id 는 2^52 아래 무작위 수로, 16자리다.
   core `http/params.ts` 의 `pathId` 가 안전한 정수까지 받는다.
