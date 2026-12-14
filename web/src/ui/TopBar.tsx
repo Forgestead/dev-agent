@@ -15,10 +15,11 @@ import { linkTarget } from '../shell/routes.ts';
 import { shell } from '../shell/shell.ts';
 import { Arrow, Bell, Logo, Moon, Sun, TAB_ICONS, Tool } from './icons.tsx';
 import { maintainDialog, useMaintain } from './maintain-store.ts';
+import { PlatformSwitcher } from './PlatformSwitcher.tsx';
 import { batteryView, type ChipView, chipView, isUsageSummary } from './views.ts';
 
 /**
- * 공통 상단바(`ui.css` 가 꾸민다): 브랜드 · 탭 · 에이전트 상태 칩 ·
+ * 공통 상단바(`ui.css` 가 꾸민다): 브랜드 · 플랫폼 전환 · 탭 · 에이전트 상태 칩 ·
  * 버전 · 사용량 배터리 · 알림함 · 플랫폼 관리 · 테마. 단축키는 셸(`Shell.tsx`)이 받는다.
  * `active` 는 지금 화면 id.
  */
@@ -36,6 +37,7 @@ export function TopBar({ active }: { readonly active: string }) {
           </div>
         </div>
       </a>
+      <PlatformSwitcher active={active} />
       <nav className="nav">
         {SCREENS.map((s) => (
           <a key={s.id} href={s.path} title={s.label} aria-label={s.label} className={active === s.id ? 'on' : ''}>

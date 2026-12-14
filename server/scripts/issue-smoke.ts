@@ -343,6 +343,8 @@ const home = join(root, 'home');
 mkdirSync(home);
 const env = {
   ...cleanEnv(),
+  // 시험 인스턴스: 다른 플랫폼(research·video)에 알리지도 찾지도 않는다
+  FORGESTEAD_PEERS: 'off',
   ISSUE_ENABLED: 'true',
   ISSUE_PROJECTS: REPO,
   ISSUE_PREFETCH: 'false',

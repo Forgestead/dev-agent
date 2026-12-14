@@ -246,6 +246,8 @@ PR 을 올리면 GitHub Actions `e2e.yml` 이 Linux 에서 같은 것을 돈다.
 - 셸의 앱 설정 키는 모두 지운다.
   - 예: 토큰/메신저/감시자/로그인 파일 …
 - GitHub 는 닿지 않는 로컬 주소로 둔다. 실제 GitHub 호출은 금지다.
+- 다른 플랫폼 찾기는 끈다. `FORGESTEAD_PEERS=off` 다.
+  - 사용자의 알림 `~/.forgestead/run/dev.json` 을 덮어쓰지 않게 하려는 것이다.
 
 두 묶음을 따로 돌린다.
 

@@ -23,6 +23,9 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # QA 인스턴스는 다른 플랫폼(research·video)에 알리지도 찾지도 않는다(start-app.sh 도 같은 값을 넣는다)
+    env:
+      FORGESTEAD_PEERS: 'off'
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

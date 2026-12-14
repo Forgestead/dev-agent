@@ -552,7 +552,7 @@ describe('플랫폼 관리: 기동 배선(「재시작 적용」 기준은 프�
     const repo = sourceRepo(base);
     // 이 프로세스와 다른 값을 돌려주는 가짜 — 기동이 새로 만들면 builtAt 이 실제 소스 시각이 되어 깨진다
     const program: RunningProgram = { startedAt: 1_000, builtAt: () => 2_000, changed: () => true };
-    const env = { DEV_AGENT_RUN_MODE: 'systemd', MAINTAIN_REPO_DIR: repo, ISSUE_ENABLED: 'false' };
+    const env = { DEV_AGENT_RUN_MODE: 'systemd', MAINTAIN_REPO_DIR: repo, ISSUE_ENABLED: 'false', FORGESTEAD_PEERS: 'off' };
     const config = { ...loadConfig(env, new Map(), base), port: 18_779 };
     database = openMemoryDatabase();
     const services = createServices(config, database, { program });

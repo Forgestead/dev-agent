@@ -130,6 +130,7 @@ issue/research/workspace/maintain/command/http, `messenger/messenger-service.ts`
 | 스킬/MCP/구성 묶음 | `skill/` `mcp/` `bundle/`, `http/skill-routes.ts`, `mcp-routes.ts`, `bundle-routes.ts`, `agent-settings-routes.ts` |
 | 알림함             | `notify/`, `http/notification-routes.ts`, `web/src/lib/notices.ts`, `web/src/ui/TopBar.tsx`                        |
 | 사용량/연동 카드   | `usage/`, `http/usage-routes.ts`, `platform-routes.ts`                                                             |
+| 플랫폼 전환        | `config/peers.ts`, core `http/peer-routes.ts`, `web/src/ui/PlatformSwitcher.tsx`                                   |
 | 기동/운영          | `main.ts` `boot/` `ops/` `importer/`, `http/system-routes.ts`, `doctor-routes.ts`                                  |
 | 공통               | `http/`(라우트), `config/`(설정 키), `db/`(스키마, `open.ts`), `setting/`(`bot_setting`). 나머지는 core        |
 | 화면 앱            | `web/`, `api/`(서버와 함께 쓰는 응답 타입/화면 목록), `http/screens.ts`                                            |
@@ -236,7 +237,8 @@ PR 뒤 자동화를 켜면 아래 순서로 이어진다.
 ### 화면 앱
 
 React/Vite 다.
-상단바, 알림함, 토스트, 테마, 플랫폼 관리 창, 탭 셸과 여섯 화면을 그린다.
+상단바, 플랫폼 전환 메뉴, 알림함, 토스트, 테마, 플랫폼 관리 창, 탭 셸과 여섯 화면을 그린다.
+플랫폼 전환 메뉴(시험 인스턴스의 `FORGESTEAD_PEERS=off` 포함)는 `.claude/rules/platform-switcher.md` 에 있다.
 
 ### React 화면
 

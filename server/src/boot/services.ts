@@ -1,3 +1,4 @@
+import { peerRoutes } from '@forgestead/agent-core/http/peer-routes.ts';
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
 import type { Hono } from 'hono';
@@ -9,6 +10,7 @@ import { ChoiceRouter } from '../command/choice-router.ts';
 import { CommandRouter, MessengerMenus } from '../command/command-router.ts';
 import { MessengerReceiver } from '../command/receiver.ts';
 import type { AppConfig } from '../config/config.ts';
+import { devSelf } from '../config/peers.ts';
 import type { AppDatabase } from '../db/open.ts';
 import { bundleRoutes } from '../http/bundle-routes.ts';
 import { doctorRoutes } from '../http/doctor-routes.ts';
@@ -282,6 +284,9 @@ export function createServices(config: AppConfig, database: AppDatabase, options
       agentSettingsRoutes(agentConfig),
       // 구성 묶음: 계정·토큰은 넣지 않는다. MCP 서버는 저장 검증을 그대로 타 비밀 헤더가 든 묶음은 거부된다
       bundleRoutes({ skills, mcp, routines, agent: agentConfig, projects }),
+      // 상단바의 플랫폼 전환 메뉴: GET /api/platforms(세 제품의 상태), GET /api/platforms/self(자기 소개 — 꺼 두면 404).
+      // 연동 카드의 GET /api/platform 과는 다른 경로다. 알림 파일 쓰기(announcePlatform)는 요청을 받기 시작한 뒤 main.ts 가 한다
+      (app) => peerRoutes(app, { self: devSelf(config), opts: config.peers }),
     ],
     status: {
       // 작업 중인 세션 수. 0 이 아니면 재시작을 막는다. 작업 공간은 줄 선 요청도 센다

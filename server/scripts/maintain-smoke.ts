@@ -49,7 +49,8 @@ const originHas = (branch: string) => git(join(root, 'origin.git'), 'rev-parse',
 // ── 앱(임시 홈)
 const home = join(root, 'home');
 mkdirSync(home);
-const env = { ...cleanEnv(), ISSUE_ENABLED: 'false', MAINTAIN_REPO_DIR: repo, MAINTAIN_MODEL: MODEL, MAINTAIN_EFFORT: 'low' };
+// FORGESTEAD_PEERS=off: 시험 인스턴스는 다른 플랫폼(research·video)에 알리지도 찾지도 않는다
+const env = { ...cleanEnv(), ISSUE_ENABLED: 'false', MAINTAIN_REPO_DIR: repo, MAINTAIN_MODEL: MODEL, MAINTAIN_EFFORT: 'low', FORGESTEAD_PEERS: 'off' };
 const database = openDatabase(home);
 const listener = listen(0);
 const config = { ...loadConfig(env, new Map(), home), port: listener.port };

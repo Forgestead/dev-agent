@@ -116,6 +116,8 @@ function start(): { handler: Handler; base: string } {
     TELEGRAM_CHAT_ID: String(CHAT),
     TELEGRAM_API_URL: fake.url,
     ISSUE_ENABLED: 'false',
+    // 시험의 조립은 다른 플랫폼에 알리지도 찾지도 않는다
+    FORGESTEAD_PEERS: 'off',
   };
   const config = { ...loadConfig(env, new Map(), home), port: 18_777 };
   services = createServices(config, database);

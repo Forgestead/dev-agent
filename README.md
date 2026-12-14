@@ -47,6 +47,14 @@
 
 ![알림함](docs/images/notice.png)
 
+**플랫폼 전환** (3.8.0) — 상단바 왼쪽 로고 옆의 격자 버튼을 누르면 Dev Agent(개발) · Research Agent(연구) · Video Agent(영상) 세 줄이 나옵니다. 이 PC 에 떠 있는 다른 제품은 누르면 그 화면으로 옮겨 가고(같은 탭 — Ctrl/Cmd+클릭·가운데 클릭은 새 탭), 떠 있지 않은 제품은 「꺼짐」으로 흐리게 보이며 고를 수 없습니다. 지금 보고 있는 제품에는 「지금」 꼬리표가 붙습니다. 키보드로는 버튼에서 Enter·Space 로 열고 위/아래 화살표로 줄을 옮기며 Esc 로 닫습니다.
+
+- 상태는 메뉴를 열 때마다 확인합니다(주기적으로 묻지 않습니다). 제품은 뜰 때 `~/.forgestead/run/<제품>.json` 에 자기 주소를 적고 끝날 때 지우며, 다른 제품은 그 주소가 정말 그 제품으로 답할 때만 떠 있는 것으로 봅니다. 그래서 포트를 바꿔 띄워도 찾고, 비정상 종료로 남은 기록은 꺼짐으로 보입니다.
+- 같은 제품을 둘 띄우면 먼저 뜬 것이 메뉴에 남습니다.
+- 화면을 이 PC 가 아닌 주소(다른 기기에서 `tailscale serve` 등)로 열었을 때는 다른 제품으로 옮겨 갈 수 없습니다 — 메뉴의 주소가 서버 PC 의 `127.0.0.1` 이기 때문입니다(메뉴에 안내가 뜹니다). `127.0.0.1`·`localhost` 로 열었어도 화면의 포트가 Dev Agent 의 포트(`ADMIN_PORT`)와 다르면 같은 안내와 함께 막습니다(다른 포트로 SSH 포워딩한 화면, 화면 개발 서버 `bun run dev` 의 5173).
+- SSH 포워딩으로 연 화면은 다른 제품 포트도 같은 번호로 포워딩해야 옮겨 갑니다(같은 번호로 넘긴 포워딩은 화면이 가려내지 못합니다).
+- 폴더는 `FORGESTEAD_RUN_DIR`(세 제품에 같은 값), 끄려면 `FORGESTEAD_PEERS=off`. API 는 `GET /api/platforms`(연동 카드의 `GET /api/platform` 과 다른 경로입니다).
+
 **홈** — 지금 무엇이 돌고 있고 무엇이 내 확인을 기다리는지, 연동과 사용량이 정상인지를 한 화면에서 봅니다. 확인 대기·연동 이상·사용량 한도는 맨 위 알림으로 뜨고, 진행 중인 이슈는 여기서 바로 진행·중단·피드백을 보낼 수 있습니다(병합 대기는 「병합 검토하기」로 에이전트 화면에서 병합합니다). PR 뒤 자동화로 CI 확인·병합 대기 중인 이슈는 「진행 중 이슈」 칸 수에 넣지 않고 「PR 진행 N」으로 따로 셉니다.
 
 ![홈](docs/images/home.png)
@@ -540,6 +548,7 @@ bun run build          # dist/dev-agent (화면 포함). 교차 빌드: bun run 
 |---|---|
 | `ADMIN_PORT` | 화면 포트(기본 8777, 127.0.0.1 에만 엶) |
 | `ACCESS_ALLOWED_ORIGINS` / `ACCESS_ALLOWED_HOSTS` | 다른 기기에서 접속할 때(사설망 — `tailscale serve` 등) 그 주소(`https://<MagicDNS 이름>:8443`) · 추가로 받아 줄 호스트 이름. 기본은 이 PC 만 |
+| `FORGESTEAD_RUN_DIR` / `FORGESTEAD_PEERS` | 상단바 「플랫폼 전환」 메뉴가 쓰는, 세 제품(Dev · Research · Video Agent)이 같이 쓰는 키: 뜬 제품이 자기 주소를 적는 알림 폴더(절대 경로, 기본 `~/.forgestead/run` — 세 제품에 같은 값을 줘야 서로 찾음) · `off` 면 알리지도 찾지도 않음(시험·데모 인스턴스) |
 | `CLAUDE_EXE_COMMAND` / `CLAUDE_CLI_COMMAND` | Claude Code 실행 파일 경로. 비우면 자동 탐색(PATH → Windows 는 npm 전역 설치, 그 밖은 Homebrew·`/usr/local/bin`·`~/.claude/local` → `~/.local/bin`) · 찾지 못했을 때 쓸 명령(기본 `claude`) |
 | `ISSUE_ENABLED` / `ISSUE_PROJECTS` / `ISSUE_LABEL` | 이슈 에이전트(기본 끔) · 대상 저장소 초기값 `owner/repo`(화면 값이 앞섬, 상한 50개) · 라벨(`ai-fix` — 키를 두고 비우면 자동 처리 끔) |
 | `GITHUB_TOKEN` / `GITHUB_API_URL` / `GITHUB_TRUSTED_AUTHORS_ONLY` | GitHub fine-grained PAT(비어도 기동 — 설치 점검이 알림, 자식 프로세스에는 전달되지 않음) · API 주소(기본 `https://api.github.com`, https 만) · 작성자가 저장소 OWNER/MEMBER/COLLABORATOR 인 이슈만 처리(기본 켜짐) |

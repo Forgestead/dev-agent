@@ -47,10 +47,13 @@ fi
 cd "$HOME_DIR"
 # Nothing from the developer's shell may reach the QA app: every setting the app reads is cleared first
 # (tokens, messenger, supervisor, credentials file, timeouts …), then only the QA values below are set.
-for v in $(compgen -e | grep -E '^(ADMIN_PORT|ACCESS_|CLAUDE_|DEV_AGENT_|GITHUB_|ISSUE_|MAINTAIN_|MCP_|PLATFORM_|RESEARCH_|TELEGRAM_|USAGE_|WORKSPACE_|ANTHROPIC_)'); do
+for v in $(compgen -e | grep -E '^(ADMIN_PORT|ACCESS_|CLAUDE_|DEV_AGENT_|GITHUB_|ISSUE_|MAINTAIN_|MCP_|PLATFORM_|RESEARCH_|TELEGRAM_|USAGE_|WORKSPACE_|ANTHROPIC_|FORGESTEAD_)'); do
   unset "$v"
 done
 export ADMIN_PORT=$PORT MAINTAIN_ENABLED=false
+# A QA instance is not the user's Dev Agent: it neither announces itself to Research/Video Agent nor looks for them
+# (the platform switcher shows them as off; specs that need a running one stub GET /api/platforms).
+export FORGESTEAD_PEERS=off
 # One fake target project so the routine screens work without GitHub (adding a project through the UI needs a real GitHub).
 export ISSUE_PROJECTS=qa-group/qa-sample
 # Never call the real GitHub: an address nothing listens on (local http is allowed for tests).
