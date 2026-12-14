@@ -102,6 +102,9 @@ describe('참고 저장소', () => {
     expect(note).toContain(`\n- own/lib (develop 브랜치): ${resolve('/work/own__lib__ref/develop').replaceAll('\\', '/')}`);
     expect(note).toContain('\n- Own/Other (release/1.2 브랜치): ');
     expect(refs.referenceNote(6)).toBe('');
+    // 세션이 작업 디렉터리 밖에서 읽을 수 있는 곳은 이 폴더들뿐이다(3.8.2 — 엔진이 읽기 도구로만 연다)
+    expect(refs.referenceDirs(5)).toEqual([resolve('/work/own__lib__ref/develop'), resolve('/work/Own__Other__ref/release_1.2')]);
+    expect(refs.referenceDirs(6)).toEqual([]);
   });
 
   test('자기 저장소·대상이 아닌 저장소·GitHub 에 없는 것은 받아 오지 않는다', async () => {

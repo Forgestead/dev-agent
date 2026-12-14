@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { AgentTimeoutError, UsageLimitError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
 import { parseIssueSpec } from '../src/issue/agent-service.ts';
@@ -1000,5 +1000,14 @@ describe('이슈 에이전트: 명령과 화면', () => {
     const request: RunRequest = h.agent.requests[0]!;
     expect(request.systemAppend).toContain('참고 저장소(읽기 전용)');
     expect(request.systemAppend).toContain('- acme/lib (main 브랜치): ');
+    // 작업 디렉터리 밖에서 읽을 수 있는 곳은 참고 저장소뿐이다(3.8.2)
+    expect(request.readDirs).toEqual([resolve(join(h.git.root, 'acme__lib__ref', 'main'))]);
+    expect(request.writeDirs ?? []).toEqual([]);
+  });
+
+  test('참고 저장소가 없으면 밖의 읽을 자리도 없다(분석·수정·검증·변경 요약 모두 같은 길)', async () => {
+    const h = setup();
+    await toDesignWait(h);
+    expect(h.agent.requests[0]!.readDirs).toEqual([]);
   });
 });

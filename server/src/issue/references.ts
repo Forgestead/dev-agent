@@ -111,6 +111,14 @@ export class IssueReferences {
     return note;
   }
 
+  /**
+   * 세션이 작업 디렉터리 밖에서 읽을 참고 저장소 worktree(절대 경로). 엔진이 이 폴더들만 읽기 도구로 열어 준다(3.8.2 — 그 밖의
+   * 작업 디렉터리 밖은 읽지 못한다). 쓰기는 열지 않는다.
+   */
+  referenceDirs(sessionId: number): string[] {
+    return (this.#references.get(sessionId) ?? []).map((r) => resolve(r.dir));
+  }
+
   /** 실행 뒤 참고 worktree 에 변경이 생겼으면 되돌리고 알린다(에이전트가 읽기 전용 약속을 어긴 경우). */
   async guardReferences(sessionId: number): Promise<void> {
     const refs = this.#references.get(sessionId);
