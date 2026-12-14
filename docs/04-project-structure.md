@@ -126,7 +126,7 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 | 항목 | 값 |
 |---|---|
 | 빌드 | 필요 없음 — `server/` 를 Bun 으로 소스에서 띄운다(`bun install` 은 먼저). 빌드한 실행 파일로 확인할 때만 `bun run build`(server/) 뒤 `QA_BIN=<그 파일>` |
-| 띄우기 명령 | `bash e2e/scripts/start-app.sh`. 스크립트가 주는 값: `ADMIN_PORT=8778`·`MAINTAIN_ENABLED=false`·`ISSUE_PROJECTS=qa-group/qa-sample`(가짜 대상 프로젝트 — 루틴 저장에 프로젝트가 필요하다)·`GITHUB_API_URL=http://127.0.0.1:9`(닿지 않는 로컬 주소 — 실제 GitHub 호출 금지), `HOME`·`USERPROFILE` 을 `<작업 디렉터리>/home` 으로(시험용 앱과 그 앱이 홈 아래에서 읽고 쓰는 Claude Code 상태를 사용자 홈과 분리). 셸에 있는 앱 설정 키(토큰·메신저·감시자·로그인 파일 등)는 모두 지우고 띄운다 |
+| 띄우기 명령 | `bash e2e/scripts/start-app.sh`. 스크립트가 주는 값: `ADMIN_PORT=8778`·`MAINTAIN_ENABLED=false`·`FORGESTEAD_PEERS=off`(다른 플랫폼에 알리지도 찾지도 않는다)·`ISSUE_PROJECTS=qa-group/qa-sample`(가짜 대상 프로젝트 — 루틴 저장에 프로젝트가 필요하다)·`GITHUB_API_URL=http://127.0.0.1:9`(닿지 않는 로컬 주소 — 실제 GitHub 호출 금지), `HOME`·`USERPROFILE` 을 `<작업 디렉터리>/home` 으로(시험용 앱과 그 앱이 홈 아래에서 읽고 쓰는 Claude Code 상태를 사용자 홈과 분리). 셸에 있는 앱 설정 키(토큰·메신저·감시자·로그인 파일 등)는 모두 지우고 띄운다 |
 | 작업 디렉터리 | 기본 `e2e/.qa-home/`(git 제외). **`e2e/test-results/` 안에 두지 않는다** — Playwright 가 시작할 때 그 폴더를 비우며 실행 중인 앱의 DB 까지 지운다. 앱은 **현재 디렉터리**를 홈으로 써서 `.env`(틀 자동 생성)·`dev-agent.db`·`work/` 를 그 안에 만든다 |
 | 준비 확인 URL | `http://127.0.0.1:8778/api/system/status` |
 | 내리기 명령 | `bash e2e/scripts/stop-app.sh` = `POST http://127.0.0.1:8778/api/system/shutdown`(Origin 없는 요청 허용). 응답이 없으면 프로세스 종료 |

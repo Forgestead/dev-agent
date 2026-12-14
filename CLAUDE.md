@@ -130,6 +130,7 @@ issue/research/workspace/maintain/command/http, `messenger/messenger-service.ts`
 | 스킬/MCP/구성 묶음 | `skill/` `mcp/` `bundle/`, `http/skill-routes.ts`, `mcp-routes.ts`, `bundle-routes.ts`, `agent-settings-routes.ts` |
 | 알림함             | `notify/`, `http/notification-routes.ts`, `web/src/lib/notices.ts`, `web/src/ui/TopBar.tsx`                        |
 | 사용량/연동 카드   | `usage/`, `http/usage-routes.ts`, `platform-routes.ts`                                                             |
+| 플랫폼 전환        | `config/peers.ts`, core `http/peer-routes.ts`, `web/src/ui/PlatformSwitcher.tsx`                                   |
 | 기동/운영          | `main.ts` `boot/` `ops/` `importer/`, `http/system-routes.ts`, `doctor-routes.ts`                                  |
 | 공통               | `http/`(라우트), `config/`(설정 키), `db/`(스키마, `open.ts`), `setting/`(`bot_setting`). 나머지는 core        |
 | 화면 앱            | `web/`, `api/`(서버와 함께 쓰는 응답 타입/화면 목록), `http/screens.ts`                                            |
@@ -227,6 +228,16 @@ PR 뒤 자동화를 켜면 아래 순서로 이어진다.
 
 토큰 사용량 기록, 구독 사용률(상단바 배터리), 한도 상태, 포트별 연동 상태를 보여 준다.
 
+### 플랫폼 전환
+
+상단바 브랜드 옆 단추의 메뉴다.
+이 PC 에 떠 있는 Research Agent, Video Agent 로 옮겨 간다. 꺼진 제품은 고를 수 없다.
+
+- API: `GET /api/platforms`, `GET /api/platforms/self`. 연동 카드의 `GET /api/platform` 과 다른 경로다.
+- 뜰 때 `~/.forgestead/run/dev.json` 에 자기 주소를 적고, 끝낼 때 지운다.
+- 시험, e2e, 스모크처럼 사람이 쓰지 않는 인스턴스는 `FORGESTEAD_PEERS=off` 로 띄운다.
+- 상세: `.claude/rules/platform-switcher.md`
+
 ### 기동/운영
 
 `.env` 틀, DB 열기, 조립을 한다.
@@ -236,7 +247,7 @@ PR 뒤 자동화를 켜면 아래 순서로 이어진다.
 ### 화면 앱
 
 React/Vite 다.
-상단바, 알림함, 토스트, 테마, 플랫폼 관리 창, 탭 셸과 여섯 화면을 그린다.
+상단바, 플랫폼 전환 메뉴, 알림함, 토스트, 테마, 플랫폼 관리 창, 탭 셸과 여섯 화면을 그린다.
 
 ### React 화면
 

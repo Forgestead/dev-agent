@@ -8,7 +8,7 @@ import { isPlatformsResponse, type SwitchLoad, type SwitchRow, switchView } from
 type Aim = 'first' | 'last' | null;
 
 /**
- * 위 막대 브랜드 옆의 「플랫폼 전환」 단추와 메뉴. 메뉴를 열 때마다 `GET /api/platforms` 를 한 번 부른다(주기적으로 묻지 않는다).
+ * 상단바 브랜드 옆의 「플랫폼 전환」 단추와 메뉴. 메뉴를 열 때마다 `GET /api/platforms` 를 한 번 부른다(주기적으로 묻지 않는다).
  * 떠 있는 다른 제품은 링크다 — 같은 탭으로 옮겨 가고, 가운데 누르기·Ctrl/Cmd+누르기의 새 탭은 브라우저가 한다(다른 출처라 셸이 가로채지 않는다).
  * 줄의 모양은 `platform-switch.ts` 의 `switchView` 가 정한다.
  *

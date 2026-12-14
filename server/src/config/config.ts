@@ -42,7 +42,7 @@ export interface AppConfig {
   /** 포트 구현체 고르기(`PLATFORM_MESSENGER`). */
   readonly platform: PlatformConfig;
   readonly usage: UsageConfig;
-  /** 떠 있는 플랫폼 찾기(`FORGESTEAD_RUN_DIR`, `FORGESTEAD_PEERS` — research·video 와 같은 키). 위 막대의 전환 메뉴가 쓴다. */
+  /** 떠 있는 플랫폼 찾기(`FORGESTEAD_RUN_DIR`, `FORGESTEAD_PEERS` — research·video 와 같은 키). 상단바의 전환 메뉴가 쓴다. */
   readonly peers: PeerOptions;
 }
 

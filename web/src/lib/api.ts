@@ -208,7 +208,7 @@ export const api = {
     rawUrl: (id: number, path: string, v?: number) => `/api/workspaces/${id}/raw?path=${encodeURIComponent(path)}${v ? `&v=${v}` : ''}`,
   },
   platform: () => getJson<PlatformInfo>('/api/platform'),
-  /** 위 막대 「플랫폼 전환」 메뉴: dev·research·video 가 이 PC 에 떠 있는지(메뉴를 열 때만 부른다). 모양은 부르는 쪽이 확인한다 */
+  /** 상단바 「플랫폼 전환」 메뉴: dev·research·video 가 이 PC 에 떠 있는지(메뉴를 열 때만 부른다). 모양은 부르는 쪽이 확인한다 */
   platforms: () => getJson<unknown>(PLATFORMS_PATH),
   platformTest: (port: string) => postForm<TestResult>('/api/platform/test', { port }),
   agentModels: () => getJson<AgentModelsInfo>('/api/agent-models'),

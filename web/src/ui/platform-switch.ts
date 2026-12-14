@@ -1,7 +1,7 @@
 import { PLATFORMS, type PlatformId, type PlatformStatus, type PlatformsResponse } from '@api/peers.ts';
 
 /**
- * 위 막대 「플랫폼 전환」 메뉴의 보이는 모양(순수 함수 — 시험한다). 그리기는 `PlatformSwitcher.tsx`.
+ * 상단바 「플랫폼 전환」 메뉴의 보이는 모양(순수 함수 — 시험한다). 그리기는 `PlatformSwitcher.tsx`.
  * 목록은 서버의 `GET /api/platforms`(core 의 떠 있는 플랫폼 찾기)가 준다. 메뉴를 열 때만 부른다.
  */
 

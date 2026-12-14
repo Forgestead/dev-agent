@@ -284,7 +284,7 @@ export function createServices(config: AppConfig, database: AppDatabase, options
       agentSettingsRoutes(agentConfig),
       // 구성 묶음: 계정·토큰은 넣지 않는다. MCP 서버는 저장 검증을 그대로 타 비밀 헤더가 든 묶음은 거부된다
       bundleRoutes({ skills, mcp, routines, agent: agentConfig, projects }),
-      // 위 막대의 플랫폼 전환 메뉴: GET /api/platforms(세 제품의 상태), GET /api/platforms/self(자기 소개 — 꺼 두면 404).
+      // 상단바의 플랫폼 전환 메뉴: GET /api/platforms(세 제품의 상태), GET /api/platforms/self(자기 소개 — 꺼 두면 404).
       // 연동 카드의 GET /api/platform 과는 다른 경로다. 알림 파일 쓰기(announcePlatform)는 요청을 받기 시작한 뒤 main.ts 가 한다
       (app) => peerRoutes(app, { self: devSelf(config), opts: config.peers }),
     ],
