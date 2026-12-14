@@ -201,6 +201,138 @@ test('TC-055 플랫폼 전환: 알림함을 열거나 단축키로 화면을 옮
   expect(errors).toEqual([]);
 });
 
+test('TC-055 플랫폼 전환: 줄에 초점을 둔 채 Alt+M 으로 플랫폼 관리 창을 열고 닫으면 초점이 단추로 돌아온다', { tag: ['@core'] }, async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await page.route('**/api/platforms', (route) => route.fulfill({ json: stubbed(true) }));
+  // The QA instance runs with MAINTAIN_ENABLED=false: stub the window's two reads so Alt+M opens it.
+  await page.route(
+    (url) => url.pathname === '/api/maintain',
+    (route) =>
+      route.fulfill({
+        json: { enabled: true, runningId: null, runningThread: null, threads: [], models: ['opus'], defaultModel: 'opus', repo: '/stub', limited: false, limitUntil: null },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === '/api/maintain/status',
+    (route) => route.fulfill({ json: { enabled: true, busy: false, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, dirty: 0, files: [], head: 'abc1234 stub', unpushed: [] } }),
+  );
+  const ui = await openScreen(page, '/home');
+  await expect(ui.getByRole('heading', { name: /이슈 에이전트/ })).toBeVisible();
+  const menu = ui.locator('#platformMenu');
+  const dialog = ui.locator('dialog.maint');
+  await ui.locator('#platformBtn').focus();
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'dev')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(row(page, 'research')).toBeFocused();
+  // The window is modal and gives focus back on close to what had it when it opened: that must not be a row the menu
+  // hides as it closes (focus would fall to the start of the document).
+  await page.keyboard.press('Alt+M');
+  await expect(dialog).toBeVisible();
+  await expect(menu).toBeHidden();
+  await expect(ui.locator('#mtInput')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => focused(page)).toBe('platformBtn');
+  expect(errors).toEqual([]);
+});
+
+// WCAG contrast of each selected element's text against what is really painted under it (computed colors, the
+// translucent row paint and opacity included).
+function menuContrast(page: Page, sels: Record<string, string>): Promise<Record<string, number | null>> {
+  return page.evaluate((s) => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 1;
+    const cx = cv.getContext('2d', { willReadFrequently: true })!;
+    const rgba = (c: string): number[] => {
+      cx.clearRect(0, 0, 1, 1);
+      cx.fillStyle = '#000';
+      cx.fillStyle = c;
+      cx.fillRect(0, 0, 1, 1);
+      const d = cx.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const over = (top: number[], bottom: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3]));
+    const lum = (c: number[]) => {
+      const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const ratio = (el: Element | null): number | null => {
+      if (el === null) return null;
+      const layers: number[][] = [];
+      let opacity = 1;
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const st = getComputedStyle(e);
+        opacity *= Number(st.opacity);
+        const b = rgba(st.backgroundColor);
+        if (b[3] > 0 && (layers.length === 0 || layers[layers.length - 1][3] < 1)) layers.push(b);
+      }
+      let bg = [255, 255, 255];
+      for (let i = layers.length - 1; i >= 0; i--) bg = over(layers[i], bg);
+      const c = rgba(getComputedStyle(el).color);
+      const fg = over([c[0], c[1], c[2], c[3] * opacity], bg);
+      const [a, b] = [lum(fg), lum(bg)];
+      return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+    };
+    return Object.fromEntries(Object.entries(s).map(([k, q]) => [k, ratio(document.querySelector(q))]));
+  }, sels);
+}
+
+test('TC-055 메뉴 글자 대비: 두 테마의 모든 줄 상태에서 4.5:1 이상(꺼진 줄의 흐린 이름은 비활성이라 뺀다)', { tag: ['@core'] }, async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  let mode: 'running' | 'fail' = 'running';
+  await page.route('**/api/platforms', (route) =>
+    mode === 'fail' ? route.fulfill({ status: 500, body: 'down' }) : route.fulfill({ json: stubbed(true) }),
+  );
+  const ui = await openScreen(page, '/home');
+  const btn = ui.locator('#platformBtn');
+  const text = (id: string) => ({ [`${id} label`]: `[data-platform="${id}"] .psl`, [`${id} status`]: `[data-platform="${id}"] .pss` });
+  const low: string[] = [];
+  const keep = (theme: string, state: string, got: Record<string, number | null>) => {
+    for (const [k, v] of Object.entries(got)) {
+      expect(v, `${theme} ${state} ${k}`).not.toBeNull();
+      if (v !== null && v < 4.5) low.push(`${theme} ${state} ${k} ${v}`);
+    }
+  };
+  for (const theme of ['light', 'dark']) {
+    mode = 'running';
+    await page.evaluate((t) => localStorage.setItem('mb-theme', t), theme);
+    await openScreen(page, '/home');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    // Keyboard focus paints the row: the current row (with its 「지금」 tag), a link row, an off row.
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'dev')).toBeFocused();
+    await settled(page);
+    keep(theme, 'focused', await menuContrast(page, { ...text('dev'), 'dev tag': '[data-platform="dev"] .pstag' }));
+    await page.keyboard.press('ArrowDown');
+    await expect(row(page, 'research')).toBeFocused();
+    keep(theme, 'focused', await menuContrast(page, text('research')));
+    await row(page, 'research').hover();
+    keep(theme, 'focused+hover', await menuContrast(page, text('research')));
+    await page.keyboard.press('ArrowDown');
+    await expect(row(page, 'video')).toBeFocused();
+    keep(theme, 'focused', await menuContrast(page, { 'video status': '[data-platform="video"] .pss' }));
+    // Hover alone paints a link row too.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(ui.locator('#platformPop')).toBeVisible();
+    keep(theme, 'hover', await menuContrast(page, text('research')));
+    // Nothing focused or hovered.
+    await page.mouse.move(0, 0);
+    await expect(ui.locator('#platformPop')).toBeVisible();
+    keep(theme, 'plain', await menuContrast(page, { ...text('dev'), 'dev tag': '[data-platform="dev"] .pstag', ...text('research'), 'video status': '[data-platform="video"] .pss' }));
+    // The load failure note.
+    mode = 'fail';
+    await openScreen(page, '/home');
+    await btn.click();
+    await expect(ui.locator('#platformNote')).toHaveText('플랫폼 목록을 불러오지 못했습니다');
+    await settled(page);
+    keep(theme, 'fail', await menuContrast(page, { note: '.psnote.err' }));
+  }
+  expect(low).toEqual([]);
+  expect(errors.filter((e) => !e.includes('500'))).toEqual([]);
+});
+
 test('TC-055 390px: 전환 단추는 브랜드 옆 첫 줄(44px), 메뉴는 화면 안', { tag: ['@core'] }, async ({ page }, testInfo) => {
   const errors = collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
