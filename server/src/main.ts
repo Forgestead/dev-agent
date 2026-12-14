@@ -95,11 +95,11 @@ async function main(): Promise<void> {
     await shutdown((await selfCheck(listener.port)) ? 0 : 1);
   }
 
-  // 끌 때 DB 를 닫는다(WAL 을 본 파일에 합친다). 터미널 창을 닫으면 오는 SIGHUP 도 같다 — 처리기가 없으면 정리 없이 끝나
-  // 플랫폼 알림(~/.forgestead/run/dev.json)이 남는다
+  // 끌 때 DB 를 닫는다(WAL 을 본 파일에 합친다).
+  // SIGHUP 처리기는 달지 않는다: 달면 nohup 의 무시 설정을 덮어써 터미널을 닫을 때 꺼진다.
+  // nohup 없이 터미널을 닫아 끝나면 알림 파일이 남지만, 다른 제품은 죽은 pid 로 꺼짐 처리하고 다음 기동이 덮어쓴다
   process.on('SIGINT', () => void shutdown(0));
   process.on('SIGTERM', () => void shutdown(0));
-  process.on('SIGHUP', () => void shutdown(0));
 
   const logFile = fileLogPath();
   log.info(`Dev Agent ${config.version} — http://127.0.0.1:${listener.port}/ (홈: ${home}${logFile === null ? '' : `, 로그: ${logFile}`})`);

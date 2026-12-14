@@ -140,14 +140,18 @@ describe('기동 조립의 플랫폼 라우트', () => {
 });
 
 /**
- * 실제 기동(main.ts): 요청을 받기 시작한 뒤 알림 파일을 쓰고, 끝날 때(재시작, SIGHUP) 지운다. `--check` 는 알리지 않는다.
+ * 실제 기동(main.ts): 요청을 받기 시작한 뒤 알림 파일을 쓰고, 끝날 때(재시작, SIGTERM) 지운다. `--check` 는 알리지 않는다.
+ * SIGHUP 에는 처리기를 달지 않는다 — nohup 으로 띄운 서버가 터미널을 닫아도 살아 있어야 한다.
  * 셸의 앱 설정은 빼고 임시 홈·임시 알림 폴더로 띄운다(이슈 에이전트·메신저·플랫폼 관리·구독 사용률은 끈다 — 밖을 부르지 않는다).
  */
 describe('기동과 종료의 알림 파일', () => {
   let homes = 0;
 
-  /** main.ts 를 자식으로 띄운다. 알림 폴더는 `dir`, 포트는 빈 포트. `FORGESTEAD_PEERS` 는 주지 않는다(기본은 켜짐). */
-  async function startMain(dir: string, args: readonly string[] = []) {
+  /**
+   * main.ts 를 자식으로 띄운다. 알림 폴더는 `dir`, 포트는 빈 포트. `FORGESTEAD_PEERS` 는 주지 않는다(기본은 켜짐).
+   * `wrap` 은 앞에 붙일 명령이다(예: `nohup`).
+   */
+  async function startMain(dir: string, args: readonly string[] = [], wrap: readonly string[] = []) {
     const home = join(root, `main-home-${++homes}`);
     mkdirSync(join(home, 'user'), { recursive: true });
     const probe = listen(0);
@@ -167,7 +171,7 @@ describe('기동과 종료의 알림 파일', () => {
       USAGE_PLAN_API: 'false',
       FORGESTEAD_RUN_DIR: dir,
     };
-    const app = Bun.spawn([process.execPath, '--no-env-file', 'run', join(import.meta.dir, '../src/main.ts'), ...args], { cwd: home, env, stdout: 'ignore', stderr: 'ignore' });
+    const app = Bun.spawn([...wrap, process.execPath, '--no-env-file', 'run', join(import.meta.dir, '../src/main.ts'), ...args], { cwd: home, env, stdout: 'ignore', stderr: 'ignore' });
     return { app, home, port };
   }
 
@@ -202,14 +206,26 @@ describe('기동과 종료의 알림 파일', () => {
     }
   }, 60_000);
 
-  // 터미널 창을 닫으면 SIGHUP 이 온다. 처리기가 없으면 정리 없이 끝나 알림이 남는다(Windows 는 이 신호를 보낼 수 없다)
-  test.skipIf(process.platform === 'win32')('SIGHUP 으로 끝나도 정상 종료(0)로 dev.json 을 지운다', async () => {
+  // 터미널 창을 닫으면 SIGHUP 이 온다. nohup 으로 띄운 서버는 이 신호를 무시하고 살아 있어야 한다.
+  // main.ts 가 SIGHUP 처리기를 달면 nohup 의 무시 설정을 덮어써 이 시험이 실패한다(Windows 는 이 신호를 보낼 수 없다)
+  test.skipIf(process.platform === 'win32')('nohup 으로 띄우면 SIGHUP 뒤에도 살아 있고 dev.json 이 남는다', async () => {
+    const nohup = Bun.which('nohup');
+    expect(nohup, 'nohup 이 PATH 에 없습니다').not.toBeNull();
     const dir = runDir();
-    const { app, home } = await startMain(dir);
+    const { app, home, port } = await startMain(dir, [], [nohup ?? 'nohup']);
     const file = join(dir, 'dev.json');
     try {
       await waitAnnounced(file, home);
       app.kill('SIGHUP');
+      // 처리기가 있으면 정리 단계가 돌아 2초 안에 끝난다
+      await Promise.race([app.exited, Bun.sleep(2000)]);
+      expect(app.exitCode).toBeNull();
+      expect(existsSync(file)).toBe(true);
+      const self = await fetch(`http://127.0.0.1:${port}/api/platforms/self`);
+      expect(self.status).toBe(200);
+
+      // SIGTERM 은 그대로 정리 단계를 돈다
+      app.kill('SIGTERM');
       expect(await app.exited).toBe(0);
       expect(existsSync(file)).toBe(false);
     } finally {
