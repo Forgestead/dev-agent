@@ -58,6 +58,34 @@ export function PlatformSwitcher() {
     }
   };
 
+  // 메뉴가 열린 동안 창이 다시 보이거나 초점을 얻으면 한 번 다시 부른다 — 그 사이 다른 제품이 꺼지면 남은 링크가
+  // 브라우저 오류 화면으로 옮겨 간다. 탭으로 돌아올 때 둘이 잇달아 오므로 0.5초 안의 것은 하나로 합친다. 주기 조회는 하지 않는다
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    let last = 0;
+    const again = () => {
+      const now = Date.now();
+      if (now - last < 500) {
+        return;
+      }
+      last = now;
+      fetchList();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        again();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', again);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', again);
+    };
+  }, [open, fetchList]);
+
   // 연 뒤(또는 다시 시도 뒤) 줄이 그려지면 초점을 옮긴다. 줄은 부르는 동안에도 셋이 다 있다(확인 중)
   useEffect(() => {
     if (!open || aim.current === null) {

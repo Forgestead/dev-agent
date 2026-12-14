@@ -138,6 +138,42 @@ test('TC-055 플랫폼 전환: 떠 있는 다른 제품은 그 주소로 옮겨 
   expect(errors.filter((e) => !e.includes('500'))).toEqual([]);
 });
 
+test('TC-055 플랫폼 전환: 연 채로 창이 초점을 다시 얻으면 한 번 다시 부른다(닫혀 있으면 묻지 않는다)', { tag: ['@core'] }, async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  let running = true;
+  let calls = 0;
+  await page.route('**/api/platforms', (route) => {
+    calls++;
+    return route.fulfill({ json: stubbed(running) });
+  });
+  const ui = await openScreen(page, '/home');
+  await expect(ui.getByRole('heading', { name: /이슈 에이전트/ })).toBeVisible();
+  const btn = ui.locator('#platformBtn');
+  const menu = ui.locator('#platformMenu');
+  await btn.click();
+  await expect(row(page, 'research')).toHaveAttribute('href', RESEARCH);
+  expect(calls).toBe(1);
+
+  // Research went down while the menu stayed open: coming back to the window asks again, the link goes away.
+  running = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(row(page, 'research')).toHaveAttribute('aria-disabled', 'true');
+  await expect(row(page, 'research')).not.toHaveAttribute('href', /.*/);
+  expect(calls).toBe(2);
+  // visibilitychange right after focus (switching back to the tab sends both) is one ask, not two.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  expect(calls).toBe(2);
+  // Closed: no asking on focus.
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await page.waitForTimeout(600);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForTimeout(300);
+  expect(calls).toBe(2);
+  expect(errors).toEqual([]);
+});
+
 test('TC-055 390px: 전환 단추는 브랜드 옆 첫 줄(44px), 메뉴는 화면 안', { tag: ['@core'] }, async ({ page }, testInfo) => {
   const errors = collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
