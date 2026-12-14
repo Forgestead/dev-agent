@@ -3,6 +3,7 @@ import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { killTree } from '@forgestead/agent-core/platform/process-tree.ts';
 import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
+import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import {
@@ -82,6 +83,11 @@ export interface MaintainServiceDeps {
   readonly program?: RunningProgram;
   /** 종료 코드 10 으로 끝나면 다시 띄워 주는 감시자가 있는가(없으면 「재시작」이 거부되니 버튼을 띄우지 않는다). */
   readonly supervised?: boolean;
+  /**
+   * 세션이 저장소 밖에서 쓰고 읽을 임시 파일 자리(절대 경로, 작업 디렉터리 아래 `maintain-tmp`). 세션의 파일 도구는 저장소와 이 자리
+   * 안으로 묶인다(3.8.2). 없으면 저장소 밖에는 쓰지 못한다.
+   */
+  readonly scratchDir?: string | null;
 }
 
 /** 저장소 찾기 결과: 저장소 경로 또는 꺼진 이유. */
@@ -323,6 +329,21 @@ export class MaintainService {
     }
   }
 
+  /** 임시 파일 자리를 만들어 돌려준다. 정하지 않았거나 만들지 못하면 null(세션은 저장소 밖에 쓰지 못한다). */
+  #scratch(): string | null {
+    const dir = this.#d.scratchDir;
+    if (dir == null || dir.trim() === '') {
+      return null;
+    }
+    try {
+      mkdirSync(dir, { recursive: true });
+      return dir;
+    } catch (e) {
+      log.warn(`플랫폼 관리 임시 파일 자리를 만들지 못했습니다(${dir}): ${String(e)}`);
+      return null;
+    }
+  }
+
   async #run(t: MaintainTurn, repo: string): Promise<void> {
     const { store, events, agent, config } = this.#d;
     const eid = eventId(t.id);
@@ -340,13 +361,15 @@ export class MaintainService {
     store.update(t);
     events.emit(eid, STATE, 'NEW → RUNNING', RUNNING);
     const overrides: Overrides = { model: t.model, effort: config.effort, timeoutMs: config.timeoutMs, maxTurns: config.maxTurns, source: SOURCE };
-    const sys = systemPrompt(repo, this.#d.port);
+    const scratch = this.#scratch();
+    const sys = systemPrompt(repo, this.#d.port, scratch);
     const run = (sessionId: string, again: boolean) =>
       agent.run({
         cwd: repo,
         sessionId,
         resume: again,
         allowedTools: config.tools,
+        writeDirs: scratch === null ? [] : [scratch],
         systemAppend: sys,
         prompt: t.question,
         listener: (kind, message, d) => {

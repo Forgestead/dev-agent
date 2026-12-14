@@ -229,6 +229,8 @@ export function createServices(config: AppConfig, database: AppDatabase, options
     models: () => agentConfig.models(),
     usage,
     supervised: supervised(config.runMode),
+    // 세션이 저장소 밖에서 쓸 수 있는 유일한 자리(스킬 본문 같은 임시 파일)
+    scratchDir: resolve(config.home, config.issue.workDir, 'maintain-tmp'),
     ...(options.program === undefined ? {} : { program: options.program }),
   });
 
