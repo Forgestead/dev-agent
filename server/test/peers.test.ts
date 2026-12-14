@@ -140,13 +140,15 @@ describe('기동 조립의 플랫폼 라우트', () => {
 });
 
 /**
- * 실제 기동(main.ts): 요청을 받기 시작한 뒤 알림 파일을 쓰고, 재시작(종료 코드 10)으로 끝날 때 지운다.
+ * 실제 기동(main.ts): 요청을 받기 시작한 뒤 알림 파일을 쓰고, 끝날 때(재시작, SIGHUP) 지운다.
  * 셸의 앱 설정은 빼고 임시 홈·임시 알림 폴더로 띄운다(이슈 에이전트·메신저·플랫폼 관리·구독 사용률은 끈다 — 밖을 부르지 않는다).
  */
 describe('기동과 종료의 알림 파일', () => {
-  test('뜨면 dev.json 을 쓰고, 화면의 재시작으로 끝나면 지운다', async () => {
-    const home = join(root, 'main-home');
-    const dir = runDir();
+  let homes = 0;
+
+  /** main.ts 를 자식으로 띄운다. 알림 폴더는 `dir`, 포트는 빈 포트. `FORGESTEAD_PEERS` 는 주지 않는다(기본은 켜짐). */
+  async function startMain(dir: string, args: readonly string[] = []) {
+    const home = join(root, `main-home-${++homes}`);
     mkdirSync(join(home, 'user'), { recursive: true });
     const probe = listen(0);
     const port = probe.port;
@@ -165,14 +167,25 @@ describe('기동과 종료의 알림 파일', () => {
       USAGE_PLAN_API: 'false',
       FORGESTEAD_RUN_DIR: dir,
     };
-    const app = Bun.spawn([process.execPath, '--no-env-file', 'run', join(import.meta.dir, '../src/main.ts')], { cwd: home, env, stdout: 'ignore', stderr: 'ignore' });
+    const app = Bun.spawn([process.execPath, '--no-env-file', 'run', join(import.meta.dir, '../src/main.ts'), ...args], { cwd: home, env, stdout: 'ignore', stderr: 'ignore' });
+    return { app, home, port };
+  }
+
+  /** 알림 파일이 생길 때까지 기다린다(30초). 못 쓰면 앱 로그를 붙여 실패한다. */
+  async function waitAnnounced(file: string, home: string): Promise<void> {
+    for (let i = 0; i < 300 && !existsSync(file); i++) {
+      await Bun.sleep(100);
+    }
+    const log = join(home, 'logs', 'dev-agent.log');
+    expect(existsSync(file), `30초 안에 알림 파일을 쓰지 않았습니다\n${existsSync(log) ? readFileSync(log, 'utf8') : ''}`).toBe(true);
+  }
+
+  test('뜨면 dev.json 을 쓰고, 화면의 재시작으로 끝나면 지운다', async () => {
+    const dir = runDir();
+    const { app, home, port } = await startMain(dir);
     const file = join(dir, 'dev.json');
     try {
-      for (let i = 0; i < 300 && !existsSync(file); i++) {
-        await Bun.sleep(100);
-      }
-      const log = join(home, 'logs', 'dev-agent.log');
-      expect(existsSync(file), `30초 안에 알림 파일을 쓰지 않았습니다\n${existsSync(log) ? readFileSync(log, 'utf8') : ''}`).toBe(true);
+      await waitAnnounced(file, home);
       const note = JSON.parse(readFileSync(file, 'utf8'));
       expect(note).toMatchObject({ id: 'dev', version: pkg.version, url: `http://127.0.0.1:${port}/` });
       // 알린 때는 이미 요청을 받는다(다른 플랫폼이 곧바로 확인 호출을 한다)
@@ -182,6 +195,22 @@ describe('기동과 종료의 알림 파일', () => {
       const res = await fetch(`http://127.0.0.1:${port}/api/system/restart`, { method: 'POST' });
       expect(((await res.json()) as { ok: boolean }).ok).toBe(true);
       expect(await app.exited).toBe(10);
+      expect(existsSync(file)).toBe(false);
+    } finally {
+      app.kill();
+      await app.exited;
+    }
+  }, 60_000);
+
+  // 터미널 창을 닫으면 SIGHUP 이 온다. 처리기가 없으면 정리 없이 끝나 알림이 남는다(Windows 는 이 신호를 보낼 수 없다)
+  test.skipIf(process.platform === 'win32')('SIGHUP 으로 끝나도 정상 종료(0)로 dev.json 을 지운다', async () => {
+    const dir = runDir();
+    const { app, home } = await startMain(dir);
+    const file = join(dir, 'dev.json');
+    try {
+      await waitAnnounced(file, home);
+      app.kill('SIGHUP');
+      expect(await app.exited).toBe(0);
       expect(existsSync(file)).toBe(false);
     } finally {
       app.kill();

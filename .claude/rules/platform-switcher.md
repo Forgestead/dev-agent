@@ -24,6 +24,7 @@ paths:
   연동 카드의 `GET /api/platform` 과 다른 경로다.
 - `main.ts` 는 `listener.serve` 뒤에 `announcePlatform` 을 부른다. 알림에는 실제로 연 포트를 적는다.
 - 끝낼 때 `close()` 를 부르는 곳은 둘이다. 정리 단계의 첫 항목 「플랫폼 알림」과 `process.on('exit')` 다.
+  - 정리 단계는 SIGINT, SIGTERM, SIGHUP(터미널 창 닫기), 재시작, 종료 API 에서 돈다.
 - `--check` 는 `peers.enabled` 를 false 로 바꿔 띄운다.
 
 ## 사람이 쓰지 않는 인스턴스
