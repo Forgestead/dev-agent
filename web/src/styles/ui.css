@@ -246,8 +246,8 @@ a.psitem.go { cursor: pointer; }
 /* 고대비(forced-colors)에서는 배경과 그림자가 지워진다. 투명 윤곽선은 그때 강제색으로 보이고 평소에는 보이지 않는다 */
 .psitem:focus { outline: 2px solid transparent; outline-offset: -2px; }
 .psitem:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
-/* 고를 수 없는 줄(꺼짐·확인 중·모름·이 PC 밖)은 흐리게. 지금 줄은 또렷하게 두고 「지금」 꼬리표로 */
-.psitem[aria-disabled="true"]:not(.current) .psb, .psitem[aria-disabled="true"]:not(.current) .psdot { opacity: .5; }
+/* 고를 수 없는 줄(꺼짐·확인 중·모름·이 PC 밖)은 점과 이름만 흐리게. 상태 글(「꺼짐 · 실행하면 …」)은 읽어야 할 정보라 muted 그대로. 지금 줄은 또렷하게 두고 「지금」 꼬리표로 */
+.psitem[aria-disabled="true"]:not(.current) .psn, .psitem[aria-disabled="true"]:not(.current) .psdot { opacity: .5; }
 .psdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
 .psdot.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
 .psdot.off { background: transparent; border: 1.5px solid var(--muted); }
