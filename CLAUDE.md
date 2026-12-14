@@ -228,16 +228,6 @@ PR 뒤 자동화를 켜면 아래 순서로 이어진다.
 
 토큰 사용량 기록, 구독 사용률(상단바 배터리), 한도 상태, 포트별 연동 상태를 보여 준다.
 
-### 플랫폼 전환
-
-상단바 브랜드 옆 단추의 메뉴다.
-이 PC 에 떠 있는 Research Agent, Video Agent 로 옮겨 간다. 꺼진 제품은 고를 수 없다.
-
-- API: `GET /api/platforms`, `GET /api/platforms/self`. 연동 카드의 `GET /api/platform` 과 다른 경로다.
-- 뜰 때 `~/.forgestead/run/dev.json` 에 자기 주소를 적고, 끝낼 때 지운다.
-- 시험, e2e, 스모크처럼 사람이 쓰지 않는 인스턴스는 `FORGESTEAD_PEERS=off` 로 띄운다.
-- 상세: `.claude/rules/platform-switcher.md`
-
 ### 기동/운영
 
 `.env` 틀, DB 열기, 조립을 한다.
@@ -248,6 +238,7 @@ PR 뒤 자동화를 켜면 아래 순서로 이어진다.
 
 React/Vite 다.
 상단바, 플랫폼 전환 메뉴, 알림함, 토스트, 테마, 플랫폼 관리 창, 탭 셸과 여섯 화면을 그린다.
+플랫폼 전환 메뉴(시험 인스턴스의 `FORGESTEAD_PEERS=off` 포함)는 `.claude/rules/platform-switcher.md` 에 있다.
 
 ### React 화면
 
