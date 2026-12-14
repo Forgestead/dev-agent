@@ -149,12 +149,12 @@ describe('리뷰 세션의 구성', () => {
     await e.agent.run(request({ stage: 'FIX', allowedTools: ['Read'] }));
     const [verify, fix] = e.calls.map((c) => c.options);
     expect(verify!.mcpServers).toBeUndefined();
-    expect(verify!.allowedTools).toEqual(['Read']);
+    expect(verify!.allowedTools).toEqual(['Read(./**)']);
     expect(verify!.env!.DB_URL).toBeUndefined();
     expect(JSON.stringify(verify!.systemPrompt)).not.toContain('MCP: db.');
     // 수정 단계는 그대로 싣는다
     expect(fix!.mcpServers).toEqual({ db: { command: 'db-mcp' } });
-    expect(fix!.allowedTools).toEqual(['Read', 'mcp__db']);
+    expect(fix!.allowedTools).toEqual(['Read(./**)', 'mcp__db']);
   });
 
   test('REVIEW 단계로 그냥 돌린 실행도 같은 격리·허용 목록을 쓴다(요청의 허용 목록은 무시)', async () => {

@@ -1,9 +1,30 @@
 import { describeTool, firstLines, parseResult, resultText } from '@forgestead/agent-core/claude/stream.ts';
 import { describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import type { Stage } from '../src/agent/coding-agent.ts';
-import { allowList, askFreeNames, disallowedTools, EDIT_TOOLS, permissionMode, REVIEW_SECRET_READS, REVIEW_TOOLS, skillStageKey, stageNote } from '../src/agent/claude/tools.ts';
+import {
+  allowList,
+  askFreeFileTools,
+  askFreeNames,
+  dirRules,
+  disallowedTools,
+  EDIT_TOOLS,
+  fileCallInScope,
+  fileToolPaths,
+  FORGESTEAD_HOME_READ,
+  HOME_SECRET_READS,
+  insideDirs,
+  permissionMode,
+  READ_FILE_TOOLS,
+  REVIEW_TOOLS,
+  scopeFileTools,
+  skillStageKey,
+  stageNote,
+  WRITE_FILE_TOOLS,
+} from '../src/agent/claude/tools.ts';
 
 const STAGES: readonly Stage[] = ['ANALYZE', 'FIX', 'VERIFY', 'REVIEW'];
 const deny = (stage: Stage, maintain: boolean) => disallowedTools(stage, maintain, true, true);
@@ -152,9 +173,11 @@ describe('권한 방식', () => {
     expect(allowList(null, null, false)).toEqual([]);
   });
 
-  test('확인 후 실행에서 묻지 않는 것은 이름만 적은 도구뿐이다', () => {
-    expect([...askFreeNames(['Read', 'Grep', 'Bash(git log:*)', 'Bash'])]).toEqual(['Read', 'Grep', 'Bash']);
+  test('확인 후 실행에서 묻지 않는 것은 이름만 적은 도구뿐이고, 파일 도구는 경로를 보고 정한다', () => {
+    expect([...askFreeNames(['Read', 'Grep', 'Bash(git log:*)', 'Bash', 'TodoWrite'])]).toEqual(['Bash', 'TodoWrite']);
+    expect([...askFreeFileTools(['Read', 'Grep', 'Read(./src/**)', 'Bash', 'Write'])]).toEqual(['Read', 'Grep', 'Write']);
     expect(askFreeNames(null).size).toBe(0);
+    expect(askFreeFileTools(null).size).toBe(0);
   });
 });
 
@@ -312,26 +335,11 @@ describe('PR 리뷰(REVIEW) 단계', () => {
     expect(deny('ANALYZE', false)).not.toContain('Bash(git fetch:*)');
   });
 
-  test('금지: 작업트리 밖을 읽는 길 — `git diff --no-index` 와 홈의 흔한 비밀 자리', () => {
+  test('금지: 작업트리 밖을 읽는 길 — `git diff --no-index` 와 홈의 흔한 비밀 자리(3.8.2 부터 모든 세션 공통)', () => {
     const d = deny('REVIEW', false);
     // 허용한 `git diff` 로 저장소와 무관한 파일을 읽지 못하게(옵션이 앞에 끼어도)
     expect(d).toEqual(expect.arrayContaining(['Bash(git diff --no-index:*)', 'Bash(git diff * --no-index*)']));
-    // `~/` 는 Claude Code 권한 규칙의 홈 기준 표기다(engine smoke 가 같은 꼴의 규칙이 실제로 막는지 본다)
-    expect([...REVIEW_SECRET_READS]).toEqual([
-      'Read(~/.ssh/**)',
-      'Read(~/.config/gh/**)',
-      'Read(~/.git-credentials)',
-      'Read(~/.netrc)',
-      'Read(~/.aws/**)',
-      'Read(~/.claude/.credentials.json)',
-      'Read(~/.npmrc)',
-      'Read(~/.docker/config.json)',
-    ]);
-    expect(d).toEqual(expect.arrayContaining([...REVIEW_SECRET_READS]));
-    // 리뷰만의 금지다 — 다른 단계(사용자의 도구를 쓰는 작업 공간·플랫폼 관리 포함)에는 붙지 않는다
-    for (const other of [deny('ANALYZE', false), deny('VERIFY', false), deny('FIX', false), deny('FIX', true)]) {
-      expect(other.filter((t) => t.includes('--no-index') || t.startsWith('Read(~/'))).toEqual([]);
-    }
+    expect(d).toEqual(expect.arrayContaining([...HOME_SECRET_READS]));
   });
 
   test('서브·팀 에이전트는 설정 토글과 무관하게 금지', () => {
@@ -342,11 +350,11 @@ describe('PR 리뷰(REVIEW) 단계', () => {
     expect(disallowedTools('VERIFY', false, true, true)).not.toContain('Agent');
   });
 
-  test('허용 목록은 읽기 도구와 읽기 전용 git 뿐이다', () => {
+  test('허용 목록은 작업트리 안의 읽기 도구와 읽기 전용 git 뿐이다', () => {
     expect([...REVIEW_TOOLS]).toEqual([
-      'Read',
-      'Grep',
-      'Glob',
+      'Read(./**)',
+      'Grep(./**)',
+      'Glob(./**)',
       'Bash(git diff:*)',
       'Bash(git log:*)',
       'Bash(git show:*)',
@@ -357,7 +365,175 @@ describe('PR 리뷰(REVIEW) 단계', () => {
     ]);
     // 넓히면 쓰기가 열리는 것(`sort -o`·`git branch -m`)은 넣지 않는다
     expect(REVIEW_TOOLS.filter((t) => /sort|uniq|git branch|git add|git checkout/.test(t))).toEqual([]);
+    // 이름만 적은 파일 도구가 다시 들어오면 작업트리 밖도 읽힌다
+    expect(REVIEW_TOOLS.filter((t) => READ_FILE_TOOLS.includes(t) || WRITE_FILE_TOOLS.includes(t))).toEqual([]);
     // 금지 목록과 겹치지 않는다(겹치면 금지가 이긴다)
     expect(REVIEW_TOOLS.filter((t) => deny('REVIEW', false).includes(t))).toEqual([]);
+  });
+});
+
+describe('모든 세션의 읽기 금지(3.8.2)', () => {
+  test('홈의 비밀 자리·플랫폼 알림 폴더·`git diff --no-index` 는 어느 세션이든 막는다', () => {
+    expect([...HOME_SECRET_READS]).toEqual([
+      'Read(~/.ssh/**)',
+      'Read(~/.config/gh/**)',
+      'Read(~/.git-credentials)',
+      'Read(~/.netrc)',
+      'Read(~/.aws/**)',
+      'Read(~/.claude/.credentials.json)',
+      'Read(~/.npmrc)',
+      'Read(~/.docker/config.json)',
+    ]);
+    expect(FORGESTEAD_HOME_READ).toBe('Read(~/.forgestead/**)');
+    for (const stage of STAGES) {
+      for (const maintain of [false, true]) {
+        const d = deny(stage, maintain);
+        expect(d).toEqual(expect.arrayContaining([...HOME_SECRET_READS, FORGESTEAD_HOME_READ, 'Bash(git diff --no-index:*)', 'Bash(git diff * --no-index*)']));
+      }
+    }
+  });
+
+  test('설정한 알림 폴더(FORGESTEAD_RUN_DIR)는 절대 경로 규칙으로도 막는다', () => {
+    const runDir = resolve('/opt/fs-run');
+    const d = disallowedTools('FIX', false, true, true, { runDir });
+    expect(d).toContain(FORGESTEAD_HOME_READ);
+    expect(d).toContain(`Read(/${runDir}/**)`);
+    // 비우면 홈 아래만
+    expect(disallowedTools('FIX', false, true, true, { runDir: null }).filter((t) => t.startsWith('Read(//') && !t.includes('.env'))).toEqual([]);
+  });
+});
+
+describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
+  test('이름만 적은 파일 도구는 `./**` 로 바뀌고, 다른 도구와 이미 규칙이 붙은 것은 그대로다', () => {
+    expect(scopeFileTools(['Read', 'Grep', 'Glob', 'LS', 'Bash(git log:*)', 'Read(./src/**)', 'mcp__db', 'WebFetch'])).toEqual([
+      'Read(./**)',
+      'Grep(./**)',
+      'Glob(./**)',
+      'LS(./**)',
+      'Bash(git log:*)',
+      'Read(./src/**)',
+      'mcp__db',
+      'WebFetch',
+    ]);
+    expect(scopeFileTools(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])).toEqual(['Edit(./**)', 'Write(./**)', 'MultiEdit(./**)', 'NotebookEdit(./**)']);
+    expect(scopeFileTools(null)).toEqual([]);
+  });
+
+  test('밖의 읽을 자리는 읽기 도구에만, 쓰는 자리는 읽기·쓰기 도구에 절대 경로 규칙으로', () => {
+    const ref = resolve('/work/shop__ref/main');
+    const tmp = resolve('/work/maintain-tmp');
+    const out = scopeFileTools(['Read', 'Grep', 'Write', 'Bash(git log:*)'], { readDirs: [ref], writeDirs: [tmp] });
+    expect(out).toEqual([
+      'Read(./**)',
+      `Read(/${ref}/**)`,
+      `Read(/${tmp}/**)`,
+      'Grep(./**)',
+      `Grep(/${ref}/**)`,
+      `Grep(/${tmp}/**)`,
+      'Write(./**)',
+      `Write(/${tmp}/**)`,
+      'Bash(git log:*)',
+    ]);
+    // 참고 저장소에는 쓰지 못한다
+    expect(out).not.toContain(`Write(/${ref}/**)`);
+  });
+
+  test('이름만 적은 파일 도구가 결과에 남지 않는다(어떤 설정이 와도)', () => {
+    const configured = ['Read', 'Grep', 'Glob', 'LS', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash(npm test:*)'];
+    const out = scopeFileTools(configured, { readDirs: [resolve('/r')], writeDirs: [resolve('/w')] });
+    expect(out.filter((t) => READ_FILE_TOOLS.includes(t) || WRITE_FILE_TOOLS.includes(t))).toEqual([]);
+  });
+
+  test('경로 규칙: POSIX 는 `//<절대 경로>/**`, Windows 는 드라이브를 `//c/…` 로, 쓸 수 없는 경로는 빈 목록', () => {
+    expect(dirRules('/home/u/work/ref', false)).toEqual(['//home/u/work/ref/**']);
+    expect(dirRules('/home/u/work/ref/', false)).toEqual(['//home/u/work/ref/**']);
+    expect(dirRules('C:\\Users\\u\\work\\ref', true)).toEqual(['//c/Users/u/work/ref/**']);
+    expect(dirRules('relative/dir', false)).toEqual([]);
+    expect(dirRules('\\\\server\\share\\x', true)).toEqual([]);
+    // 패턴 문법 글자가 든 폴더는 열지 않는다(더 넓게 열리지 않게)
+    for (const odd of ['/w/a*b', '/w/a?b', '/w/[x]', '/w/{a,b}', '/w/(x)', '/w/!x', '/w/a\\b', '/']) {
+      expect(dirRules(odd, false)).toEqual([]);
+    }
+  });
+
+  test('경로 규칙: 링크를 푼 실제 경로가 다르면 둘 다(macOS /var → /private/var)', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'dev-agent-rules-'));
+    try {
+      const real = realpathSync.native(tmp);
+      const rules = dirRules(tmp, false);
+      expect(rules[0]).toBe(`/${tmp}/**`);
+      expect(rules).toContain(`/${real}/**`);
+      expect(rules.length).toBe(real === tmp ? 1 : 2);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('「확인 후 실행」의 파일 도구 경로 판정(3.8.2)', () => {
+  test('도구마다 닿는 경로', () => {
+    expect(fileToolPaths('Read', { file_path: 'a.txt' })).toEqual(['a.txt']);
+    expect(fileToolPaths('Write', { file_path: '/x/a.txt', content: '' })).toEqual(['/x/a.txt']);
+    expect(fileToolPaths('NotebookEdit', { notebook_path: 'n.ipynb' })).toEqual(['n.ipynb']);
+    // 경로 없는 검색은 작업 폴더
+    expect(fileToolPaths('Grep', { pattern: 'x' })).toEqual(['.']);
+    expect(fileToolPaths('Glob', { pattern: '**/*.ts', path: 'src' })).toEqual(['src']);
+    // 알 수 없으면 null(묻는다)
+    expect(fileToolPaths('Read', {})).toBeNull();
+    expect(fileToolPaths('Read', null)).toBeNull();
+    expect(fileToolPaths('Bash', { command: 'ls' })).toBeNull();
+    // 패턴이 밖을 가리키는 Glob
+    for (const pattern of ['/etc/**', '~/.ssh/*', '../other/**', 'src/../../x', 'C:\\Users\\*']) {
+      expect(fileToolPaths('Glob', { pattern })).toBeNull();
+    }
+  });
+
+  test('안·밖: 상대 경로·`..`·홈·링크', () => {
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dev-agent-inside-')));
+    try {
+      const cwd = join(root, 'work');
+      const outside = join(root, 'outside');
+      mkdirSync(join(cwd, 'src'), { recursive: true });
+      mkdirSync(outside);
+      writeFileSync(join(outside, 'secret.txt'), 'x');
+      expect(insideDirs('src/a.ts', cwd, [cwd])).toBe(true);
+      expect(insideDirs(join(cwd, 'new', 'file.txt'), cwd, [cwd])).toBe(true); // 아직 없는 파일
+      expect(insideDirs('.', cwd, [cwd])).toBe(true);
+      expect(insideDirs('../outside/secret.txt', cwd, [cwd])).toBe(false);
+      expect(insideDirs(join(outside, 'secret.txt'), cwd, [cwd])).toBe(false);
+      expect(insideDirs(join(outside, 'secret.txt'), cwd, [cwd, outside])).toBe(true);
+      expect(insideDirs('~/.zsh_history', cwd, [cwd])).toBe(false);
+      // 이름만 비슷한 옆 폴더
+      mkdirSync(`${cwd}-other`);
+      expect(insideDirs(`${cwd}-other/a.txt`, cwd, [cwd])).toBe(false);
+      // 작업 폴더 안의 링크가 밖을 가리키면 밖이다
+      symlinkSync(outside, join(cwd, 'link'));
+      expect(insideDirs('link/secret.txt', cwd, [cwd])).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('읽는 도구는 읽는 자리까지, 쓰는 도구는 쓰는 자리만', () => {
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dev-agent-scope-')));
+    try {
+      const cwd = join(root, 'work');
+      const ref = join(root, 'ref');
+      const tmp = join(root, 'tmp');
+      for (const d of [cwd, ref, tmp]) {
+        mkdirSync(d);
+      }
+      const scope = { readDirs: [ref], writeDirs: [tmp] };
+      expect(fileCallInScope('Read', { file_path: join(ref, 'a') }, cwd, scope)).toBe(true);
+      expect(fileCallInScope('Grep', { pattern: 'x', path: tmp }, cwd, scope)).toBe(true);
+      expect(fileCallInScope('Write', { file_path: join(tmp, 'a') }, cwd, scope)).toBe(true);
+      expect(fileCallInScope('Write', { file_path: join(ref, 'a') }, cwd, scope)).toBe(false);
+      expect(fileCallInScope('Read', { file_path: join(root, 'b') }, cwd, scope)).toBe(false);
+      expect(fileCallInScope('Glob', { pattern: `${root}/**` }, cwd, scope)).toBe(false);
+      expect(fileCallInScope('Read', {}, cwd, scope)).toBe(false);
+      expect(fileCallInScope('Glob', { pattern: '**/*.md' }, cwd, {})).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

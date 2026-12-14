@@ -1,8 +1,15 @@
+import { WORK_DIR_RULE } from '@forgestead/agent-core/claude/path-rules.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { realPath, realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, win32 } from 'node:path';
+
 import type { Permission, Stage } from '../coding-agent.ts';
 
 /**
  * 세션의 도구 허용·금지와 권한 방식. **도구 금지는 이 파일 한 곳**에서 만든다.
  * 금지는 허용·권한 방식보다 먼저 적용된다(「바로 실행」에서도 — 실측).
+ * 파일 도구를 작업 폴더 안으로 묶는 것({@link scopeFileTools})도 여기서 한다.
  */
 
 /** 플랫폼 관리 세션이 curl 로 부르지 못하게 할 로컬 API. 부분 문자열 패턴이라 하위 경로도 덮는다. */
@@ -43,6 +50,104 @@ const MAINTAIN_DENIED_APIS: readonly string[] = [
 const ENV_READ_COMMANDS: readonly string[] = ['cat', 'head', 'tail', 'less', 'more', 'grep', 'sort'];
 
 export const EDIT_TOOLS: readonly string[] = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
+
+/**
+ * 파일을 읽는 도구. 허용 목록에 **이름만** 적으면 작업 폴더 밖도 읽힌다(Claude Code 2.1.346, `dontAsk` 의 Read·Glob·Grep 실측) —
+ * {@link scopeFileTools} 가 경로 규칙으로 바꾼다. `LS` 는 지금 Claude Code 에 없는 도구지만 설정에 남아 있어 같이 묶는다.
+ */
+export const READ_FILE_TOOLS: readonly string[] = ['Read', 'Grep', 'Glob', 'LS'];
+/** 파일을 쓰는 도구. 이름만 적으면 밖도 써진다(`acceptEdits` 의 Write 실측). {@link EDIT_TOOLS} 와 같은 목록이다. */
+export const WRITE_FILE_TOOLS: readonly string[] = EDIT_TOOLS;
+
+/**
+ * 작업 폴더(`cwd`) 밖에서 세션이 꼭 읽거나 써야 하는 자리(절대 경로). 이슈의 참고 저장소, 질의의 다른 저장소·첨부, 플랫폼 스킬 파일,
+ * 플랫폼 관리의 임시 파일 자리가 그렇다. 쓰는 자리는 읽기도 한다.
+ */
+export interface PathScope {
+  readonly readDirs?: readonly string[] | null;
+  readonly writeDirs?: readonly string[] | null;
+}
+
+/**
+ * 경로 규칙에 넣지 못하는 글자: 패턴 문법(gitignore 의 `*`·`?`·`[]`·`\`, glob 의 `{}`·`()`·`!`). 이런 글자가 든 폴더는 규칙을 만들지
+ * 않는다 — 그 자리를 못 읽을 뿐 더 넓게 열리지는 않는다.
+ */
+const PATTERN_CHARS = /[*?[\]{}()!\\]/;
+
+/**
+ * 절대 경로 폴더를 Claude Code 권한 규칙의 경로(`//<절대 경로>/**`)로. 링크를 푼 실제 경로가 다르면 그것도 넣는다
+ * (Claude Code 는 링크를 푼 경로로 견준다 — macOS `/var` → `/private/var`). Windows 는 `C:\a\b` → `//c/a/b/**`
+ * (Claude Code 문서: 견주기 전에 POSIX 꼴로 바꾼다 — Windows 에서는 재지 않았다). 절대 경로가 아니거나 패턴 글자가 들었으면 빈 목록.
+ */
+export function dirRules(dir: string, windows: boolean = process.platform === 'win32'): string[] {
+  const out: string[] = [];
+  for (const path of [dir, realPathOr(dir)]) {
+    const rule = dirRule(path, windows);
+    if (rule !== null && !out.includes(rule)) {
+      out.push(rule);
+    }
+  }
+  if (out.length === 0) {
+    log.warn(`작업 폴더 밖 자리를 경로 규칙으로 만들지 못해 세션에 열지 않습니다: ${dir}`);
+  }
+  return out;
+}
+
+function dirRule(dir: string, windows: boolean): string | null {
+  let posix: string;
+  if (windows) {
+    if (!win32.isAbsolute(dir)) {
+      return null;
+    }
+    const full = win32.resolve(dir);
+    const drive = /^([A-Za-z]):\\(.*)$/.exec(full);
+    if (drive === null) {
+      return null; // 네트워크 경로(\\server\share) 등
+    }
+    posix = `/${drive[1]!.toLowerCase()}/${drive[2]!.replaceAll('\\', '/')}`;
+  } else {
+    if (!isAbsolute(dir)) {
+      return null;
+    }
+    posix = resolve(dir);
+  }
+  posix = posix.replace(/\/+$/, '');
+  if (posix === '' || PATTERN_CHARS.test(posix)) {
+    return null;
+  }
+  return `/${posix}/**`;
+}
+
+/**
+ * 허용 목록의 **이름만 적은 파일 도구**를 작업 폴더 안으로 묶는다: `Read` → `Read(./**)` + 밖의 읽을 자리마다 `Read(//<자리>/**)`.
+ * 쓰는 도구(`Edit`·`Write` …)는 작업 폴더와 쓰는 자리만. 이미 규칙이 붙은 것(`Read(./src/**)`·`Bash(git log:*)`)과 다른 도구는
+ * 그대로 둔다 — 설정에 일부러 적은 경로 규칙은 사람의 선택이다.
+ *
+ * `./**` 는 작업 폴더 안만 허용하고 `../`·밖의 절대 경로를 거부했다(Claude Code 2.1.346, research·video smoke 실측 — core `inWorkDir`).
+ * 금지 목록은 이것보다 먼저다(`.env`·홈의 비밀 자리·플랫폼 알림 폴더는 안에 있어도 막힌다).
+ */
+export function scopeFileTools(allowed: readonly string[] | null | undefined, scope: PathScope = {}): string[] {
+  const writeRules = (scope.writeDirs ?? []).flatMap((d) => dirRules(d));
+  const readRules = [...(scope.readDirs ?? []).flatMap((d) => dirRules(d)), ...writeRules];
+  const out: string[] = [];
+  const add = (rule: string) => {
+    if (!out.includes(rule)) {
+      out.push(rule);
+    }
+  };
+  for (const tool of allowed ?? []) {
+    const reads = READ_FILE_TOOLS.includes(tool);
+    if (!reads && !WRITE_FILE_TOOLS.includes(tool)) {
+      add(tool);
+      continue;
+    }
+    add(`${tool}(${WORK_DIR_RULE})`);
+    for (const rule of reads ? readRules : writeRules) {
+      add(`${tool}(${rule})`);
+    }
+  }
+  return out;
+}
 
 /**
  * 「확인 후 실행」에서도 사용자에게 묻지 않는 도구: 세션 안에서만 돌고 파일·명령·네트워크에 닿지 않는 것
@@ -94,12 +199,12 @@ const OUT_OF_SCOPE_TOOLS: readonly string[] = [
 /**
  * PR 리뷰(REVIEW) 세션의 허용 목록 — 이것이 전부다. 이 상태에서 `cat`·`ls`·`wc`·`git branch -a`·`git ls-files`·`… | sort | uniq -c` 는
  * Claude Code 가 읽기 전용으로 통과시킨다(허용 불필요, 2.1.337 실측). `Bash(sort:*)`·`Bash(git branch:*)` 를 더하면
- * `sort -o 파일`·`git branch -m` 이 열리니 더하지 않는다.
+ * `sort -o 파일`·`git branch -m` 이 열리니 더하지 않는다. 읽기 도구는 작업트리 안만({@link scopeFileTools} 와 같은 꼴).
  */
 export const REVIEW_TOOLS: readonly string[] = [
-  'Read',
-  'Grep',
-  'Glob',
+  `Read(${WORK_DIR_RULE})`,
+  `Grep(${WORK_DIR_RULE})`,
+  `Glob(${WORK_DIR_RULE})`,
   'Bash(git diff:*)',
   'Bash(git log:*)',
   'Bash(git show:*)',
@@ -110,11 +215,11 @@ export const REVIEW_TOOLS: readonly string[] = [
 ];
 
 /**
- * PR 리뷰 세션이 `Read` 로 열지 못하게 하는 홈의 흔한 비밀 자리(`~/` 는 Claude Code 권한 규칙에서 홈 기준 경로다).
- * 리뷰의 지적 요약은 사람 확인 없이 PR 코멘트로 나간다 — diff 에 심은 지시가 이런 파일을 읽어 요약에 싣게 하는 길을 좁힌다.
- * 목록에 없는 자리와 작업트리 밖의 다른 파일은 그대로 읽힌다(사고 막기지 보안 경계가 아니다).
+ * 모든 세션이 `Read` 로 열지 못하게 하는 홈의 흔한 비밀 자리(`~/` 는 Claude Code 권한 규칙에서 홈 기준 경로다). `Read(~/…)` 금지는
+ * Read·Grep 과 셸의 `cat` 에 걸린다(2.1.337 실측). 3.6.0 에는 PR 리뷰에만 걸었고, 3.8.2 부터 모든 세션에 건다 — 「바로 실행」처럼
+ * 작업 폴더 밖 읽기가 열린 세션에서도 이 자리는 막는다. 목록에 없는 자리는 막지 못한다(사고 막기지 보안 경계가 아니다).
  */
-export const REVIEW_SECRET_READS: readonly string[] = [
+export const HOME_SECRET_READS: readonly string[] = [
   'Read(~/.ssh/**)',
   'Read(~/.config/gh/**)',
   'Read(~/.git-credentials)',
@@ -125,29 +230,41 @@ export const REVIEW_SECRET_READS: readonly string[] = [
   'Read(~/.docker/config.json)',
 ];
 
-/**
- * PR 리뷰 세션에만 더 금지하는 것: 밖으로 나가는 길(웹·gh·원격 git)과 작업트리 밖을 읽는 길. 리뷰는 이 PC 의 작업트리만 읽는다.
- * `git diff --no-index <파일> <파일>` 은 저장소와 무관한 두 파일을 견준다 — 허용한 `git diff` 로 아무 파일이나 읽게 된다(`.env` 금지도 비켜 간다).
- */
-const REVIEW_DENIED: readonly string[] = [
-  'WebFetch',
-  'WebSearch',
-  'Bash(gh:*)',
-  'Bash(git push:*)',
-  'Bash(git fetch:*)',
-  'Bash(git pull:*)',
-  'Bash(git diff --no-index:*)',
-  'Bash(git diff * --no-index*)',
-  ...REVIEW_SECRET_READS,
-];
+/** Forgestead 플랫폼의 홈 폴더. 그 아래 알림 폴더(`run/`)의 파일에 프로세스의 토큰이 든다. */
+export const FORGESTEAD_HOME_READ = 'Read(~/.forgestead/**)';
 
-export function disallowedTools(stage: Stage, maintain: boolean, subagents: boolean, teams: boolean): string[] {
+/**
+ * 플랫폼 알림 폴더 읽기 금지: `~/.forgestead` 전체와, 설정한 알림 폴더(`FORGESTEAD_RUN_DIR`, 기본 `~/.forgestead/run`)의 절대 경로.
+ * 절대 경로 꼴은 `~/` 가 풀리지 않는 환경(Windows 는 재지 않았다)에서도 알림 파일을 막는다.
+ */
+export function forgesteadReads(runDir: string | null | undefined): string[] {
+  return [FORGESTEAD_HOME_READ, ...(runDir == null || runDir.trim() === '' ? [] : dirRules(runDir).map((rule) => `Read(${rule})`))];
+}
+
+/**
+ * `git diff --no-index <파일> <파일>` 은 저장소와 무관한 두 파일을 견준다 — 허용한 `git diff` 로 아무 파일이나 읽게 된다(`.env` 금지도
+ * 비켜 간다). 3.6.0 에는 PR 리뷰에만 걸었고, 3.8.2 부터 `git diff` 를 허용하는 모든 세션(수정·검증·플랫폼 관리)에 건다.
+ */
+const NO_INDEX_DIFF: readonly string[] = ['Bash(git diff --no-index:*)', 'Bash(git diff * --no-index*)'];
+
+/** PR 리뷰 세션에만 더 금지하는 것: 밖으로 나가는 길(웹·gh·원격 git). 리뷰는 이 PC 의 작업트리만 읽는다. */
+const REVIEW_DENIED: readonly string[] = ['WebFetch', 'WebSearch', 'Bash(gh:*)', 'Bash(git push:*)', 'Bash(git fetch:*)', 'Bash(git pull:*)'];
+
+/** 세션마다 더 막을 자리. */
+export interface DenyPaths {
+  /** 플랫폼 알림 폴더(`FORGESTEAD_RUN_DIR`). 비우면 `~/.forgestead/**` 만 막는다. */
+  readonly runDir?: string | null;
+}
+
+export function disallowedTools(stage: Stage, maintain: boolean, subagents: boolean, teams: boolean, paths: DenyPaths = {}): string[] {
   const review = stage === 'REVIEW';
   // PowerShell: Bash 권한 패턴을 우회하는 도구(허용 목록에 없어도 실행된 실측)
   const deny: string[] = ['PowerShell', 'Read(./.env)', 'Read(**/.env)', 'Read(//**/.env)'];
   for (const command of ENV_READ_COMMANDS) {
     deny.push(`Bash(${command} *.env)`, `Bash(${command} *.env *)`);
   }
+  // 작업 폴더 밖 읽기가 열린 세션(「바로 실행」·셸)에서도 닫아 둘 자리
+  deny.push(...HOME_SECRET_READS, ...forgesteadReads(paths.runDir), ...NO_INDEX_DIFF);
   if (stage !== 'FIX' && !maintain) {
     deny.push(...EDIT_TOOLS);
   }
@@ -209,9 +326,97 @@ export function permissionMode(permission: Permission | null | undefined, stage:
   return stage === 'FIX' || maintain ? 'acceptEdits' : 'dontAsk';
 }
 
-/** 「확인 후 실행」에서 묻지 않고 도는 도구 이름: 허용 목록 중 이름만 적은 것(`Bash(git log:*)` 같은 범위 규칙은 빼고 묻는다). */
+/**
+ * 「확인 후 실행」에서 묻지 않고 도는 도구 이름: 허용 목록 중 이름만 적은 것(`Bash(git log:*)` 같은 범위 규칙은 빼고 묻는다).
+ * 파일 도구(`Read` …)는 여기 넣지 않는다 — {@link askFreeFileTools} 가 경로를 보고 정한다.
+ */
 export function askFreeNames(allowed: readonly string[] | null | undefined): Set<string> {
-  return new Set((allowed ?? []).filter((t) => /^[A-Za-z][A-Za-z0-9_]*$/.test(t)));
+  return new Set((allowed ?? []).filter((t) => /^[A-Za-z][A-Za-z0-9_]*$/.test(t) && !READ_FILE_TOOLS.includes(t) && !WRITE_FILE_TOOLS.includes(t)));
+}
+
+/** 「확인 후 실행」에서 작업 폴더(와 밖의 자리) 안일 때만 묻지 않는 파일 도구: 허용 목록에 이름만 적은 파일 도구. */
+export function askFreeFileTools(allowed: readonly string[] | null | undefined): Set<string> {
+  return new Set((allowed ?? []).filter((t) => READ_FILE_TOOLS.includes(t) || WRITE_FILE_TOOLS.includes(t)));
+}
+
+/**
+ * 파일 도구 호출이 닿는 경로(입력 그대로). 알 수 없으면 null — 부르는 쪽은 밖으로 본다(묻는다).
+ * Glob 의 패턴이 절대 경로·`~`·`..` 로 밖을 가리킬 수 있어 그런 패턴도 null 이다.
+ */
+export function fileToolPaths(tool: string, input: unknown): string[] | null {
+  const o = (input ?? {}) as Record<string, unknown>;
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+  switch (tool) {
+    case 'Read':
+    case 'Edit':
+    case 'Write':
+    case 'MultiEdit': {
+      const p = text(o.file_path);
+      return p === null ? null : [p];
+    }
+    case 'NotebookEdit': {
+      const p = text(o.notebook_path);
+      return p === null ? null : [p];
+    }
+    case 'Grep':
+    case 'LS':
+      // 경로를 주지 않으면 작업 폴더를 찾는다
+      return [text(o.path) ?? '.'];
+    case 'Glob': {
+      const pattern = text(o.pattern) ?? '';
+      if (pattern.startsWith('~') || isAbsolute(pattern) || win32.isAbsolute(pattern) || /(^|[\\/])\.\.([\\/]|$)/.test(pattern)) {
+        return null;
+      }
+      return [text(o.path) ?? '.'];
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * `path` 가 `roots` 중 하나의 안(그 폴더 자신 포함)인가. 상대 경로는 `cwd` 기준, `~` 는 홈. 링크를 푼 실제 경로로 견준다 —
+ * 작업 폴더 안의 링크가 밖을 가리키면 밖이다. 없는 파일(새로 쓸 파일)은 있는 가장 가까운 위 폴더의 실제 경로에 나머지를 붙여 본다.
+ */
+export function insideDirs(path: string, cwd: string, roots: readonly string[]): boolean {
+  const expanded = path === '~' ? homedir() : path.startsWith('~/') || path.startsWith('~\\') ? join(homedir(), path.slice(2)) : path;
+  const target = realOrNearest(resolve(cwd, expanded));
+  const fold = (s: string) => (process.platform === 'win32' ? s.toLowerCase() : s);
+  return roots.some((root) => {
+    const rel = relative(fold(realPathOr(resolve(root))), fold(target));
+    return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  });
+}
+
+/**
+ * 「확인 후 실행」: 이 파일 도구 호출이 작업 폴더와 밖의 자리 안에 머무는가(그러면 묻지 않고 돌린다). 읽는 도구는 읽는 자리·쓰는 자리,
+ * 쓰는 도구는 쓰는 자리만 본다. 경로를 알 수 없으면 false(묻는다).
+ */
+export function fileCallInScope(tool: string, input: unknown, cwd: string, scope: PathScope = {}): boolean {
+  const paths = fileToolPaths(tool, input);
+  if (paths === null) {
+    return false;
+  }
+  const writes = WRITE_FILE_TOOLS.includes(tool);
+  const roots = [cwd, ...(scope.writeDirs ?? []), ...(writes ? [] : (scope.readDirs ?? []))];
+  return paths.every((p) => insideDirs(p, cwd, roots));
+}
+
+function realOrNearest(path: string): string {
+  const rest: string[] = [];
+  let at = path;
+  for (;;) {
+    try {
+      return join(realPath(at), ...rest);
+    } catch {
+      const up = dirname(at);
+      if (up === at) {
+        return path;
+      }
+      rest.unshift(basename(at));
+      at = up;
+    }
+  }
 }
 
 /** 검증 단계에만 붙는 안내. */

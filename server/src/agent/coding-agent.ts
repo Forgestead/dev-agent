@@ -66,8 +66,15 @@ export interface RunRequest {
   readonly sessionId: string;
   /** true 면 그 세션을 이어 쓰고, false 면 그 id 로 새 세션을 만든다. */
   readonly resume: boolean;
-  /** 허용 도구(Claude Code 표기). */
+  /**
+   * 허용 도구(Claude Code 표기). 이름만 적은 파일 도구(`Read`·`Grep`·`Glob`·`Edit`·`Write` …)는 구현체가 작업 디렉터리와
+   * {@link readDirs}·{@link writeDirs} 안으로 묶는다(3.8.2).
+   */
   readonly allowedTools?: readonly string[] | null;
+  /** 작업 디렉터리 밖에서 읽어야 하는 폴더(절대 경로) — 참고 저장소, 다른 저장소, 첨부. */
+  readonly readDirs?: readonly string[] | null;
+  /** 작업 디렉터리 밖에서 쓰고 읽어야 하는 폴더(절대 경로) — 플랫폼 관리의 임시 파일 자리. */
+  readonly writeDirs?: readonly string[] | null;
   /** 시스템 프롬프트에 덧붙일 글. */
   readonly systemAppend?: string | null;
   readonly prompt: string;

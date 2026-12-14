@@ -109,7 +109,8 @@ export function createServices(config: AppConfig, database: AppDatabase, options
   const alerts = new AlertService(notifications, { sendSelf: systemSender(messenger) });
   const agentConfig = agentSettings(settings, config.agent);
   // 플랫폼 스킬: 엔진이 실행마다 단계에 맞는 안내를 시스템 프롬프트에 붙인다. 긴 본문은 작업 디렉터리 아래 skills/ 의 파일로
-  const skills = new SkillService(new SkillStore(db), settings, resolve(config.home, config.issue.workDir, 'skills'));
+  const skillsDir = resolve(config.home, config.issue.workDir, 'skills');
+  const skills = new SkillService(new SkillStore(db), settings, skillsDir);
   // 사용자 정의 MCP 서버: 엔진이 실행마다 고른 서버(작업 공간) 또는 사용 중인 서버 전부(그 밖)를 싣는다
   const mcp = new McpService(new McpServerStore(db), config.mcp);
   const agent = new ClaudeSdkAgent({
@@ -119,6 +120,9 @@ export function createServices(config: AppConfig, database: AppDatabase, options
     port: config.port,
     skillNote: (stage, extra) => skills.promptNote(stage, extra),
     mcpFor: (picked) => mcp.forSession(picked),
+    // 세션의 읽기 범위(3.8.2): 스킬 파일은 작업 폴더 밖이어도 읽게 열고, 플랫폼 알림 폴더(토큰)는 모든 세션이 못 읽게 막는다
+    skillsDir,
+    runDir: config.peers.runDir,
   });
 
   // ── 이슈 에이전트

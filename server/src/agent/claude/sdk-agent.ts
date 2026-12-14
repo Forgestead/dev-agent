@@ -36,7 +36,20 @@ import {
   UsageLimitError,
 } from '../coding-agent.ts';
 import { type LimitSignal, type PassRun, runReview } from './review.ts';
-import { ASK_INTERNAL_TOOLS, allowList, askFreeNames, disallowedTools, permissionMode, REVIEW_TOOLS, skillStageKey, stageNote } from './tools.ts';
+import {
+  ASK_INTERNAL_TOOLS,
+  allowList,
+  askFreeFileTools,
+  askFreeNames,
+  disallowedTools,
+  fileCallInScope,
+  type PathScope,
+  permissionMode,
+  REVIEW_TOOLS,
+  scopeFileTools,
+  skillStageKey,
+  stageNote,
+} from './tools.ts';
 
 /**
  * Claude Agent SDK 로 만든 코딩 에이전트. 세션은 **사용자가 설치한 Claude Code** 를 띄워 돌린다
@@ -111,6 +124,10 @@ export interface ClaudeAgentDeps {
   readonly skillNote?: (stageKey: string, extraNames: readonly string[]) => string;
   /** 실을 MCP 서버. `picked` 가 null 이면 에이전트 설정대로, 목록이면 그 서버만(MCP 기능을 옮길 때 붙인다). */
   readonly mcpFor?: (picked: readonly string[] | null) => McpSelection | null;
+  /** 플랫폼 스킬 파일 폴더(절대 경로). 스킬 안내가 긴 본문을 이 폴더의 파일로 읽으라고 하므로 PR 리뷰 밖의 세션이 읽게 연다. */
+  readonly skillsDir?: string | null;
+  /** 플랫폼 알림 폴더(`FORGESTEAD_RUN_DIR`). 모든 세션이 읽지 못하게 막는다(알림 파일에 토큰이 든다). */
+  readonly runDir?: string | null;
   // 아래는 시험에서 바꿔 끼운다
   readonly query?: QueryFn;
   readonly spawn?: SpawnFn;
@@ -327,7 +344,7 @@ export class ClaudeSdkAgent implements CodingAgent {
         abortController: controller,
         spawnClaudeCodeProcess: (spawnOptions) => this.#track(child, Date.now(), this.#spawn(spawnOptions)),
         strictMcpConfig: true,
-        disallowedTools: disallowedTools('REVIEW', false, false, false),
+        disallowedTools: disallowedTools('REVIEW', false, false, false, { runDir: this.#deps.runDir }),
         allowedTools: [...REVIEW_TOOLS],
         permissionMode: permissionMode(null, 'REVIEW', false),
       };
@@ -487,6 +504,11 @@ export class ClaudeSdkAgent implements CodingAgent {
       .filter((part) => part.trim() !== '')
       .join('\n\n');
 
+    // 작업 디렉터리 밖에서 열어 줄 자리: 부르는 쪽이 준 것 + 스킬 파일(스킬 안내가 읽으라고 한다). PR 리뷰는 작업트리만 읽는다
+    const scope: PathScope = review
+      ? {}
+      : { readDirs: [...(request.readDirs ?? []), ...(blank(this.#deps.skillsDir) ? [] : [this.#deps.skillsDir])], writeDirs: request.writeDirs ?? [] };
+
     const started = this.#now();
     const stream = new RunStream(request.cwd, request.listener ?? null, this.#now, (info) => this.#deps.usage.notePlan(info));
     const controller = new AbortController();
@@ -510,8 +532,9 @@ export class ClaudeSdkAgent implements CodingAgent {
       strictMcpConfig: true,
       // 네이티브 스킬·슬래시 명령을 끈다(스킬은 플랫폼 스킬로 싣는다). 예외는 `/code-review` 를 부르는 리뷰 차례뿐이다
       ...(review ? this.#reviewIsolation(once.review?.skill === true) : { extraArgs: { 'disable-slash-commands': null } }),
-      disallowedTools: disallowedTools(stage, maintain, settings.subagents(), teams),
-      allowedTools: review ? [...REVIEW_TOOLS] : allowList(request.allowedTools, mcp?.tools, ask !== null),
+      disallowedTools: disallowedTools(stage, maintain, settings.subagents(), teams, { runDir: this.#deps.runDir }),
+      // 이름만 적은 파일 도구는 작업 디렉터리(와 밖의 자리) 안으로 묶는다 — 이름만 허용하면 밖도 읽히고 써진다(실측)
+      allowedTools: review ? [...REVIEW_TOOLS] : allowList(scopeFileTools(request.allowedTools, scope), mcp?.tools, ask !== null),
       permissionMode: permissionMode(permission, stage, maintain),
       // snapshot: false — 이어 쓴 세션에도 지금의 덧붙임(스킬·MCP 안내)이 반영된다. 기본값이면 처음 것을 계속 쓴다(실측)
       systemPrompt: { type: 'preset', preset: 'claude_code', snapshot: false, ...(system === '' ? {} : { append: system }) },
@@ -533,7 +556,11 @@ export class ClaudeSdkAgent implements CodingAgent {
       options.allowDangerouslySkipPermissions = true;
     }
     if (ask !== null) {
-      this.#gateWithAsk(options, askFreeNames(request.allowedTools), ask, stream);
+      const files = askFreeFileTools(request.allowedTools);
+      const free = askFreeNames(request.allowedTools);
+      // 파일 도구는 작업 디렉터리와 밖의 자리 안일 때만 묻지 않는다(밖이면 사용자에게 묻는다)
+      const isFree = (tool: string, input: unknown) => free.has(tool) || (files.has(tool) && fileCallInScope(tool, input, request.cwd, scope));
+      this.#gateWithAsk(options, isFree, ask, stream);
     }
 
     // ── 멈추기: 상한 초과와 강제 중단은 프로세스 트리를 죽이고, 사용자 중단은 먼저 부드럽게 멈춘다
@@ -685,22 +712,23 @@ export class ClaudeSdkAgent implements CodingAgent {
   }
 
   /**
-   * 「확인 후 실행」: 묻지 않는 도구(`free`)와 세션 안에서만 도는 도구(`ASK_INTERNAL_TOOLS`) 밖의 모든 호출을 `ask` 로 보낸다.
+   * 「확인 후 실행」: 묻지 않는 호출(`isFree`)과 세션 안에서만 도는 도구(`ASK_INTERNAL_TOOLS`) 밖의 모든 호출을 `ask` 로 보낸다.
    *
    * 권한 방식만으로는 읽기 전용으로 분류된 셸 명령(`ls`·`cat`·`git log`)이 묻지 않고 돈다(실측) →
    * 훅이 그 호출들에도 "묻기"를 돌려줘 확인 콜백을 거치게 한다. 금지 목록은 그보다 먼저 적용된다.
-   * 허용 목록은 비운다: 이름만 적은 허용 항목은 콜백보다 먼저 통과시킨다 — 그 도구들은 콜백에서 바로 허용한다.
+   * 허용 목록은 비운다: 이름만 적은 허용 항목은 콜백보다 먼저 통과시킨다 — 그 호출들은 콜백에서 바로 허용한다.
+   * 파일 도구는 경로까지 보고 정한다(작업 디렉터리 밖이면 묻는다 — 3.8.2 전에는 이름만 보고 밖도 묻지 않고 읽혔다).
    * 세션 안에서만 도는 도구는 훅이 손대지 않고 Claude Code 의 판단에 맡긴다(그래도 권한을 물어 오면 사용자에게 묻는다).
    */
-  #gateWithAsk(options: Options, free: ReadonlySet<string>, ask: AskHandler, stream: RunStream): void {
+  #gateWithAsk(options: Options, isFree: (tool: string, input: unknown) => boolean, ask: AskHandler, stream: RunStream): void {
     options.allowedTools = [];
     options.hooks = {
       PreToolUse: [
         {
           hooks: [
             async (input) => {
-              const tool = (input as { tool_name?: unknown }).tool_name;
-              if (typeof tool === 'string' && (free.has(tool) || ASK_INTERNAL_TOOLS.has(tool))) {
+              const { tool_name: tool, tool_input: args } = input as { tool_name?: unknown; tool_input?: unknown };
+              if (typeof tool === 'string' && (isFree(tool, args) || ASK_INTERNAL_TOOLS.has(tool))) {
                 return {};
               }
               return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: '실행 전 확인' } };
@@ -710,7 +738,7 @@ export class ClaudeSdkAgent implements CodingAgent {
       ],
     };
     options.canUseTool = async (toolName, input, context) => {
-      if (free.has(toolName)) {
+      if (isFree(toolName, input)) {
         return { behavior: 'allow', updatedInput: input };
       }
       // 답을 기다리는 동안은 세션의 출력이 없다 → 무응답 감시를 쉬고, 답이 온 때부터 다시 잰다
