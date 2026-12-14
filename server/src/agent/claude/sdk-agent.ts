@@ -13,8 +13,8 @@ import { killOrphansOf, killTree } from '@forgestead/agent-core/platform/process
 import { isLimitText, parseReset } from '@forgestead/agent-core/usage/limit-text.ts';
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { basename } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 
 import pkg from '../../../package.json' with { type: 'json' };
 import type { AgentConfig } from '../../config/config.ts';
@@ -43,6 +43,7 @@ import {
   askFreeNames,
   disallowedTools,
   fileCallInScope,
+  ownToolResult,
   type PathScope,
   permissionMode,
   REVIEW_TOOLS,
@@ -558,8 +559,11 @@ export class ClaudeSdkAgent implements CodingAgent {
     if (ask !== null) {
       const files = askFreeFileTools(request.allowedTools);
       const free = askFreeNames(request.allowedTools);
-      // 파일 도구는 작업 디렉터리와 밖의 자리 안일 때만 묻지 않는다(밖이면 사용자에게 묻는다)
-      const isFree = (tool: string, input: unknown) => free.has(tool) || (files.has(tool) && fileCallInScope(tool, input, request.cwd, scope));
+      const configDir = options.env?.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude');
+      // 파일 도구는 작업 디렉터리와 밖의 자리 안일 때만 묻지 않는다(밖이면 사용자에게 묻는다). 이 세션의 넘친 출력 파일도 묻지 않는다
+      const isFree = (tool: string, input: unknown) =>
+        free.has(tool) ||
+        (files.has(tool) && (fileCallInScope(tool, input, request.cwd, scope) || ownToolResult(tool, input, request.cwd, request.sessionId, configDir)));
       this.#gateWithAsk(options, isFree, ask, stream);
     }
 

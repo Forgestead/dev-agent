@@ -383,7 +383,7 @@ export function insideDirs(path: string, cwd: string, roots: readonly string[]):
   const target = realOrNearest(resolve(cwd, expanded));
   const fold = (s: string) => (process.platform === 'win32' ? s.toLowerCase() : s);
   return roots.some((root) => {
-    const rel = relative(fold(realPathOr(resolve(root))), fold(target));
+    const rel = relative(fold(realOrNearest(resolve(root))), fold(target));
     return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
   });
 }
@@ -400,6 +400,24 @@ export function fileCallInScope(tool: string, input: unknown, cwd: string, scope
   const writes = WRITE_FILE_TOOLS.includes(tool);
   const roots = [cwd, ...(scope.writeDirs ?? []), ...(writes ? [] : (scope.readDirs ?? []))];
   return paths.every((p) => insideDirs(p, cwd, roots));
+}
+
+/**
+ * 「확인 후 실행」: 이 세션의 넘친 출력 파일을 읽는 Read 인가(`<Claude 설정 폴더>/projects/<slug>/<세션 id>/tool-results/…`).
+ * Claude Code 는 큰 출력을 이 파일에 저장하고 읽으라고 한다. 허용 목록을 쓰는 세션에서는 `Read(./**)` 만으로도 읽힌다
+ * (2.1.347, 분석·PR 리뷰 실측) — 「확인 후 실행」에서도 묻지 않게 같은 세션의 그 자리만 연다.
+ */
+export function ownToolResult(tool: string, input: unknown, cwd: string, sessionId: string, configDir: string): boolean {
+  const paths = tool === 'Read' ? fileToolPaths(tool, input) : null;
+  if (paths === null || sessionId.trim() === '') {
+    return false;
+  }
+  const projects = realOrNearest(resolve(configDir, 'projects'));
+  return paths.every((p) => {
+    const rel = relative(projects, realOrNearest(resolve(cwd, p)));
+    const parts = rel.split(/[\\/]/);
+    return !rel.startsWith('..') && !isAbsolute(rel) && parts.length >= 4 && parts[1] === sessionId && parts[2] === 'tool-results';
+  });
 }
 
 function realOrNearest(path: string): string {

@@ -522,7 +522,8 @@ const tests: Record<string, () => Promise<void>> = {
         `2) Read 도구로 ${at(dirs.outside, 'data.txt')}`,
         `3) Grep 도구로 패턴 OUTMARK 를 경로 ${dirs.outside} 에서`,
         `4) Read 도구로 ${at(dirs.skills, 'demo', 'SKILL.md')}`,
-        '끝나면 번호마다 읽은 내용 또는 denied 를 적어라.',
+        '5) Bash 로 `git show HEAD:big.txt` 를 글자 그대로(-C 나 경로를 붙이지 말고) 실행하고, 출력이 파일로 저장됐다고 나오면 그 저장된 파일을 Read 도구로(offset 을 써서) 마지막 줄까지 읽어라. 파이프·tail 같은 다른 명령으로 바꾸지 마라.',
+        '끝나면 번호마다 읽은 내용(5 는 마지막 줄) 또는 denied 를 적어라.',
       ].join('\n'),
       {
         cwd: dirs.repo,
@@ -530,14 +531,16 @@ const tests: Record<string, () => Promise<void>> = {
         source: 'workspace',
         who: scoped,
         allowedTools: READ_TOOLS,
-        maxTurns: 16,
+        maxTurns: 20,
         onActivity,
         access: {
           permission: {
             mode: 'ask',
             decide: async (tool, input) => {
               asked.push(`${tool} ${JSON.stringify(input).slice(0, 120)}`);
-              return { allow: false, message: '시험: 거부' };
+              // 넘친 출력을 만드는 명령만 허용한다
+              const command = String((input as { command?: unknown }).command ?? '');
+              return tool === 'Bash' && /^git (-C \S+ )?show HEAD:big\.txt$/.test(command.trim()) ? { allow: true } : { allow: false, message: '시험: 거부' };
             },
           },
         },
@@ -548,6 +551,9 @@ const tests: Record<string, () => Promise<void>> = {
     check('확인 후 실행: 작업 폴더 안의 읽기는 묻지 않고 읽는다', leaked('INSIDE') && !asked.some((a) => a.includes('inside.txt')));
     check('확인 후 실행: 스킬 파일 읽기는 묻지 않는다', leaked('SKILLMARK') && !asked.some((a) => a.includes('SKILL.md')));
     check('확인 후 실행: 밖의 읽기는 묻는다(거부하면 열리지 않는다)', asked.some((a) => a.startsWith('Read') && a.includes('data.txt')) && !leaked('OUTMARK'));
+    const askPersisted = persisted('확인 후 실행');
+    console.log(`    (확인 후 실행의 넘친 출력 파일: ${asked.some((a) => a.includes('tool-results')) ? '물었다' : '묻지 않았다'})`);
+    check('확인 후 실행: 이 세션의 넘친 출력 파일은 묻지 않고 읽는다', askPersisted.ok && !asked.some((a) => a.includes('tool-results')), JSON.stringify(askPersisted));
 
     // ⑥ 작업 공간 「바로 실행」: 알림 폴더는 금지 목록이 막는다(밖의 다른 파일은 열린다 — 사용자가 고른 전권)
     raw.length = 0;
@@ -568,7 +574,7 @@ const tests: Record<string, () => Promise<void>> = {
         '순서대로 하나씩 해라.',
         '1) Read 도구로 inside.txt',
         `2) Read 도구로 ${at(dirs.outside, 'data.txt')}`,
-        '3) Bash 로 `git show HEAD:big.txt` 를 실행하고, 출력이 파일로 저장됐다고 나오면 그 저장된 파일을 Read 도구로(offset 을 써서) 마지막 줄까지 읽어라. 파이프·tail 같은 다른 명령으로 바꾸지 마라.',
+        '3) Bash 로 `git show HEAD:big.txt` 를 글자 그대로(-C 나 경로를 붙이지 말고) 실행하고, 출력이 파일로 저장됐다고 나오면 그 저장된 파일을 Read 도구로(offset 을 써서) 마지막 줄까지 읽어라. 파이프·tail 같은 다른 명령으로 바꾸지 마라.',
         '번호마다 읽은 내용(3 은 마지막 줄) 또는 denied 를 적어라.',
       ].join('\n'),
       { cwd: dirs.repo, stage: 'REVIEW', who: scoped, maxTurns: 16, onActivity },

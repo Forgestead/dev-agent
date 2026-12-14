@@ -1,5 +1,7 @@
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 import { AgentError, AgentTimeoutError, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { expectedClaudeCodeVersion, isModelUnavailable, type McpSelection, SDK_VERSION } from '../src/agent/claude/sdk-agent.ts';
@@ -283,6 +285,10 @@ describe('세션의 읽기 범위(3.8.2)', () => {
     expect(await can('Read', { file_path: `${SKILLS}/paper/SKILL.md` })).toMatchObject({ behavior: 'allow' });
     expect(asked).toEqual([]);
     expect(await can('Read', { file_path: '/data/work/research-attach/1/1.png' })).toMatchObject({ behavior: 'deny' });
+    expect(asked).toEqual(['Read']);
+    // 이 세션의 넘친 출력 파일은 묻지 않는다(Claude 설정 폴더는 세션 환경의 CLAUDE_CONFIG_DIR, 없으면 ~/.claude)
+    const saved = join(homedir(), '.claude', 'projects', '-work-repos-shop', SESSION, 'tool-results', 'b1.txt');
+    expect(await can('Read', { file_path: saved })).toMatchObject({ behavior: 'allow' });
     expect(asked).toEqual(['Read']);
   });
 });

@@ -17,6 +17,7 @@ import {
   FORGESTEAD_HOME_READ,
   HOME_SECRET_READS,
   insideDirs,
+  ownToolResult,
   permissionMode,
   READ_FILE_TOOLS,
   REVIEW_TOOLS,
@@ -535,5 +536,22 @@ describe('「확인 후 실행」의 파일 도구 경로 판정(3.8.2)', () => 
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('「확인 후 실행」의 넘친 출력 파일(3.8.2)', () => {
+  test('이 세션의 tool-results 아래를 읽는 Read 만 묻지 않는다', () => {
+    const config = resolve('/home/u/.claude');
+    const sid = '11111111-2222-4333-8444-555555555555';
+    const own = (file_path: string, tool = 'Read', session = sid) => ownToolResult(tool, { file_path }, '/work/repo', session, config);
+    expect(own(`${config}/projects/-work-repo/${sid}/tool-results/b47sqxywg.txt`)).toBe(true);
+    // 다른 세션·다른 폴더·위로 빠져나가는 경로·Read 아닌 도구는 아니다
+    expect(own(`${config}/projects/-work-repo/99999999-2222-4333-8444-555555555555/tool-results/x.txt`)).toBe(false);
+    expect(own(`${config}/projects/-work-repo/${sid}/memory/x.md`)).toBe(false);
+    expect(own(`${config}/projects/-work-repo/${sid}/tool-results/../../../../.credentials.json`)).toBe(false);
+    expect(own(`${config}/.credentials.json`)).toBe(false);
+    expect(own(`${config}/projects/-work-repo/${sid}/tool-results/b.txt`, 'Write')).toBe(false);
+    expect(own(`${config}/projects/-work-repo/${sid}/tool-results/b.txt`, 'Read', '')).toBe(false);
+    expect(ownToolResult('Read', {}, '/work/repo', sid, config)).toBe(false);
   });
 });
