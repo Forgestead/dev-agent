@@ -62,6 +62,34 @@ export function isThisPc(hostname: string): boolean {
   return hostname === '127.0.0.1' || hostname === 'localhost';
 }
 
+/** 화면을 연 주소의 호스트 이름과 포트. */
+export interface PageAddress {
+  readonly hostname: string;
+  readonly port: number;
+}
+
+/** `location` 에서 화면을 연 주소. 포트가 빈 글이면 프로토콜의 기본 포트(https 443, 그 밖 80)다. */
+export function pageAddress(loc: { readonly hostname: string; readonly port: string; readonly protocol: string }): PageAddress {
+  return { hostname: loc.hostname, port: loc.port === '' ? (loc.protocol === 'https:' ? 443 : 80) : Number(loc.port) };
+}
+
+/**
+ * 이 화면이 서버가 도는 PC 에서 열렸다고 볼 수 있는가. 호스트 이름이 이 PC(127.0.0.1, localhost)이고,
+ * 목록을 받았으면 지금 제품의 포트가 화면을 연 포트와 같아야 한다. SSH 포트 포워딩처럼 다른 기기에서 `localhost` 로 연 화면은
+ * 포트가 다르다(같은 포트로 넘기면 가려낼 수 없다). 화면 개발 서버(5173)로 연 화면도 포트가 달라 옮겨 가지 못한다.
+ * 지금 줄이 없거나 그 포트가 없는 응답은 확인할 수 없으므로 아니라고 본다.
+ */
+export function isLocalPage(page: PageAddress, platforms: readonly PlatformStatus[] | null): boolean {
+  if (!isThisPc(page.hostname)) {
+    return false;
+  }
+  if (platforms === null) {
+    return true;
+  }
+  const self = platforms.find((p) => p.current);
+  return self !== undefined && self.port !== null && self.port === page.port;
+}
+
 const PEER_URL = /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})\/$/;
 
 /**
@@ -108,9 +136,13 @@ function versionText(version: string | null): string {
   return version === null ? '떠 있음' : `떠 있음 · v${version}`;
 }
 
-/** 메뉴의 줄과 안내. 줄은 늘 플랫폼 표의 순서다(받은 목록이 있으면 그 순서). */
-export function switchView(load: SwitchLoad, hostname: string): SwitchView {
-  const local = isThisPc(hostname);
+/**
+ * 메뉴의 줄과 안내. 줄은 늘 플랫폼 표의 순서다(받은 목록이 있으면 그 순서).
+ * 이 PC 에서 연 화면이 아니면({@link isLocalPage}) 다른 제품을 모두 비활성으로 두고 안내한다.
+ * 목록을 부르는 중이거나 못 불렀으면 호스트 이름만 본다(어차피 다른 줄은 비활성이다).
+ */
+export function switchView(load: SwitchLoad, page: PageAddress): SwitchView {
+  const local = isLocalPage(page, load.kind === 'ok' ? load.platforms : null);
   const notes: SwitchNote[] = [];
   if (!local) {
     notes.push({ cls: 'warn', text: REMOTE_NOTE });
@@ -138,7 +170,7 @@ export function switchView(load: SwitchLoad, hostname: string): SwitchView {
     if (!p.running) {
       return { ...base, kind: 'off', href: null, dot: 'off', status: OFF_TEXT };
     }
-    const href = switchHref(p, hostname);
+    const href = local ? switchHref(p, page.hostname) : null;
     return { ...base, kind: href === null ? 'blocked' : 'go', href, dot: 'on', status: versionText(p.version) };
   });
   return { notes, retry: false, rows };

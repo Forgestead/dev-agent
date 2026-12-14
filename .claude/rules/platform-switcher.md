@@ -49,17 +49,24 @@ Claude 세션(이슈, 질의, 작업 공간, 플랫폼 관리)의 환경에는 �
 - 목록은 메뉴를 열 때마다 한 번 부른다. 주기 조회는 없다. 서버가 응답을 2초 동안 둔다.
 - 응답은 `isPlatformsResponse` 로 모양을 본 뒤 그린다. 모양이 다르면 불러오기 실패로 본다.
 - 떠 있는 다른 제품만 `href` 가 있는 링크다. 다른 출처라 셸의 링크 가로채기가 건드리지 않는다.
+- 이 PC 에서 연 화면인지는 `isLocalPage` 가 정한다. 세 제품이 같은 규칙이다.
+  - 호스트가 `127.0.0.1` 또는 `localhost` 이고, 응답의 `current` 줄 `port` 가 화면 포트와 같아야 한다.
+  - 화면 포트는 `pageAddress` 가 `location.port` 에서 읽는다. 빈 글이면 https 는 443, 그 밖은 80 이다.
+  - `current` 줄이 없거나 `port` 가 null 이면 이 PC 가 아니라고 본다.
+  - 부르는 중이거나 실패했으면 호스트 이름만 본다. 어차피 다른 줄은 비활성이다.
+  - 아니면 다른 제품을 모두 비활성으로 두고 `REMOTE_NOTE` 를 보인다. 응답의 주소는 서버가 도는 PC 의 127.0.0.1 이다.
+- 화면 개발 서버(`web/` 의 `bun run dev`, 5173)로 연 화면은 포트가 달라 옮겨 갈 수 없다. 의도한 동작이다.
+- 같은 포트 번호로 SSH 포워딩한 화면은 가려내지 못한다. 브라우저는 같은 PC 인지 물어볼 길이 없다.
 - 주소는 `switchHref` 가 정한다.
   - `localhost` 로 열었으면 `http://localhost:<port>/` 다.
   - `127.0.0.1` 로 열었으면 응답의 `url` 이다.
-  - 그 밖의 호스트로 열었으면 다른 제품을 모두 비활성으로 둔다. 응답의 주소는 서버가 도는 PC 의 127.0.0.1 이다.
 - 비활성 줄은 `aria-disabled="true"` 이고 초점은 받는다. 화면 읽기에서 꺼진 제품도 들리게 하려는 것이다.
 - 지금 줄의 id 는 `SELF_ID` 다. 목록을 못 받았을 때도 「지금」 줄을 그린다.
 - 600px 이하에서는 메뉴가 알림함처럼 상단바 아래에 화면 폭으로 열린다.
 
 ## 시험
 
-- `web/test/platform-switch.test.ts`: `switchView`, `switchHref`, `isPlatformsResponse`.
+- `web/test/platform-switch.test.ts`: `switchView`, `isLocalPage`, `pageAddress`, `switchHref`, `isPlatformsResponse`.
 - `test/peers.test.ts`: 설정 키, 라우트, 실제 기동의 알림 쓰기와 재시작 때 지우기.
 - e2e TC-055 는 `e2e/core/platform-switcher.spec.ts` 다.
   - QA 인스턴스는 찾기를 꺼 두므로 떠 있는 제품은 `page.route` 로 목 응답을 준다.

@@ -2,7 +2,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouse
 
 import { api } from '../lib/api.ts';
 import { Apps, Arrow, Refresh } from './icons.tsx';
-import { isPlatformsResponse, type SwitchLoad, type SwitchRow, switchView } from './platform-switch.ts';
+import { isPlatformsResponse, pageAddress, type SwitchLoad, type SwitchRow, switchView } from './platform-switch.ts';
 
 /** 메뉴를 그린 뒤 초점을 둘 줄 */
 type Aim = 'first' | 'last' | null;
@@ -163,7 +163,7 @@ export function PlatformSwitcher() {
     fetchList();
   };
 
-  const view = switchView(load, location.hostname);
+  const view = switchView(load, pageAddress(location));
   return (
     <div className="pswitch" ref={wrap} onKeyDown={onWrapKey}>
       <button
