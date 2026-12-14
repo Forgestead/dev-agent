@@ -97,6 +97,11 @@ export function PlatformSwitcher({ active }: { readonly active: string }) {
   // (숨긴 줄에 초점이 남지 않게. 모달 창이 열렸으면 단추는 그 뒤라 초점을 받지 않는다)
   useEffect(() => {
     if (noticesOpen || maintainOpen) {
+      // 플랫폼 관리 창은 이 효과 뒤에 열린다(같은 그리기에서 상단바가 `Maintain` 보다 먼저 효과를 돈다). 모달은 열 때의
+      // 초점을 닫을 때 돌려주므로, 숨길 줄에 남아 있으면 문서 처음으로 떨어진다. 창이 열리기 전에 단추로 옮겨 둔다
+      if (menu.current?.contains(document.activeElement)) {
+        button.current?.focus();
+      }
       setOpen(false);
     }
   }, [noticesOpen, maintainOpen]);

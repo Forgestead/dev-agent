@@ -201,6 +201,42 @@ test('TC-055 플랫폼 전환: 알림함을 열거나 단축키로 화면을 옮
   expect(errors).toEqual([]);
 });
 
+test('TC-055 플랫폼 전환: 줄에 초점을 둔 채 Alt+M 으로 플랫폼 관리 창을 열고 닫으면 초점이 단추로 돌아온다', { tag: ['@core'] }, async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await page.route('**/api/platforms', (route) => route.fulfill({ json: stubbed(true) }));
+  // The QA instance runs with MAINTAIN_ENABLED=false: stub the window's two reads so Alt+M opens it.
+  await page.route(
+    (url) => url.pathname === '/api/maintain',
+    (route) =>
+      route.fulfill({
+        json: { enabled: true, runningId: null, runningThread: null, threads: [], models: ['opus'], defaultModel: 'opus', repo: '/stub', limited: false, limitUntil: null },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname === '/api/maintain/status',
+    (route) => route.fulfill({ json: { enabled: true, busy: false, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, dirty: 0, files: [], head: 'abc1234 stub', unpushed: [] } }),
+  );
+  const ui = await openScreen(page, '/home');
+  await expect(ui.getByRole('heading', { name: /이슈 에이전트/ })).toBeVisible();
+  const menu = ui.locator('#platformMenu');
+  const dialog = ui.locator('dialog.maint');
+  await ui.locator('#platformBtn').focus();
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'dev')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(row(page, 'research')).toBeFocused();
+  // The window is modal and gives focus back on close to what had it when it opened: that must not be a row the menu
+  // hides as it closes (focus would fall to the start of the document).
+  await page.keyboard.press('Alt+M');
+  await expect(dialog).toBeVisible();
+  await expect(menu).toBeHidden();
+  await expect(ui.locator('#mtInput')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => focused(page)).toBe('platformBtn');
+  expect(errors).toEqual([]);
+});
+
 test('TC-055 390px: 전환 단추는 브랜드 옆 첫 줄(44px), 메뉴는 화면 안', { tag: ['@core'] }, async ({ page }, testInfo) => {
   const errors = collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
