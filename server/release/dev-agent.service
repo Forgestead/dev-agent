@@ -29,7 +29,7 @@ ExecStart=<APP_HOME>/dev-agent
 Restart=on-failure
 RestartForceExitStatus=10
 RestartSec=5
-# SIGTERM 을 받으면 정리(메신저 수신 → 서버 → DB)한 뒤 0 으로 끝난다. 정리는 15초 안에 끝낸다
+# SIGTERM 을 받으면 정리(플랫폼 알림 → 서비스 → 서버 → DB)한 뒤 0 으로 끝난다. 정리는 15초 안에 끝낸다
 TimeoutStopSec=30
 NoNewPrivileges=true
 UMask=0077
