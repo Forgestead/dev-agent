@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { AgentError, type RunRequest, type RunResult, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { ABORTED, DONE, FAILED, NEW, RUNNING } from '../src/research/job.ts';
@@ -128,6 +128,8 @@ describe('질의 실행', () => {
     expect(req!.cwd).toBe(join(h.git.root, 'acme__batch__ref', 'main'));
     expect([req!.sessionId, req!.resume, req!.stage]).toEqual(['sid-1', false, 'ANALYZE']);
     expect(req!.allowedTools).toContain('Read');
+    // 작업 디렉터리(첫 저장소) 밖에서 읽을 수 있는 곳은 함께 볼 저장소뿐이다(3.8.2 — 엔진이 그 폴더만 연다)
+    expect(req!.readDirs).toEqual([resolve(join(h.git.root, 'acme__api__ref', 'develop'))]);
     expect(req!.overrides).toEqual({ model: 'opus', effort: 'high', timeoutMs: 1_800_000, maxTurns: 60, source: 'research' });
     expect(req!.prompt).toBe('다음 질문에 대해 프로젝트 소스를 조사해 문서로 정리해 주세요.\n\n--- 질문 ---\nBatch job 목록 정리해줘');
     expect(req!.systemAppend).toContain('함께 볼 프로젝트');
@@ -256,6 +258,8 @@ describe('질의 실행', () => {
     expect(h.agent.requests[0]!.prompt).toContain('--- 첨부 이미지 ---');
     expect(h.agent.requests[0]!.prompt).toContain(`- ${join(h.attachRoot, String(j.id), '2.png').replaceAll('\\', '/')}`);
     expect(h.log(j.id)).toContain('INFO 첨부 이미지 2개');
+    // 첨부는 작업 디렉터리 밖이다 — 이 질의의 첨부 폴더만 읽게 연다
+    expect(h.agent.requests[0]!.readDirs).toEqual([join(h.attachRoot, String(j.id))]);
     expect(h.service.attachmentFile(j.id, '../1.png')).toBeNull();
   });
 
@@ -411,6 +415,8 @@ describe('2차 검증', () => {
     expect(v.overrides).toEqual({ model: 'haiku', effort: 'low', timeoutMs: 1_800_000, maxTurns: 60, source: 'research' });
     expect(v.systemAppend).toStartWith('당신은 조사 문서의 사실 검증자입니다.');
     expect(v.systemAppend).toContain('\n- acme/batch (main): ');
+    // 검증자도 작성 세션과 같은 자리만 읽는다(저장소 하나·첨부 없음 → 밖의 자리 없음)
+    expect(v.readDirs).toEqual([]);
     expect(v.prompt).toEndWith(`--- 질문 ---\n목록\n\n--- 검증할 문서 ---\n${DOC}`);
     expect(h.log(j.id)).toContain('CLAUDE ▶ 2차 검증 시작 (haiku/low, 독립 세션)');
     expect(h.log(j.id)).toContain('CLAUDE ■ 2차 검증 완료 · PASS · 2턴 · 토큰 in=40 out=5 · 3s');
