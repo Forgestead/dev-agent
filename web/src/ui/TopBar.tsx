@@ -37,7 +37,7 @@ export function TopBar({ active }: { readonly active: string }) {
           </div>
         </div>
       </a>
-      <PlatformSwitcher />
+      <PlatformSwitcher active={active} />
       <nav className="nav">
         {SCREENS.map((s) => (
           <a key={s.id} href={s.path} title={s.label} aria-label={s.label} className={active === s.id ? 'on' : ''}>

@@ -174,6 +174,33 @@ test('TC-055 플랫폼 전환: 연 채로 창이 초점을 다시 얻으면 한 
   expect(errors).toEqual([]);
 });
 
+test('TC-055 플랫폼 전환: 알림함을 열거나 단축키로 화면을 옮기면 닫힌다', { tag: ['@core'] }, async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await page.route('**/api/platforms', (route) => route.fulfill({ json: stubbed(true) }));
+  const ui = await openScreen(page, '/home');
+  await expect(ui.getByRole('heading', { name: /이슈 에이전트/ })).toBeVisible();
+  const btn = ui.locator('#platformBtn');
+  const menu = ui.locator('#platformMenu');
+  // Alt+N opens the notice panel and closes the menu (focus goes back to the button, not a hidden row).
+  await btn.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Alt+N');
+  await expect(ui.locator('#noticePanel')).toHaveClass(/\bopen\b/);
+  await expect(menu).toBeHidden();
+  expect(await focused(page)).toBe('platformBtn');
+  // Opening the menu from the keyboard closes the notice panel.
+  await page.keyboard.press('ArrowDown');
+  await expect(menu).toBeVisible();
+  await expect(ui.locator('#noticePanel')).not.toHaveClass(/\bopen\b/);
+  // A shell shortcut to another screen closes the menu.
+  expect(await focused(page)).toBe('dev');
+  await page.keyboard.press('Alt+2');
+  await expect(page).toHaveURL(/\/agent/);
+  await expect(menu).toBeHidden();
+  expect(await focused(page)).toBe('platformBtn');
+  expect(errors).toEqual([]);
+});
+
 test('TC-055 390px: 전환 단추는 브랜드 옆 첫 줄(44px), 메뉴는 화면 안', { tag: ['@core'] }, async ({ page }, testInfo) => {
   const errors = collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
