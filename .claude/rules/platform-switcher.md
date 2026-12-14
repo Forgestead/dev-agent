@@ -63,12 +63,14 @@ Claude 세션(이슈, 질의, 작업 공간, 플랫폼 관리)의 환경에는 �
 - 비활성 줄은 `aria-disabled="true"` 이고 초점은 받는다. 화면 읽기에서 꺼진 제품도 들리게 하려는 것이다.
 - 지금 줄의 id 는 `SELF_ID` 다. 목록을 못 받았을 때도 「지금」 줄을 그린다.
 - 600px 이하에서는 메뉴가 알림함처럼 상단바 아래에 화면 폭으로 열린다.
+- 601~720px 에서는 탭 이름을 숨기고 아이콘만 둔다. 전환 단추가 더해져 그 폭에서 상단바가 넘쳤다.
+  - 상단바에 무엇을 더하면 360~1100px 을 1px 간격으로 훑어 `scrollWidth <= innerWidth` 를 본다.
 
 ## 시험
 
 - `web/test/platform-switch.test.ts`: `switchView`, `isLocalPage`, `pageAddress`, `switchHref`, `isPlatformsResponse`.
 - `test/peers.test.ts`: 설정 키, 라우트, 실제 기동의 알림 쓰기와 재시작 때 지우기.
-- e2e TC-055 는 `e2e/core/platform-switcher.spec.ts` 다.
+- e2e TC-055 는 `e2e/core/platform-switcher.spec.ts` 다. 390px, 660px 넘침도 본다.
   - QA 인스턴스는 찾기를 꺼 두므로 떠 있는 제품은 `page.route` 로 목 응답을 준다.
   - 목 응답의 주소는 열지 않는다. 그 포트에 실제 제품이 떠 있을 수 있다.
 - 메뉴 스크린샷은 여는 움직임(130ms)이 끝난 뒤에 찍는다. 바로 찍으면 메뉴가 반투명으로 찍힌다. 실측이다.

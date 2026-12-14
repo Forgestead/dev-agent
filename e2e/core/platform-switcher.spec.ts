@@ -163,3 +163,26 @@ test('TC-055 390px: 전환 단추는 브랜드 옆 첫 줄(44px), 메뉴는 화�
   await shot(page, testInfo, 'narrow-menu');
   expect(errors).toEqual([]);
 });
+
+// 601~720px: the switcher button made the one-row top bar overflow (theme and bell pushed off screen); tab names
+// are hidden there now, icons only.
+test('TC-055 660px: 한 줄 상단바가 넘치지 않고 종·테마 단추가 화면 안, 탭은 아이콘만', { tag: ['@core'] }, async ({ page }, testInfo) => {
+  const errors = collectConsoleErrors(page);
+  await page.setViewportSize({ width: 660, height: 800 });
+  const ui = await openScreen(page, '/home');
+  await expect(ui.getByRole('heading', { name: /이슈 에이전트/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(660);
+  for (const id of ['#platformBtn', '#noticeBtn', '#themeBtn']) {
+    const box = (await ui.locator(id).boundingBox())!;
+    expect(box.x + box.width, id).toBeLessThanOrEqual(660);
+  }
+  await expect(ui.locator('nav.nav a .nl').first()).toBeHidden();
+  await ui.locator('#platformBtn').click();
+  await expect(ui.locator('#platformMenu')).toHaveAttribute('aria-busy', 'false');
+  const p = (await ui.locator('#platformPop').boundingBox())!;
+  expect(p.x + p.width).toBeLessThanOrEqual(660);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(660);
+  await settled(page);
+  await shot(page, testInfo, 'mid-660');
+  expect(errors).toEqual([]);
+});
