@@ -140,7 +140,7 @@ describe('기동 조립의 플랫폼 라우트', () => {
 });
 
 /**
- * 실제 기동(main.ts): 요청을 받기 시작한 뒤 알림 파일을 쓰고, 끝날 때(재시작, SIGHUP) 지운다.
+ * 실제 기동(main.ts): 요청을 받기 시작한 뒤 알림 파일을 쓰고, 끝날 때(재시작, SIGHUP) 지운다. `--check` 는 알리지 않는다.
  * 셸의 앱 설정은 빼고 임시 홈·임시 알림 폴더로 띄운다(이슈 에이전트·메신저·플랫폼 관리·구독 사용률은 끈다 — 밖을 부르지 않는다).
  */
 describe('기동과 종료의 알림 파일', () => {
@@ -212,6 +212,20 @@ describe('기동과 종료의 알림 파일', () => {
       app.kill('SIGHUP');
       expect(await app.exited).toBe(0);
       expect(existsSync(file)).toBe(false);
+    } finally {
+      app.kill();
+      await app.exited;
+    }
+  }, 60_000);
+
+  // --check 는 임시 인스턴스다. 알리면 사용자의 알림을 덮어쓸 수 있다(끝날 때 지우므로 끝난 뒤의 파일로는 알 수 없다).
+  // 알림 폴더를 미리 만들지 않는다 — 알리려 했다면 폴더를 만든다
+  test('--check 는 FORGESTEAD_PEERS 없이도 알리지 않는다(알림 폴더를 만들지도 않는다)', async () => {
+    const dir = join(root, `check-run-${++seq}`);
+    const { app } = await startMain(dir, ['--check']);
+    try {
+      expect(await app.exited).toBe(0);
+      expect(existsSync(dir)).toBe(false);
     } finally {
       app.kill();
       await app.exited;
