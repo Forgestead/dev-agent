@@ -24,7 +24,9 @@ paths:
   연동 카드의 `GET /api/platform` 과 다른 경로다.
 - `main.ts` 는 `listener.serve` 뒤에 `announcePlatform` 을 부른다. 알림에는 실제로 연 포트를 적는다.
 - 끝낼 때 `close()` 를 부르는 곳은 둘이다. 정리 단계의 첫 항목 「플랫폼 알림」과 `process.on('exit')` 다.
-  - 정리 단계는 SIGINT, SIGTERM, SIGHUP(터미널 창 닫기), 재시작, 종료 API 에서 돈다.
+  - 정리 단계는 SIGINT, SIGTERM, 재시작, 종료 API 에서 돈다.
+  - SIGHUP(터미널 창 닫기) 처리기는 달지 않는다. 달면 nohup 의 무시 설정을 덮어써 nohup 으로 띄운 서버가 꺼진다(3.8.0 회귀, 실측).
+  - nohup 없이 터미널을 닫아 끝나면 알림 파일이 남는다. 다른 제품은 죽은 pid 로 꺼짐 처리하고, 다음 기동이 덮어쓴다.
 - `--check` 는 `peers.enabled` 를 false 로 바꿔 띄운다. `test/peers.test.ts` 가 알림 폴더가 생기지 않는지 본다.
 
 ## 사람이 쓰지 않는 인스턴스
@@ -73,6 +75,7 @@ Claude 세션(이슈, 질의, 작업 공간, 플랫폼 관리)의 환경에는 �
 
 - `web/test/platform-switch.test.ts`: `switchView`, `isLocalPage`, `pageAddress`, `switchHref`, `isPlatformsResponse`.
 - `test/peers.test.ts`: 설정 키, 라우트, 실제 기동의 알림 쓰기와 재시작 때 지우기.
+  - nohup 으로 띄운 서버가 SIGHUP 뒤에도 살아 있고 알림이 남는지 본다. Windows 는 건너뛴다.
 - e2e TC-055 는 `e2e/core/platform-switcher.spec.ts` 다. 390px, 660px 넘침도 본다.
   - QA 인스턴스는 찾기를 꺼 두므로 떠 있는 제품은 `page.route` 로 목 응답을 준다.
   - 목 응답의 주소는 열지 않는다. 그 포트에 실제 제품이 떠 있을 수 있다.
