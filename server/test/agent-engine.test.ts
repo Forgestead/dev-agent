@@ -239,7 +239,9 @@ describe('세션의 읽기 범위(3.8.2)', () => {
       const o = call.options;
       const name = kinds[i]!.name;
       expect(o.allowedTools!.filter((t) => FILE_TOOLS.includes(t)), name).toEqual([]);
-      expect(o.disallowedTools, name).toEqual(expect.arrayContaining(['Read(~/.forgestead/**)', `Read(${dirRules(RUN)[0]})`, 'Read(~/.ssh/**)', 'Bash(git diff --no-index:*)']));
+      // core v0.1.3 의 SECRET_READS 와 같은 자리(리뷰와 리뷰 밖 세션 모두)
+      const coreSecrets = ['Read(~/.gnupg/**)', 'Read(~/.pypirc)', 'Read(~/.config/git/credentials)', 'Read(~/.forgestead/**)'];
+      expect(o.disallowedTools, name).toEqual(expect.arrayContaining([...coreSecrets, `Read(${dirRules(RUN)[0]})`, 'Read(~/.ssh/**)', 'Bash(git diff --no-index:*)']));
     });
     // PR 리뷰 단계는 요청의 목록을 무시하고 작업트리 안만 읽는다(스킬 폴더도 열지 않는다)
     expect(e.calls[6]!.options.allowedTools!.filter((t) => t.startsWith('Read('))).toEqual(['Read(./**)']);
