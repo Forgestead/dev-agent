@@ -266,7 +266,8 @@ export const HOME_SECRET_READS: readonly string[] = [
   'Read(~/.claude/.credentials.json)',
   'Read(~/.npmrc)',
   'Read(~/.docker/config.json)',
-  // core v0.1.3 의 `SECRET_READS` 와 맞춘 것(dev 는 아직 v0.1.2 를 쓴다 — core 를 올리면 겹쳐도 해가 없다)
+  // core v0.1.3 의 `SECRET_READS` 와 맞춘 것. dev 엔진은 core 실행기를 쓰지 않아 core 의 금지가 걸리지 않는다.
+  // core 목록의 자리를 모두 막는지 `test/agent-tools.test.ts` 가 본다(알림 폴더는 아래 `FORGESTEAD_HOME_READ`)
   'Read(~/.gnupg/**)',
   'Read(~/.pypirc)',
   // git 의 XDG 자격 증명 저장 자리(`git credential-store` 가 `~/.git-credentials` 와 함께 읽는다)

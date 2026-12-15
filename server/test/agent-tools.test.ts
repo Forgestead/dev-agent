@@ -1,3 +1,4 @@
+import { SECRET_READS as CORE_SECRET_READS } from '@forgestead/agent-core/claude/denied-tools.ts';
 import { describeTool, firstLines, parseResult, resultText } from '@forgestead/agent-core/claude/stream.ts';
 import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -378,6 +379,12 @@ describe('PR 리뷰(REVIEW) 단계', () => {
 });
 
 describe('모든 세션의 읽기 금지(3.8.2)', () => {
+  test('core 기본 금지의 홈 비밀 자리(SECRET_READS)를 dev 도 모두 막는다(dev 엔진은 core 실행기를 쓰지 않는다)', () => {
+    // core 에 자리가 더해지면 이 시험이 실패한다. dev 의 HOME_SECRET_READS(또는 알림 폴더 금지)에 같은 자리를 더한다
+    expect([...HOME_SECRET_READS, FORGESTEAD_HOME_READ]).toEqual(expect.arrayContaining([...CORE_SECRET_READS]));
+    expect(CORE_SECRET_READS).toHaveLength(12);
+  });
+
   test('홈의 비밀 자리·플랫폼 알림 폴더·`git diff --no-index` 는 어느 세션이든 막는다', () => {
     expect([...HOME_SECRET_READS]).toEqual([
       'Read(~/.ssh/**)',
