@@ -671,8 +671,10 @@ describe('범위 지킴 훅의 판단(3.8.2, PR #46 검수)', () => {
 
   test('설정에 일부러 적은 경로 규칙의 자리(고정된 앞부분)', () => {
     expect(
-      explicitRuleRoots(['Read(//opt/docs/**)', 'Grep(~/notes/*.md)', 'Write(//tmp/out/**)', 'Read(./src/**)', 'Read(/src/**)', 'Read', 'Bash(git log:*)', 'Read(!x)', 'mcp__a'], false),
-    ).toEqual({ readDirs: ['/opt/docs', join(homedir(), 'notes')], writeDirs: ['/tmp/out'] });
+      explicitRuleRoots(['Read(//opt/docs/**)', 'Write(//tmp/out/**)', 'Read(./src/**)', 'Read(/src/**)', 'Read', 'Bash(git log:*)', 'Read(!x)', 'mcp__a'], false),
+    ).toEqual({ readDirs: ['/opt/docs'], writeDirs: ['/tmp/out'] });
+    // `~/` 는 이 PC 의 홈 아래(이 OS 의 경로 꼴)
+    expect(explicitRuleRoots(['Grep(~/notes/*.md)']).readDirs).toEqual([join(homedir(), 'notes')]);
     expect(explicitRuleRoots(['Read(//opt/a.txt)'], false).readDirs).toEqual(['/opt/a.txt']);
     expect(explicitRuleRoots(['Read(//c/docs/**)'], true).readDirs).toEqual(['C:\\docs']);
     expect(explicitRuleRoots(null)).toEqual({ readDirs: [], writeDirs: [] });
