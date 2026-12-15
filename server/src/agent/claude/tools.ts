@@ -69,40 +69,34 @@ export interface PathScope {
 }
 
 /**
- * 경로 규칙에 넣지 못하는 글자: 패턴 문법(gitignore 의 `*`·`?`·`[]`·`\`, glob 의 `{}`·`()`·`!`). 이런 글자가 든 폴더는 규칙을 만들지
- * 않는다 — 그 자리를 못 읽을 뿐 더 넓게 열리지는 않는다.
+ * gitignore 패턴 문법 글자. Claude Code 는 권한 규칙의 경로를 gitignore 패턴으로 읽는다(문서: `Edit(./Finance (2024)/**)` 는
+ * 그 이름 그대로 맞는다 — 괄호·중괄호, 가운데의 `!` 는 보통 글자다). 남는 문법 글자는 `*`·`?`·`[`·`]`·`\` 다.
  */
-const PATTERN_CHARS = /[*?[\]{}()!\\]/;
+const GITIGNORE_SPECIAL = /[*?[\]\\]/g;
 
-/**
- * 절대 경로 폴더를 Claude Code 권한 규칙의 경로(`//<절대 경로>/**`)로. 링크를 푼 실제 경로가 다르면 그것도 넣는다
- * (Claude Code 는 링크를 푼 경로로 견준다 — macOS `/var` → `/private/var`). Windows 는 `C:\a\b` → `//c/a/b/**`
- * (Claude Code 문서: 견주기 전에 POSIX 꼴로 바꾼다 — Windows 에서는 재지 않았다). 절대 경로가 아니거나 패턴 글자가 들었으면 빈 목록.
- */
-export function dirRules(dir: string, windows: boolean = process.platform === 'win32'): string[] {
-  const out: string[] = [];
-  for (const path of [dir, realPathOr(dir)]) {
-    const rule = dirRule(path, windows);
-    if (rule !== null && !out.includes(rule)) {
-      out.push(rule);
-    }
+/** 한 번 알린 경로(같은 경로를 실행마다 다시 알리지 않는다). */
+const warned = new Set<string>();
+
+function warnOnce(key: string, message: string): void {
+  if (!warned.has(key)) {
+    warned.add(key);
+    log.warn(message);
   }
-  if (out.length === 0) {
-    log.warn(`작업 폴더 밖 자리를 경로 규칙으로 만들지 못해 세션에 열지 않습니다: ${dir}`);
-  }
-  return out;
 }
 
-function dirRule(dir: string, windows: boolean): string | null {
+/**
+ * 절대 경로 폴더를 권한 규칙의 POSIX 꼴(앞 `/`, 끝 `/` 없음)로. Windows 는 `C:\a\b` → `/c/a/b`(Claude Code 문서: 견주기 전에 POSIX
+ * 꼴로 바꾼다 — Windows 에서는 재지 않았다). 절대 경로가 아니거나 드라이브가 없는 경로(네트워크 경로 `\\server\share`), 루트면 null.
+ */
+function posixPathOf(dir: string, windows: boolean): string | null {
   let path: string;
   if (windows) {
     if (!win32.isAbsolute(dir)) {
       return null;
     }
-    const full = win32.resolve(dir);
-    const drive = /^([A-Za-z]):\\(.*)$/.exec(full);
+    const drive = /^([A-Za-z]):\\(.*)$/.exec(win32.resolve(dir));
     if (drive === null) {
-      return null; // 네트워크 경로(\\server\share) 등
+      return null;
     }
     path = `/${drive[1]!.toLowerCase()}/${drive[2]!.replaceAll('\\', '/')}`;
   } else {
@@ -112,10 +106,54 @@ function dirRule(dir: string, windows: boolean): string | null {
     path = posix.resolve(dir);
   }
   path = path.replace(/\/+$/, '');
-  if (path === '' || PATTERN_CHARS.test(path)) {
-    return null;
+  return path === '' ? null : path;
+}
+
+/** 받은 경로와 링크를 푼 실제 경로(Claude Code 는 링크를 푼 경로로 견준다 — macOS `/var` → `/private/var`)의 POSIX 꼴, 겹치지 않게. */
+function posixPathsOf(dir: string, windows: boolean): string[] {
+  const out: string[] = [];
+  for (const path of [dir, realPathOr(dir)]) {
+    const p = posixPathOf(path, windows);
+    if (p !== null && !out.includes(p)) {
+      out.push(p);
+    }
   }
-  return `/${path}/**`;
+  return out;
+}
+
+/**
+ * **허용** 규칙의 경로(`//<절대 경로>/**`): 작업 폴더 밖 자리를 세션에 열 때 쓴다. gitignore 문법 글자(`*?[]\`)가 든 경로는 규칙을
+ * 만들지 않는다 — 그 자리를 못 읽을 뿐 더 넓게 열리지는 않는다(빠지는 쪽이 안전하다). 괄호·중괄호·`!` 는 보통 글자라 그대로 연다.
+ */
+export function dirRules(dir: string, windows: boolean = process.platform === 'win32'): string[] {
+  const paths = posixPathsOf(dir, windows);
+  const out = paths.filter((p) => !p.match(GITIGNORE_SPECIAL)).map((p) => `/${p}/**`);
+  if (out.length === 0) {
+    warnOnce(`allow:${dir}`, `작업 폴더 밖 자리의 읽기 허용 규칙을 만들지 못해 이 자리를 세션에 열지 않습니다(경로 글자 또는 꼴): ${dir}`);
+  }
+  return out;
+}
+
+/**
+ * **금지** 규칙의 경로: 빠지면 안 된다. gitignore 문법 글자가 든 경로는 두 꼴을 함께 만든다 — 글자 앞에 `\` 를 붙인 것과, 그 글자
+ * 자리를 `?`(아무 한 글자, `/` 제외)로 바꾼 것. 뒤의 것은 같은 자리의 비슷한 이름까지 막지만(금지는 넓어도 된다), Claude Code 가
+ * `\` 이스케이프를 따르지 않아도 막는다. 절대 경로 꼴을 만들 수 없으면(네트워크 경로 등) 빈 목록과 함께 경고를 남긴다.
+ */
+export function denyDirRules(dir: string, windows: boolean = process.platform === 'win32'): string[] {
+  const out: string[] = [];
+  for (const p of posixPathsOf(dir, windows)) {
+    const forms = p.match(GITIGNORE_SPECIAL) === null ? [p] : [p.replace(GITIGNORE_SPECIAL, (c) => `\\${c}`), p.replace(GITIGNORE_SPECIAL, '?')];
+    for (const form of forms) {
+      const rule = `/${form}/**`;
+      if (!out.includes(rule)) {
+        out.push(rule);
+      }
+    }
+  }
+  if (out.length === 0) {
+    warnOnce(`deny:${dir}`, `이 자리의 읽기 금지 규칙을 만들지 못했습니다(절대 경로가 아니거나 네트워크 경로) — 세션이 읽을 수 있습니다: ${dir}`);
+  }
+  return out;
 }
 
 /**
@@ -243,7 +281,7 @@ export const FORGESTEAD_HOME_READ = 'Read(~/.forgestead/**)';
  * 절대 경로 꼴은 `~/` 가 풀리지 않는 환경(Windows 는 재지 않았다)에서도 알림 파일을 막는다.
  */
 export function forgesteadReads(runDir: string | null | undefined): string[] {
-  return [FORGESTEAD_HOME_READ, ...(runDir == null || runDir.trim() === '' ? [] : dirRules(runDir).map((rule) => `Read(${rule})`))];
+  return [FORGESTEAD_HOME_READ, ...(runDir == null || runDir.trim() === '' ? [] : denyDirRules(runDir).map((rule) => `Read(${rule})`))];
 }
 
 /**

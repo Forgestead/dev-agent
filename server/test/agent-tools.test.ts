@@ -9,12 +9,14 @@ import {
   allowList,
   askFreeFileTools,
   askFreeNames,
+  denyDirRules,
   dirRules,
   disallowedTools,
   EDIT_TOOLS,
   fileCallInScope,
   fileToolPaths,
   FORGESTEAD_HOME_READ,
+  forgesteadReads,
   HOME_SECRET_READS,
   insideDirs,
   ownToolResult,
@@ -402,9 +404,22 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     const d = disallowedTools('FIX', false, true, true, { runDir });
     expect(d).toContain(FORGESTEAD_HOME_READ);
     // 이 OS 의 절대 경로 꼴(Windows 는 //c/…)
-    expect(d).toContain(`Read(${dirRules(runDir)[0]})`);
+    expect(d).toContain(`Read(${denyDirRules(runDir)[0]})`);
     // 비우면 홈 아래만
     expect(disallowedTools('FIX', false, true, true, { runDir: null }).filter((t) => t.startsWith('Read(//') && !t.includes('.env'))).toEqual([]);
+  });
+
+  test('알림 폴더 경로에 문법 글자가 있어도 금지가 빠지지 않는다(PR #46 리뷰)', () => {
+    for (const runDir of [resolve('/opt/forgestead (shared)/run'), resolve('/opt/fs [1]/run'), resolve('/opt/fs*/run')]) {
+      const reads = forgesteadReads(runDir);
+      // 홈 아래 금지 + 그 폴더의 절대 경로 금지가 적어도 하나
+      expect(reads[0]).toBe(FORGESTEAD_HOME_READ);
+      expect(reads.length, runDir).toBeGreaterThan(1);
+      expect(reads.slice(1).every((r) => r.startsWith('Read(//') && r.endsWith('/**)')), runDir).toBe(true);
+      for (const stage of STAGES) {
+        expect(disallowedTools(stage, false, true, true, { runDir })).toEqual(expect.arrayContaining(reads));
+      }
+    }
   });
 });
 
@@ -447,10 +462,30 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
     expect(dirRules('C:\\Users\\u\\work\\ref', true)).toEqual(['//c/Users/u/work/ref/**']);
     expect(dirRules('relative/dir', false)).toEqual([]);
     expect(dirRules('\\\\server\\share\\x', true)).toEqual([]);
-    // 패턴 문법 글자가 든 폴더는 열지 않는다(더 넓게 열리지 않게)
-    for (const odd of ['/w/a*b', '/w/a?b', '/w/[x]', '/w/{a,b}', '/w/(x)', '/w/!x', '/w/a\\b', '/']) {
+    // gitignore 문법 글자가 든 폴더는 허용 규칙을 만들지 않는다(더 넓게 열리지 않게 — 빠지는 쪽이 안전하다)
+    for (const odd of ['/w/a*b', '/w/a?b', '/w/[x]', '/w/a\\b', '/']) {
       expect(dirRules(odd, false)).toEqual([]);
     }
+    // 괄호·중괄호·가운데의 `!` 는 gitignore 에서 보통 글자다(Claude Code 문서: `Edit(./Finance (2024)/**)` 는 이름 그대로 맞는다)
+    expect(dirRules('/w/Finance (2024)', false)).toEqual(['//w/Finance (2024)/**']);
+    expect(dirRules('/w/{a,b}/x!y', false)).toEqual(['//w/{a,b}/x!y/**']);
+  });
+
+  test('금지 규칙은 빠지지 않는다: 문법 글자는 `\\` 로 무른 꼴과 `?` 로 바꾼 꼴을 함께 만든다', () => {
+    expect(denyDirRules('/x/run', false)).toEqual(['//x/run/**']);
+    // 괄호는 보통 글자라 그대로(PR #46 리뷰의 예)
+    expect(denyDirRules('/Users/kim/forgestead (shared)/run', false)).toEqual(['//Users/kim/forgestead (shared)/run/**']);
+    expect(denyDirRules('/x/run [1]', false)).toEqual(['//x/run \\[1\\]/**', '//x/run ?1?/**']);
+    expect(denyDirRules('/x/a*b?c', false)).toEqual(['//x/a\\*b\\?c/**', '//x/a?b?c/**']);
+    // POSIX 이름 안의 역슬래시
+    expect(denyDirRules('/x/a\\b', false)).toEqual(['//x/a\\\\b/**', '//x/a?b/**']);
+    expect(denyDirRules('C:\\Users\\kim\\fs [shared]\\run', true)).toEqual(['//c/Users/kim/fs \\[shared\\]/run/**', '//c/Users/kim/fs ?shared?/run/**']);
+    // 어떤 꼴로도 비지 않는다 — 만들 수 없는 것은 절대 경로가 아닌 것과 네트워크 경로뿐(경고를 남긴다)
+    for (const dir of ['/x/(a)', '/x/{b}', '/x/!c', '/x/*', '/x/[', '/x/]', '/x/?']) {
+      expect(denyDirRules(dir, false).length, dir).toBeGreaterThan(0);
+    }
+    expect(denyDirRules('relative/run', false)).toEqual([]);
+    expect(denyDirRules('\\\\server\\share\\run', true)).toEqual([]);
   });
 
   test('경로 규칙: 링크를 푼 실제 경로가 다르면 둘 다(macOS /var → /private/var)', () => {

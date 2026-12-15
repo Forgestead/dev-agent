@@ -43,6 +43,7 @@ import {
   askFreeNames,
   disallowedTools,
   fileCallInScope,
+  forgesteadReads,
   ownToolResult,
   type PathScope,
   permissionMode,
@@ -208,6 +209,8 @@ export class ClaudeSdkAgent implements CodingAgent {
     this.#now = deps.now ?? Date.now;
     this.#timing = { ...DEFAULT_TIMING, ...deps.timing };
     this.#stats = new CallStats(this.#now);
+    // 알림 폴더의 금지 규칙을 만들 수 없는 설정(네트워크 경로 등)이면 첫 세션이 아니라 기동 때 알린다(경고는 한 번만)
+    forgesteadReads(deps.runDir);
   }
 
   // ── 포트 ─────────────────────────────

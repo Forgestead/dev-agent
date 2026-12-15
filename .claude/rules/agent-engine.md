@@ -140,6 +140,9 @@ Claude Code 경로는 박아 두지 않는다.
     core v0.1.3 의 `SECRET_READS` 와 같은 자리다(`~/.gnupg`, `~/.pypirc`, `~/.config/git/credentials` 포함).
   - 플랫폼 알림 폴더. `Read(~/.forgestead/**)` 와 설정한 `FORGESTEAD_RUN_DIR` 의 절대 경로 규칙이다.
     알림 파일에 프로세스의 토큰이 든다. 코드: `forgesteadReads`, 조립이 `runDir` 를 넘긴다.
+    - 금지 규칙은 빠지면 안 된다. 코드: `denyDirRules`. 허용 규칙(`dirRules`)과 다르다.
+    - 문법 글자가 든 경로는 `\` 로 무른 꼴과 그 글자를 `?` 로 바꾼 꼴을 함께 넣는다. 이스케이프를 재지 않아서다.
+    - 만들 수 없는 꼴(네트워크 경로)이면 기동 때 경고한다. `~/.forgestead/**` 금지는 남는다. PR #46 리뷰에서 고쳤다.
   - `git diff --no-index`. 허용한 `git diff` 로 저장소와 무관한 파일을 읽게 된다. 3.6.0 에는 PR 리뷰에만 걸었다.
 - 플랫폼 관리가 막는 로컬 API 일부는 `MAINTAIN_DENIED_APIS` 다.
 - `OUT_OF_SCOPE_TOOLS` 는 플랫폼 세션에 쓸 일이 없는 도구다.
@@ -176,7 +179,8 @@ PR 리뷰(REVIEW)는 여기에 아래를 더 금지한다.
   - 읽기 도구는 `readDirs` 와 `writeDirs`, 쓰기 도구는 `writeDirs` 만 받는다.
   - 링크를 푼 실제 경로가 다르면 둘 다 넣는다. macOS `/var` 와 `/private/var` 가 그렇다.
   - Windows 는 `C:\a` 를 `//c/a/**` 로 바꾼다. Claude Code 문서의 꼴이고, 재지 않았다.
-  - 패턴 글자(`*?[]{}()!\`)가 든 경로는 규칙을 만들지 않고 경고한다. 그 자리를 못 읽을 뿐 넓게 열리지 않는다.
+  - Claude Code 는 권한 규칙의 경로를 gitignore 패턴으로 읽는다. 괄호, 중괄호, 가운데의 `!` 는 보통 글자다(문서).
+  - gitignore 문법 글자(`*?[]\`)가 든 경로는 허용 규칙을 만들지 않고 경고한다. 못 읽을 뿐 넓게 열리지 않는다.
 - 이미 규칙이 붙은 것(`Read(./src/**)`)과 다른 도구는 그대로 둔다. 설정에 일부러 적은 경로 규칙은 사람의 선택이다.
 - 설정(`ISSUE_AGENT_*_TOOLS`, `ISSUE_VERIFY_TOOLS`, `MAINTAIN_TOOLS`)에 이름만 적어도 같이 묶인다.
 - PR 리뷰는 `REVIEW_TOOLS` 자체가 `Read(./**)`, `Grep(./**)`, `Glob(./**)` 이다. 밖의 자리를 열지 않는다.
