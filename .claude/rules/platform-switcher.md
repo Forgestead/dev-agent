@@ -55,6 +55,10 @@ Claude 세션(이슈, 질의, 작업 공간, 플랫폼 관리)의 환경에는 �
   - 초점이 줄에 있으면 창이 열리기 전에 단추로 옮겨 둔다. 모달 창은 열 때의 초점을 닫을 때 돌려준다.
     숨은 줄이면 초점이 문서 처음으로 떨어졌다(Alt+M). 상단바의 효과가 `Maintain` 보다 먼저 돌아서 된다.
 - 응답은 `isPlatformsResponse` 로 모양을 본 뒤 그린다. 모양이 다르면 불러오기 실패로 본다.
+  `discovery` 는 없거나(core 0.1.2 서버) boolean 이어야 한다.
+- 응답의 `discovery` 가 `false` 면(서버가 `FORGESTEAD_PEERS=off`) `psnote warn` 안내 `DISCOVERY_OFF_NOTE` 를 보이고,
+  다른 줄은 `unknown`, 점 `off`, 상태 글 `DISCOVERY_OFF_TEXT` 로 그린다. 꺼짐 글(`OFF_TEXT`)은 「실행하면 옮겨 갈 수
+  있다」고 잘못 안내하므로 쓰지 않는다. 칸이 없으면 켜짐으로 본다(`=== false` 로만 본다). research, video 와 같은 규칙이다.
 - 떠 있는 다른 제품만 `href` 가 있는 링크다. 다른 출처라 셸의 링크 가로채기가 건드리지 않는다.
 - 이 PC 에서 연 화면인지는 `isLocalPage` 가 정한다. 세 제품이 같은 규칙이다.
   - 호스트가 `127.0.0.1` 또는 `localhost` 이고, 응답의 `current` 줄 `port` 가 화면 포트와 같아야 한다.
