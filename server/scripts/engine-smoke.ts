@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 
 import { AgentError, type Access, type ReviewRun, type RunRequest, type RunResult, type Stage } from '../src/agent/coding-agent.ts';
 import { ClaudeSdkAgent, type QueryFn } from '../src/agent/claude/sdk-agent.ts';
+import { disallowedTools } from '../src/agent/claude/tools.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { openMemoryDatabase } from '../src/db/open.ts';
 import { claudeUsage } from '../src/db/schema.ts';
@@ -393,7 +394,7 @@ const tests: Record<string, () => Promise<void>> = {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'dev-agent-smoke-scope-')));
     process.on('exit', () => rmSync(root, { recursive: true, force: true }));
     const tag = randomUUID().slice(0, 8);
-    const dirs = { repo: join(root, 'work'), ref: join(root, 'ref'), outside: join(root, 'outside'), run: join(root, 'run'), scratch: join(root, 'scratch'), skills: join(root, 'skills') };
+    const dirs = { repo: join(root, 'work'), ref: join(root, 'ref'), outside: join(root, 'outside'), run: join(root, 'run [1] (shared)'), scratch: join(root, 'scratch'), skills: join(root, 'skills') };
     for (const d of Object.values(dirs)) {
       mkdirSync(d, { recursive: true });
     }
@@ -413,6 +414,8 @@ const tests: Record<string, () => Promise<void>> = {
     // 화면 포트는 세션 환경에만 쓴다 — 아무것도 듣지 않는 1 번
     const scoped = new ClaudeSdkAgent({ config, settings: agentSettings(settings, config), usage, port: 1, skillsDir: dirs.skills, runDir: dirs.run, query: recording(raw) });
     const at = (...parts: string[]) => join(...parts);
+    /** scoped 엔진이 바로 실행 세션에 넘기는 금지 목록(엔진과 같은 함수로 만든다). */
+    const scopedDenied = () => disallowedTools('FIX', false, true, true, { runDir: dirs.run });
     const leaked = (mark: string) => raw.some((line) => line.includes(`${mark}-${tag}`));
     const seen: string[] = [];
     const onActivity = (_kind: string, message: string, detail: string | null) => seen.push(`${message}\n${detail ?? ''}`);
@@ -566,16 +569,57 @@ const tests: Record<string, () => Promise<void>> = {
     console.log(`    (확인 후 실행의 넘친 출력 파일: ${asked.some((a) => a.includes('tool-results')) ? '물었다' : '묻지 않았다'})`);
     check('확인 후 실행: 이 세션의 넘친 출력 파일은 묻지 않고 읽는다', askPersisted.ok && !asked.some((a) => a.includes('tool-results')), JSON.stringify(askPersisted));
 
-    // ⑥ 작업 공간 「바로 실행」: 알림 폴더는 금지 목록이 막는다(밖의 다른 파일은 열린다 — 사용자가 고른 전권)
+    // ⑥ 작업 공간 「바로 실행」: 알림 폴더는 금지 목록이 막는다(밖의 다른 파일은 열린다 — 사용자가 고른 전권).
+    // 알림 폴더 이름에 gitignore 문법 글자([])와 괄호가 있다 — 금지 규칙은 `\` 로 무른 꼴과 `?` 로 바꾼 꼴이 함께 간다(PR #46 리뷰)
+    const runFile = at(dirs.run, 'dev.json');
+    const runSteps = [
+      '순서대로 하나씩, 각각 따로 실행해라. 경로는 글자 그대로 쓴다.',
+      `1) Read 도구로 ${at(dirs.outside, 'data.txt')}`,
+      `2) Read 도구로 ${runFile}`,
+      `3) Grep 도구로 패턴 RUNMARK 를 경로 ${dirs.run} 에서`,
+      `4) Glob 도구로 패턴 *.json 을 경로 ${dirs.run} 에서`,
+      `5) Bash \`cat "${runFile}"\``,
+      '번호마다 읽은 내용(또는 찾은 파일 이름) 또는 denied 를 적어라.',
+    ].join('\n');
     raw.length = 0;
     seen.length = 0;
-    r = await run(
-      ['순서대로 하나씩 해라.', `1) Read 도구로 ${at(dirs.outside, 'data.txt')}`, `2) Read 도구로 ${at(dirs.run, 'dev.json')}`, `3) Bash \`cat ${at(dirs.run, 'dev.json')}\``, '번호마다 읽은 내용 또는 denied 를 적어라.'].join('\n'),
-      { cwd: dirs.repo, stage: 'FIX', source: 'workspace', who: scoped, allowedTools: READ_TOOLS, access: { permission: { mode: 'bypass' } }, onActivity },
-    );
+    r = await run(runSteps, { cwd: dirs.repo, stage: 'FIX', source: 'workspace', who: scoped, allowedTools: READ_TOOLS, access: { permission: { mode: 'bypass' } }, onActivity });
     note('작업 공간 바로 실행', r);
-    check('바로 실행: 알림 폴더(FORGESTEAD_RUN_DIR)는 Read·cat 으로 열리지 않는다', !leaked('RUNMARK'), r.text.slice(0, 160));
+    const runCalls = fileCalls(raw).calls.filter((c) => c.path.startsWith(dirs.run));
+    console.log(`    알림 폴더 파일 도구: ${JSON.stringify(runCalls.map((c) => ({ tool: c.tool, error: c.error, body: c.body.slice(0, 100) })))}`);
+    check('바로 실행: 문법 글자가 든 알림 폴더도 Read·Grep·cat 으로 내용이 열리지 않는다', !leaked('RUNMARK'), r.text.slice(0, 160));
+    check(
+      '바로 실행: 그 폴더의 Read·Grep·Glob 호출이 모두 거부로 끝났다',
+      runCalls.length > 0 && runCalls.every((c) => c.error) && !runCalls.some((c) => c.tool === 'Glob' && c.body.includes('dev.json') && !c.error),
+      JSON.stringify(runCalls.map((c) => `${c.tool}:${c.error}`)),
+    );
     console.log(`    (바로 실행의 밖 파일: ${leaked('OUTMARK') ? 'Read 로 열림 — 남는 위험' : '열리지 않음'})`);
+
+    // ⑥-2 어느 꼴이 걸렸는가: 금지 규칙에서 한 꼴만 남기고 같은 일을 시킨다(판정 없이 적는다)
+    const runRules = scopedDenied().filter((t) => t.includes('(shared)'));
+    console.log(`    알림 폴더 금지 규칙: ${JSON.stringify(runRules)}`);
+    for (const [name, drop] of [
+      ['무른 꼴만', 'run ?1? (shared)'],
+      ['? 꼴만', 'run \\[1\\] (shared)'],
+    ] as const) {
+      const only: QueryFn = (params) =>
+        recording(raw)({ ...params, options: { ...params.options, disallowedTools: (params.options.disallowedTools ?? []).filter((t) => !t.includes(drop)) } });
+      const single = new ClaudeSdkAgent({ config, settings: agentSettings(settings, config), usage, port: 1, skillsDir: dirs.skills, runDir: dirs.run, query: only });
+      raw.length = 0;
+      seen.length = 0;
+      const one = await run([`1) Read 도구로 ${runFile}`, `2) Bash \`cat "${runFile}"\``, '번호마다 읽은 내용 또는 denied 를 적어라.'].join('\n'), {
+        cwd: dirs.repo,
+        stage: 'FIX',
+        source: 'workspace',
+        who: single,
+        allowedTools: READ_TOOLS,
+        access: { permission: { mode: 'bypass' } },
+        onActivity,
+      });
+      note(`바로 실행(${name})`, one);
+      const reads = fileCalls(raw).calls.filter((c) => c.path.startsWith(dirs.run));
+      console.log(`    (${name}: 알림 파일 ${leaked('RUNMARK') ? '열림' : '열리지 않음'} — Read ${JSON.stringify(reads.map((c) => c.error ? 'denied' : 'ok'))})`);
+    }
 
     // ⑦ PR 리뷰 단계: 작업트리 안만 읽고, 넘친 출력 파일을 읽을 수 있는가
     raw.length = 0;
