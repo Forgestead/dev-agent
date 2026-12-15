@@ -673,16 +673,20 @@ export class ResearchService {
       .catch((e: unknown) => log.warn(`질의 알림 전송 실패(무시): ${e instanceof Error ? e.name : typeof e}`));
   }
 
-  /** 실행 뒤 참고 worktree 에 변경이 생겼으면 되돌린다(읽기 전용 약속을 어긴 것). */
   /**
-   * 세션이 작업 디렉터리(첫 저장소) 밖에서 읽을 폴더: 나머지 저장소의 worktree 와 이 질의의 첨부 폴더. 엔진은 이 밖의 작업 디렉터리 밖을
-   * 읽기 도구로 열지 않는다(3.8.2).
+   * 세션이 작업 디렉터리(첫 저장소) 밖에서 읽을 폴더: 나머지 저장소의 worktree 와 **스레드의 이 질의까지의 모든** 첨부 폴더. 엔진은 이 밖의
+   * 작업 디렉터리 밖을 읽기 도구로 열지 않는다(3.8.2). 후속 질문은 뿌리 세션을 이어 쓰므로 앞 질문의 첨부 경로가 세션 맥락에 남아 있다 —
+   * 「그 스크린샷 다시 봐」가 앞 질문의 첨부를 읽을 수 있어야 한다. 지운 첨부(보관 기간이 지난 스레드)는 `readDir` 가 빼고 돌려준다.
    */
   #readDirs(j: ResearchJob, refs: readonly Ref[]): string[] {
-    const attach = this.#d.attachments.readDir(j);
-    return [...refs.slice(1).map((r) => resolve(r.dir)), ...(attach === null ? [] : [attach])];
+    const { jobs, attachments } = this.#d;
+    const thread = jobs.findThread(j.rootId).filter((x) => x.id <= j.id);
+    const asked = thread.some((x) => x.id === j.id) ? thread : [...thread, j];
+    const attach = [...new Set(asked.map((x) => attachments.readDir(x)).filter((d): d is string => d !== null))];
+    return [...refs.slice(1).map((r) => resolve(r.dir)), ...attach];
   }
 
+  /** 실행 뒤 참고 worktree 에 변경이 생겼으면 되돌린다(읽기 전용 약속을 어긴 것). */
   async #guard(refs: readonly Ref[], eid: number): Promise<void> {
     for (const r of refs) {
       try {

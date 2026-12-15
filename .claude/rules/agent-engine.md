@@ -194,7 +194,8 @@ PR 리뷰(REVIEW)는 여기에 아래를 더 금지한다.
 | 플랫폼 관리                            | 소스 저장소        | 스킬 폴더                              | `maintain-tmp`      |
 
 - 참고 저장소: `IssueReferences.referenceDirs`. 프롬프트가 「Read/Grep/Glob 으로 읽어 참고」라고 시킨다.
-- 질의 첨부: `ResearchAttachments.readDir`, 이 질의의 `research-attach/<id>` 하나다. 프롬프트가 절대 경로로 읽게 한다.
+- 질의 첨부: `ResearchAttachments.readDir`. 스레드의 이 질의까지의 `research-attach/<id>` 를 모두 연다.
+  프롬프트가 절대 경로로 읽게 하고, 후속 질문은 같은 세션이라 앞 질문의 첨부 경로를 기억한다.
 - 스킬 폴더: `<작업 디렉터리>/skills`. 긴 스킬 본문을 그 파일로 읽으라고 안내하기 때문이다.
 - 플랫폼 관리: `<작업 디렉터리>/maintain-tmp`. 스킬 본문 같은 임시 파일을 쓴다. 프롬프트에 그 경로를 적는다.
   3.8.1 까지는 「저장소 밖(사용자 임시 폴더)」에 쓰라고 했다.

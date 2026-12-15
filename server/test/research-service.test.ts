@@ -263,6 +263,30 @@ describe('질의 실행', () => {
     expect(h.service.attachmentFile(j.id, '../1.png')).toBeNull();
   });
 
+  test('후속 질문은 스레드의 앞 질문 첨부도 읽게 연다(같은 세션 맥락에 그 경로가 남아 있다)', async () => {
+    h = researchHarness();
+    h.agent.script.push(result(DOC));
+    const root = await h.service.submit({ question: '이 화면', projects: ['batch'], attachments: [h.service.stageAttachment(png())] });
+    await h.settle();
+    // 첨부 없는 후속 질문: 「그 스크린샷 다시 봐」가 앞 질문의 첨부를 읽어야 한다
+    h.agent.script.push(result(DOC));
+    const next = await h.service.submit({ question: '그 스크린샷 다시 봐', parentId: root.id });
+    await h.settle();
+    expect(h.job(next.id).attachments ?? '').toBe('');
+    expect(h.agent.requests[1]!.readDirs).toEqual([join(h.attachRoot, String(root.id))]);
+    // 후속 질문에도 첨부가 있으면 둘 다
+    h.agent.script.push(result(DOC));
+    const third = await h.service.submit({ question: '이것도', parentId: root.id, attachments: [h.service.stageAttachment(png())] });
+    await h.settle();
+    expect(h.agent.requests[2]!.readDirs).toEqual([join(h.attachRoot, String(root.id)), join(h.attachRoot, String(third.id))]);
+    // 다른 스레드의 첨부는 열지 않는다
+    h.agent.script.push(result(DOC));
+    const other = await h.service.submit({ question: '다른 질문', projects: ['batch'] });
+    await h.settle();
+    expect(h.agent.requests[3]!.readDirs).toEqual([]);
+    expect(other.rootId).toBe(other.id);
+  });
+
   test('첨부를 옮기지 못하면 접수하지 않는다(질의가 대기열에 남지 않는다)', async () => {
     h = researchHarness();
     const a = h.service.stageAttachment(png());
