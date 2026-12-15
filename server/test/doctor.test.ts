@@ -9,6 +9,7 @@ import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { botSetting } from '../src/db/schema.ts';
 import type { GitHubProbe } from '../src/ops/github-check.ts';
 import {
+  blockedReadRoots,
   DOCTOR_TTL_MS,
   Doctor,
   type DoctorDeps,
@@ -18,6 +19,8 @@ import {
   legacyEnvCheck,
   loginCheck,
   messengerCheck,
+  readScopeCheck,
+  readScopeOverlaps,
   reviewCheck,
   summarize,
   toolCheck,
@@ -310,6 +313,42 @@ describe('설치 점검 — 항목', () => {
     expect(summarize([c('ok'), c('off')])).toEqual({ status: 'ok', fail: 0, warn: 0, total: 2 });
     expect(summarize([c('ok'), c('warn'), c('warn')])).toEqual({ status: 'warn', fail: 0, warn: 2, total: 3 });
     expect(summarize([c('warn'), c('fail')])).toEqual({ status: 'fail', fail: 1, warn: 1, total: 2 });
+  });
+});
+
+describe('설치 점검 — 세션 읽기 범위(3.8.2, PR #46 검수)', () => {
+  test('막는 폴더: ~/.forgestead 와 설정한 알림 폴더(같으면 하나)', () => {
+    expect(blockedReadRoots(null, '/u')).toEqual([join('/u', '.forgestead')]);
+    expect(blockedReadRoots('/srv/fs-run', '/u')).toEqual([join('/u', '.forgestead'), '/srv/fs-run']);
+    expect(blockedReadRoots(join('/u', '.forgestead'), '/u')).toEqual([join('/u', '.forgestead')]);
+  });
+
+  test('작업 자리가 막는 폴더 안이면 알린다(이름이 비슷한 옆 폴더는 아니다)', () => {
+    const home = join(root, 'u');
+    const blocked = blockedReadRoots(join(root, 'run'), home);
+    const places = [
+      { name: '홈', path: join(home, '.forgestead', 'dev') },
+      { name: '작업 디렉터리', path: join(home, 'dev-agent', 'work') },
+      { name: '작업 공간 「x」', path: join(root, 'run', 'x') },
+      { name: '작업 공간 「y」', path: join(home, '.forgestead-other') },
+    ];
+    expect(readScopeOverlaps(places, blocked).map((p) => p.name)).toEqual(['홈', '작업 공간 「x」']);
+    const c = readScopeCheck(places, blocked, home);
+    expect(c.status).toBe('warn');
+    // 화면 글에는 홈을 ~ 로 줄인다(계정 이름을 싣지 않는다)
+    expect(c.detail).toContain(`홈(~${join('/', '.forgestead', 'dev')})`);
+    expect(c.detail).not.toContain(home);
+    expect(c.hint).toContain('FORGESTEAD_RUN_DIR');
+    const ok = readScopeCheck(places.slice(1, 2), blocked, home);
+    expect(ok.status).toBe('ok');
+    expect(ok.detail).not.toContain(home);
+    expect('hint' in ok).toBe(false);
+  });
+
+  test('작업 자리를 주면 작업 디렉터리 다음에 항목이 붙는다', async () => {
+    const r = await new Doctor(deps({ workPlaces: () => [{ name: '홈', path: root }], runDir: join(root, 'run') })).report();
+    const keys = r.checks.map((c) => c.key);
+    expect(keys.slice(keys.indexOf('workdir'), keys.indexOf('workdir') + 2)).toEqual(['workdir', 'readScope']);
   });
 });
 

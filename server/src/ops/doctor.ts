@@ -3,10 +3,11 @@ import { log } from '@forgestead/agent-core/log.ts';
 import { capture } from '@forgestead/agent-core/platform/capture.ts';
 import { osName } from '@forgestead/agent-core/platform/os.ts';
 import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
+import { realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
 import { sql } from 'drizzle-orm';
 import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import type { CodingAgent } from '../agent/coding-agent.ts';
 import type { DoctorReport, DoctorSummary } from '../api/settings.ts';
@@ -73,6 +74,10 @@ export interface DoctorDeps {
   readonly credentialsFile?: string | null;
   /** OS 환경변수(옛 키 찾기·Git Bash 위치). 기본 `process.env`. */
   readonly osEnv?: EnvMap;
+  /** 세션의 작업 자리(홈·작업 디렉터리·플랫폼 관리 저장소·작업 공간 폴더). 없으면 「세션 읽기 범위」 항목을 내지 않는다. */
+  readonly workPlaces?: () => readonly WorkPlace[];
+  /** 플랫폼 알림 폴더(`FORGESTEAD_RUN_DIR`). */
+  readonly runDir?: string | null;
   // ── 시험용
   readonly run?: ToolRunner;
   readonly isFile?: (path: string) => boolean;
@@ -139,6 +144,9 @@ export class Doctor {
       this.#safe('review', 'PR 리뷰', () => reviewCheck(d.agent, d.reviewWanted?.() ?? false, () => agent.selfTest())),
       this.#safe('legacyEnv', '옛 설정 키', () => legacyEnvCheck(findLegacyKeys(readEnvFile(join(d.home, ENV_FILE)).keys(), Object.keys(env)))),
       this.#safe('workdir', '작업 디렉터리', () => workDirCheck(resolve(d.home, d.issue.workDir || 'work'), this.#isFile)),
+      ...(d.workPlaces === undefined
+        ? []
+        : [this.#safe('readScope', '세션 읽기 범위', () => readScopeCheck(d.workPlaces!(), blockedReadRoots(d.runDir, this.#userHome), this.#userHome))]),
       this.#safe('node', 'Node.js', () =>
         toolCheck(this.#run, 'node', 'Node.js', ['node', '--version'], 'warn', 'JS 문법 검사(node --check)와 npx 기반 MCP 서버에 필요합니다. 없으면 그 검사만 생략됩니다.'),
       ),
@@ -375,6 +383,54 @@ export function workDirCheck(dir: string, isFile: (path: string) => boolean = is
       return check('workdir', '작업 디렉터리', 'ok', dir);
     }
   }
+}
+
+/** 세션의 작업 자리 하나(이름은 화면 글). */
+export interface WorkPlace {
+  readonly name: string;
+  readonly path: string;
+}
+
+/**
+ * Claude 세션이 읽지 못하게 막는 폴더(3.8.2): `~/.forgestead`(세 제품의 홈)와 설정한 알림 폴더(`FORGESTEAD_RUN_DIR`).
+ * 엔진의 금지(`agent/claude/tools.ts` 의 `forgesteadReads`)와 같은 자리다.
+ */
+export function blockedReadRoots(runDir: string | null | undefined, userHome: string = homedir()): string[] {
+  const roots = [join(userHome, '.forgestead')];
+  if (runDir != null && runDir.trim() !== '' && !roots.includes(resolve(runDir))) {
+    roots.push(resolve(runDir));
+  }
+  return roots;
+}
+
+/**
+ * 막는 폴더 안에 든 작업 자리(PR #46 검수). 금지가 허용보다 앞서므로 그런 자리에서 도는 세션은 자기 작업 폴더를 하나도 읽지 못한다 —
+ * 오류 없이 모델만 거부를 받는다. 링크를 푼 실제 경로로 견준다.
+ */
+export function readScopeOverlaps(places: readonly WorkPlace[], blocked: readonly string[]): WorkPlace[] {
+  return places.filter((p) => blocked.some((b) => within(p.path, b)));
+}
+
+/** 설치 점검 「세션 읽기 범위」: 작업 자리가 막는 폴더 안이면 알린다. 화면 글의 홈 경로는 `~` 로 줄인다(계정 이름을 싣지 않는다). */
+export function readScopeCheck(places: readonly WorkPlace[], blocked: readonly string[], userHome: string = homedir()): Check {
+  const hits = readScopeOverlaps(places, blocked);
+  const show = (p: string) => (p === userHome || p.startsWith(`${userHome}/`) || p.startsWith(`${userHome}\\`) ? `~${p.slice(userHome.length)}` : p);
+  if (hits.length === 0) {
+    return check('readScope', '세션 읽기 범위', 'ok', `작업 자리가 막는 폴더(${blocked.map(show).join(', ')}) 밖입니다`);
+  }
+  return check(
+    'readScope',
+    '세션 읽기 범위',
+    'warn',
+    `${hits.map((h) => `${h.name}(${show(h.path)})`).join(', ')} 가 세션이 읽지 못하는 폴더 안입니다`,
+    'Claude 세션은 ~/.forgestead 와 FORGESTEAD_RUN_DIR 안을 읽지 못합니다(알림 토큰). 설치·작업 디렉터리·작업 공간을 그 밖으로 옮기거나 FORGESTEAD_RUN_DIR 를 바꾸세요.',
+  );
+}
+
+function within(path: string, root: string): boolean {
+  const fold = (s: string) => (process.platform === 'win32' ? s.toLowerCase() : s);
+  const rel = relative(fold(realPathOr(resolve(root))), fold(realPathOr(resolve(path))));
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
 /** Claude Code 의 Bash 도구가 쓰는 Git Bash(Windows 만). Claude Code 가 보는 `CLAUDE_CODE_GIT_BASH_PATH` 를 먼저 본다. */

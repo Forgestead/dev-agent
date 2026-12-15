@@ -39,7 +39,7 @@ paths:
   - 고칠 것이 없으면 `hint` 키를 넣지 않는다.
   - 화면이 `hint` 키로 한 줄 접기를 정한다.
 
-항목 순서는 runtime/db/agent/login/git/messenger/github/review/legacyEnv/workdir/node 다.
+항목 순서는 runtime/db/agent/login/git/messenger/github/review/legacyEnv/workdir/readScope/node 다.
 Windows 는 bash 가 더 있다.
 
 ## 항목
@@ -55,6 +55,7 @@ Windows 는 bash 가 더 있다.
 | 코딩 에이전트 | 포트의 `selfTest()`                          |
 | PR 리뷰       | 포트의 `reviewSupport()`                     |
 | 작업 디렉터리 | 그 폴더 자신과 위 폴더에 CLAUDE.md 가 있는지 |
+| 세션 읽기 범위 | 작업 자리가 세션이 읽지 못하는 폴더 안인지  |
 | GitHub        | 아래 "GitHub 항목의 CI 읽기 권한" 절 참고    |
 
 항목별로 덧붙일 것:
@@ -62,6 +63,11 @@ Windows 는 bash 가 더 있다.
 - PR 리뷰 항목의 코드는 `reviewCheck` 다.
 - 코딩 에이전트 항목은 `claude --version` 을 돌린다. `agent/claude/*` 를 가져오지 않는다.
 - 작업 디렉터리 항목의 이유는 `CLAUDE.md` 의 "이 환경에서 확인된 함정" 절에 있다.
+- 세션 읽기 범위 항목의 코드는 `readScopeCheck` 다(3.8.2).
+  - 작업 자리는 홈, 작업 디렉터리, 플랫폼 관리 저장소, 작업 공간 폴더다. 조립이 `workPlaces` 로 넘긴다.
+  - 막는 폴더는 `~/.forgestead` 와 `FORGESTEAD_RUN_DIR` 다. 엔진의 금지와 같은 자리다.
+  - 그 안이면 세션이 자기 작업 폴더를 못 읽는다. 금지가 허용보다 앞서기 때문이다. 기동 로그에도 경고한다.
+  - 화면 글의 홈 경로는 `~` 로 줄인다. 계정 이름을 싣지 않는다.
 - 저장소마다 401 이어도 재발급 안내는 한 번만 한다.
 - Git 설치 안내는 OS 마다 다르다.
 

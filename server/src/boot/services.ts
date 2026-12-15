@@ -1,4 +1,5 @@
 import { peerRoutes } from '@forgestead/agent-core/http/peer-routes.ts';
+import { log } from '@forgestead/agent-core/log.ts';
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
 import type { Hono } from 'hono';
@@ -41,7 +42,7 @@ import { IssueScheduler } from '../issue/scheduler.ts';
 import { IssueSessionStore } from '../issue/session-store.ts';
 import { automationStats } from '../issue/stats.ts';
 import { VerifyService } from '../issue/verify.ts';
-import { MaintainService } from '../maintain/service.ts';
+import { locateRepo, MaintainService } from '../maintain/service.ts';
 import { MaintainStore } from '../maintain/store.ts';
 import { McpService } from '../mcp/mcp-service.ts';
 import { McpServerStore } from '../mcp/mcp-store.ts';
@@ -51,7 +52,7 @@ import { NO_MESSENGER_PORT, type MessengerPort } from '../messenger/port.ts';
 import { TelegramMessenger } from '../messenger/telegram/adapter.ts';
 import { Notifications } from '../notify/notifications.ts';
 import { AlertService } from '../ops/alerts.ts';
-import { Doctor } from '../ops/doctor.ts';
+import { blockedReadRoots, Doctor, readScopeOverlaps, type WorkPlace } from '../ops/doctor.ts';
 import { ResearchAttachments } from '../research/attachments.ts';
 import { ResearchJobStore } from '../research/job-store.ts';
 import { ResearchScheduler } from '../research/scheduler.ts';
@@ -196,10 +197,11 @@ export function createServices(config: AppConfig, database: AppDatabase, options
   const researchScheduler = new ResearchScheduler(research, routines);
 
   // ── 작업 공간: 사용자가 등록한 폴더에서 바로 일한다(저장소·GitHub 불필요). 이벤트 버스만 함께 쓴다.
+  const workspaceStore = new WorkspaceStore(db);
   const workspaces = new WorkspaceService({
     config: config.workspace,
     port: config.port,
-    store: new WorkspaceStore(db),
+    store: workspaceStore,
     agent,
     events,
     notifications,
@@ -245,6 +247,19 @@ export function createServices(config: AppConfig, database: AppDatabase, options
     notifications,
   });
 
+  // 세션의 작업 자리가 세션이 읽지 못하는 폴더(~/.forgestead·FORGESTEAD_RUN_DIR) 안이면 세션이 자기 작업 폴더를 못 읽는다 —
+  // 기동 때 알리고(아래), 설치 점검의 「세션 읽기 범위」 항목으로도 보인다(3.8.2, PR #46 검수)
+  const maintainRepo = locateRepo(config.maintain, config.home).repo;
+  const workPlaces = (): WorkPlace[] => [
+    { name: '홈', path: config.home },
+    { name: '작업 디렉터리', path: resolve(config.home, config.issue.workDir || 'work') },
+    ...(maintainRepo === null ? [] : [{ name: '플랫폼 관리 저장소', path: maintainRepo }]),
+    ...workspaceStore.workspaces().map((w) => ({ name: `작업 공간 「${w.name}」`, path: w.path })),
+  ];
+  for (const hit of readScopeOverlaps(workPlaces(), blockedReadRoots(config.peers.runDir))) {
+    log.warn(`${hit.name}(${hit.path}) 가 Claude 세션이 읽지 못하는 폴더(~/.forgestead 또는 FORGESTEAD_RUN_DIR) 안입니다 — 그 자리의 세션은 작업 폴더를 읽지 못합니다. 그 밖으로 옮기세요.`);
+  }
+
   // ── 설치 점검(/api/system/doctor): 토큰 없음, 60초 캐시. 새 외부 의존(도구·서버)을 더하면 ops/doctor.ts 에 항목을 더한다
   const doctor = new Doctor({
     home: config.home,
@@ -260,6 +275,8 @@ export function createServices(config: AppConfig, database: AppDatabase, options
     messenger,
     database,
     credentialsFile: config.usage.credentialsFile,
+    workPlaces,
+    runDir: config.peers.runDir,
   });
 
   return {
