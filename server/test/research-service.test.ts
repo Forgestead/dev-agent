@@ -462,6 +462,19 @@ describe('2차 검증', () => {
     expect(done.turns).toBe(9);
   });
 
+  test('2차 검증과 지적 반영 세션도 작성 세션과 같은 밖의 자리를 연다(PR #46 검수 — 시험 빈틈)', async () => {
+    h = researchHarness({ ...verifyOn, projects: ['acme/batch', 'acme/api'] });
+    h.github.branchNames.set('acme/api', ['main']);
+    h.agent.script.push(result(DOC), result(FAIL), result(DOC));
+    const j = await h.service.submit({ question: '목록', projects: ['batch', 'api'], attachments: [h.service.stageAttachment(png())] });
+    await h.settle();
+    const expected = [resolve(join(h.git.root, 'acme__api__ref', 'main')), join(h.attachRoot, String(j.id))];
+    const [write, verify, revise] = h.agent.requests;
+    expect(write!.readDirs).toEqual(expected);
+    expect(verify!.readDirs).toEqual(expected);
+    expect([revise!.resume, revise!.readDirs]).toEqual([true, expected]);
+  });
+
   test('이슈 초안의 지적 반영은 검증 메모가 섞이지 않는 틀을 쓴다', async () => {
     h = researchHarness(verifyOn);
     h.agent.script.push(result('# 제목\n## 배경\n…'), result(FAIL), result('# 제목\n## 배경\n고침'));
