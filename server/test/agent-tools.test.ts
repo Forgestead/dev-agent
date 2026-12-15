@@ -401,6 +401,37 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     }
   });
 
+  test('허용한 읽기 전용 git 으로 밖의 파일을 읽거나 쓰는 꼴을 막는다(PR #46 검수)', () => {
+    // Claude Code 의 Bash 규칙: `Bash(접두:*)` 는 접두, 그 밖의 `*` 는 아무 글자열(공백 포함)
+    const rx = (rule: string) => {
+      const body = rule.slice(5, -1);
+      const src = body.endsWith(':*') ? `${body.slice(0, -2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*` : body.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+      return new RegExp(`^${src}$`);
+    };
+    const bash = deny('REVIEW', false).filter((t) => t.startsWith('Bash(git '));
+    const blocked = (command: string) => bash.some((rule) => rx(rule).test(command));
+    for (const command of [
+      'git diff --no-index /dev/null .env',
+      'git diff --stat --no-index a b',
+      'git diff .env /dev/null',
+      'git diff -- /dev/null /etc/hosts',
+      'git blame --contents=.env -- a.txt',
+      'git blame -w --contents /etc/hosts a.txt',
+      'git diff --output=/tmp/x HEAD',
+      'git log -p --output=/tmp/x',
+      'git show HEAD --output /tmp/x',
+    ]) {
+      expect(blocked(command), command).toBe(true);
+    }
+    for (const command of ['git diff HEAD~1', 'git diff abc...HEAD -- src', 'git blame a.txt', 'git log --oneline -5', 'git show HEAD:a.txt']) {
+      expect(blocked(command), command).toBe(false);
+    }
+    // 모든 세션에 같은 금지
+    for (const stage of STAGES) {
+      expect(deny(stage, true)).toEqual(expect.arrayContaining(bash.filter((t) => !/git (push|fetch|pull)/.test(t))));
+    }
+  });
+
   test('작업 폴더 안의 `.claude/settings.local.json` 은 어느 세션도 쓰지 못한다(PR #46 검수)', () => {
     for (const stage of STAGES) {
       for (const maintain of [false, true]) {

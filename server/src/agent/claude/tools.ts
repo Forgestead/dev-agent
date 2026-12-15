@@ -285,10 +285,23 @@ export function forgesteadReads(runDir: string | null | undefined): string[] {
 }
 
 /**
- * `git diff --no-index <파일> <파일>` 은 저장소와 무관한 두 파일을 견준다 — 허용한 `git diff` 로 아무 파일이나 읽게 된다(`.env` 금지도
- * 비켜 간다). 3.6.0 에는 PR 리뷰에만 걸었고, 3.8.2 부터 `git diff` 를 허용하는 모든 세션(수정·검증·플랫폼 관리)에 건다.
+ * 허용한 읽기 전용 git 으로 저장소와 무관한 파일을 읽거나 쓰는 꼴(`.env` 금지도 비켜 간다). `git diff` 는 수정·검증·플랫폼 관리·PR 리뷰,
+ * `git blame` 은 분석·질의·플랫폼 관리·PR 리뷰가 허용한다 — 모든 세션에서 막는다.
+ * - `git diff --no-index <파일> <파일>`: 3.6.0 에는 PR 리뷰에만 걸었다.
+ * - `git diff <파일> /dev/null`: 한쪽이 작업트리 밖이면 git 이 스스로 no-index 로 돈다(`.env` 내용이 나온다 — git 에서 확인, PR #46 검수).
+ * - `git blame --contents=<파일> -- <추적 파일>`: 그 파일 전체를 줄마다 찍는다(git 에서 확인, PR #46 검수).
+ * - `git diff|log|show --output=<파일>`: 출력을 아무 파일에나 쓴다.
+ * 그 밖의 작업트리 밖 경로를 준 `git diff` 는 Claude Code 의 경로 검사에 맡긴다(readscope 로 잰다).
  */
-const NO_INDEX_DIFF: readonly string[] = ['Bash(git diff --no-index:*)', 'Bash(git diff * --no-index*)'];
+const GIT_FILE_ESCAPES: readonly string[] = [
+  'Bash(git diff --no-index:*)',
+  'Bash(git diff * --no-index*)',
+  'Bash(git diff */dev/null*)',
+  'Bash(git blame *--contents*)',
+  'Bash(git diff *--output*)',
+  'Bash(git log *--output*)',
+  'Bash(git show *--output*)',
+];
 
 /**
  * 작업 폴더 안의 `.claude/settings.local.json` 쓰기 금지(PR #46 검수). 이 파일은 저장소에 올라가지 않아 PR 의 diff 에도 보이지 않는데,
@@ -315,7 +328,7 @@ export function disallowedTools(stage: Stage, maintain: boolean, subagents: bool
     deny.push(`Bash(${command} *.env)`, `Bash(${command} *.env *)`);
   }
   // 작업 폴더 밖 읽기가 열린 세션(「바로 실행」·셸)에서도 닫아 둘 자리
-  deny.push(...HOME_SECRET_READS, ...forgesteadReads(paths.runDir), ...NO_INDEX_DIFF, ...LOCAL_SETTINGS_WRITES);
+  deny.push(...HOME_SECRET_READS, ...forgesteadReads(paths.runDir), ...GIT_FILE_ESCAPES, ...LOCAL_SETTINGS_WRITES);
   if (stage !== 'FIX' && !maintain) {
     deny.push(...EDIT_TOOLS);
   }

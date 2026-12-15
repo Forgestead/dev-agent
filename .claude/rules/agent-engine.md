@@ -144,7 +144,12 @@ Claude Code 경로는 박아 두지 않는다.
     - 문법 글자가 든 경로는 `\` 로 무른 꼴과 그 글자를 `?` 로 바꾼 꼴을 함께 넣는다.
       2.1.347 에서 두 꼴이 각각 Read 와 `cat` 을 막았다(readscope, 알림 폴더 `run [1] (shared)`). 판이 바뀌어도 막히게 둘 다 둔다.
     - 만들 수 없는 꼴(네트워크 경로)이면 기동 때 경고한다. `~/.forgestead/**` 금지는 남는다. PR #46 리뷰에서 고쳤다.
-  - `git diff --no-index`. 허용한 `git diff` 로 저장소와 무관한 파일을 읽게 된다. 3.6.0 에는 PR 리뷰에만 걸었다.
+  - 허용한 읽기 전용 git 으로 밖의 파일을 읽거나 쓰는 꼴. 코드: `GIT_FILE_ESCAPES`.
+    - `git diff --no-index`. 3.6.0 에는 PR 리뷰에만 걸었다.
+    - `git diff <파일> /dev/null`. 한쪽이 작업트리 밖이면 git 이 스스로 no-index 로 돌아 `.env` 내용이 나온다.
+    - `git blame --contents=<파일>`. 그 파일 전체를 줄마다 찍는다.
+    - `git diff|log|show --output=<파일>`. 출력을 아무 파일에나 쓴다.
+    - 앞의 둘은 git 에서 확인했다(PR #46 검수). 그 밖의 밖 경로를 준 `git diff` 는 Claude Code 의 경로 검사에 맡긴다.
 - 플랫폼 관리가 막는 로컬 API 일부는 `MAINTAIN_DENIED_APIS` 다.
 - `OUT_OF_SCOPE_TOOLS` 는 플랫폼 세션에 쓸 일이 없는 도구다.
   예약, 원격 실행, 알림, 게시, worktree 이동, `AskUserQuestion` 이 들어 있다.
