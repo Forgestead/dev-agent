@@ -4,9 +4,13 @@ import { collectConsoleErrors } from '../support/console.ts';
 import { openScreen } from '../support/screen.ts';
 
 // TC-055: the platform switcher next to the brand (Dev · Research · Video Agent). The QA instance runs with
-// FORGESTEAD_PEERS=off (start-app.sh), so the server reports the other two as off; a running one is stubbed through
-// GET /api/platforms. Nothing is ever opened at the stubbed address (another product may really listen there).
+// FORGESTEAD_PEERS=off (start-app.sh), so the server answers discovery: false and the menu says discovery is off (the
+// other two rows are 「찾지 않음」, not 「꺼짐」); a running or off one is stubbed through GET /api/platforms (no
+// discovery field: on). Nothing is ever opened at the stubbed address (another product may really listen there).
 const RESEARCH = 'http://127.0.0.1:8780/';
+const DISCOVERY_OFF_NOTE = '다른 플랫폼 찾기를 꺼 두었습니다(FORGESTEAD_PEERS=off)';
+const DISCOVERY_OFF_TEXT = '찾지 않음 · 상태를 알 수 없음';
+const OFF_TEXT = '꺼짐 · 실행하면 여기서 옮겨 갈 수 있습니다';
 
 function stubbed(running: boolean) {
   return {
@@ -55,11 +59,15 @@ test('TC-055 플랫폼 전환: 열 때만 부르고, 지금 제품은 「지금�
   await expect(row(page, 'dev')).toContainText(/v\d+\.\d+\.\d+/);
   await expect(row(page, 'dev')).toHaveAttribute('aria-current', 'page');
   await expect(row(page, 'dev')).toHaveAttribute('aria-disabled', 'true');
-  // The others are off (the QA instance does not look for them): disabled, no address.
+  // The QA instance does not look for the others (discovery: false): a note says so, and the rows are disabled without
+  // an address and say 「찾지 않음」 (「꺼짐 · 실행하면 여기서 옮겨 갈 수 있습니다」 would be wrong: running them changes nothing).
+  await expect(ui.locator('#platformNote')).toHaveText(DISCOVERY_OFF_NOTE);
+  await expect(ui.locator('#platformNote .psnote.warn')).toBeVisible();
   for (const id of ['research', 'video']) {
     await expect(row(page, id)).toHaveAttribute('aria-disabled', 'true');
     await expect(row(page, id)).not.toHaveAttribute('href', /.*/);
-    await expect(row(page, id)).toContainText('꺼짐 · 실행하면 여기서 옮겨 갈 수 있습니다');
+    await expect(row(page, id)).toContainText(DISCOVERY_OFF_TEXT);
+    await expect(row(page, id)).not.toContainText(OFF_TEXT);
   }
   await expect(row(page, 'research')).toContainText('연구');
   await expect(row(page, 'video')).toContainText('영상');
@@ -104,6 +112,8 @@ test('TC-055 플랫폼 전환: 떠 있는 다른 제품은 그 주소로 옮겨 
   await expect(row(page, 'research')).not.toHaveAttribute('aria-disabled', /.*/);
   await expect(row(page, 'research')).toContainText('v0.2.0');
   await expect(row(page, 'video')).toHaveAttribute('aria-disabled', 'true');
+  // A server that looks (no discovery field, like core 0.1.2, or true): an off product is 「꺼짐」 and there is no note
+  await expect(row(page, 'video')).toContainText(OFF_TEXT);
   await expect(ui.locator('#platformNote')).toHaveText('');
   await settled(page);
   await shot(page, testInfo, 'research-running');
@@ -280,9 +290,10 @@ function menuContrast(page: Page, sels: Record<string, string>): Promise<Record<
 
 test('TC-055 메뉴 글자 대비: 두 테마의 모든 줄 상태에서 4.5:1 이상(꺼진 줄의 흐린 이름은 비활성이라 뺀다)', { tag: ['@core'] }, async ({ page }) => {
   const errors = collectConsoleErrors(page);
-  let mode: 'running' | 'fail' = 'running';
+  // real: the QA instance's own answer (discovery: false, the 「찾기 꺼짐」 note)
+  let mode: 'running' | 'fail' | 'real' = 'running';
   await page.route('**/api/platforms', (route) =>
-    mode === 'fail' ? route.fulfill({ status: 500, body: 'down' }) : route.fulfill({ json: stubbed(true) }),
+    mode === 'real' ? route.continue() : mode === 'fail' ? route.fulfill({ status: 500, body: 'down' }) : route.fulfill({ json: stubbed(true) }),
   );
   const ui = await openScreen(page, '/home');
   const btn = ui.locator('#platformBtn');
@@ -328,6 +339,15 @@ test('TC-055 메뉴 글자 대비: 두 테마의 모든 줄 상태에서 4.5:1 �
     await expect(ui.locator('#platformNote')).toHaveText('플랫폼 목록을 불러오지 못했습니다');
     await settled(page);
     keep(theme, 'fail', await menuContrast(page, { note: '.psnote.err' }));
+    // Discovery off (the QA instance's real answer): the warn note and the 「찾지 않음」 rows' status.
+    mode = 'real';
+    await openScreen(page, '/home');
+    await btn.click();
+    await expect(ui.locator('#platformNote')).toHaveText(DISCOVERY_OFF_NOTE);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.mouse.move(0, 0);
+    await settled(page);
+    keep(theme, 'discovery-off', await menuContrast(page, { note: '.psnote.warn', 'research status': '[data-platform="research"] .pss', 'video status': '[data-platform="video"] .pss' }));
   }
   expect(low).toEqual([]);
   expect(errors.filter((e) => !e.includes('500'))).toEqual([]);
