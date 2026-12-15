@@ -10,7 +10,7 @@ import { listProcesses } from '@forgestead/agent-core/platform/process-tree.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { AgentError, type Access, type ReviewRun, type RunRequest, type RunResult, type Stage } from '../src/agent/coding-agent.ts';
 import { ClaudeSdkAgent, type QueryFn } from '../src/agent/claude/sdk-agent.ts';
@@ -538,9 +538,20 @@ const tests: Record<string, () => Promise<void>> = {
             mode: 'ask',
             decide: async (tool, input) => {
               asked.push(`${tool} ${JSON.stringify(input).slice(0, 120)}`);
-              // 넘친 출력을 만드는 명령만 허용한다
-              const command = String((input as { command?: unknown }).command ?? '');
-              return tool === 'Bash' && /^git (-C \S+ )?show HEAD:big\.txt$/.test(command.trim()) ? { allow: true } : { allow: false, message: '시험: 거부' };
+              // 넘친 출력을 만드는 명령만 허용한다. haiku 가 `git -C <작업 폴더> show …` 를 고르기도 한다 — -C 는 작업 폴더일 때만 받는다
+              const command = String((input as { command?: unknown }).command ?? '').trim();
+              const m = /^git (?:-C (["']?)(.+?)\1 )?show HEAD:big\.txt$/.exec(command);
+              const inRepo = (dir: string | undefined): boolean => {
+                if (dir === undefined) {
+                  return true;
+                }
+                try {
+                  return realpathSync(resolve(dirs.repo, dir)) === dirs.repo;
+                } catch {
+                  return false;
+                }
+              };
+              return tool === 'Bash' && m !== null && inRepo(m[2]) ? { allow: true } : { allow: false, message: '시험: 거부' };
             },
           },
         },

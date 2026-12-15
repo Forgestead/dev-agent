@@ -549,4 +549,67 @@ describe('「확인 후 실행」의 넘친 출력 파일(3.8.2)', () => {
     expect(own(`${config}/projects/-work-repo/${sid}/tool-results/b.txt`, 'Read', '')).toBe(false);
     expect(ownToolResult('Read', {}, '/work/repo', sid, config)).toBe(false);
   });
+
+  test('비슷한 이름·다른 깊이·위로 빠져나가는 경로는 열지 않는다', () => {
+    const config = resolve('/home/u/.claude');
+    const sid = '11111111-2222-4333-8444-555555555555';
+    const own = (file_path: string) => ownToolResult('Read', { file_path }, '/work/repo', sid, config);
+    for (const path of [
+      // 세션 id 가 앞만 같거나 덧붙은 것
+      `${config}/projects/-work-repo/${sid}x/tool-results/a.txt`,
+      `${config}/projects/-work-repo/${sid.slice(0, 8)}/tool-results/a.txt`,
+      // 폴더 이름이 비슷한 것
+      `${config}/projects/-work-repo/${sid}/tool-results-x/a.txt`,
+      `${config}/projects/-work-repo/${sid}/tool-resultsx/a.txt`,
+      `${config}/projects/-work-repo/${sid}/subagents/tool-results/a.txt`,
+      // 깊이가 다른 것(slug 자리가 둘)
+      `${config}/projects/a/b/${sid}/tool-results/a.txt`,
+      `${config}/projects/${sid}/tool-results/a.txt`,
+      // 폴더 자체(파일 아님)와 projects 밖
+      `${config}/projects/-work-repo/${sid}/tool-results`,
+      `${config}-other/projects/-work-repo/${sid}/tool-results/a.txt`,
+      resolve(`/tmp/projects/-work-repo/${sid}/tool-results/a.txt`),
+      // `..` 로 다른 세션·설정 폴더로
+      `${config}/projects/-work-repo/${sid}/tool-results/../../99999999-2222-4333-8444-555555555555/tool-results/a.txt`,
+      `${config}/projects/-work-repo/${sid}/tool-results/../../../../settings.json`,
+      // 상대 경로는 작업 폴더 기준이다
+      `projects/-work-repo/${sid}/tool-results/a.txt`,
+    ]) {
+      expect(own(path), path).toBe(false);
+    }
+  });
+
+  test('링크를 푼 실제 경로로 본다: tool-results 안의 링크가 밖을 가리키면 열지 않는다', () => {
+    if (process.platform === 'win32') {
+      return; // Windows 는 링크를 만들 권한이 없을 수 있다
+    }
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dev-agent-own-')));
+    try {
+      const sid = '11111111-2222-4333-8444-555555555555';
+      const config = join(root, '.claude');
+      const results = join(config, 'projects', '-work-repo', sid, 'tool-results');
+      const secret = join(root, 'secret');
+      mkdirSync(results, { recursive: true });
+      mkdirSync(secret);
+      writeFileSync(join(results, 'a.txt'), 'x');
+      writeFileSync(join(secret, 'token.txt'), 'x');
+      symlinkSync(secret, join(results, 'link'));
+      symlinkSync(join(secret, 'token.txt'), join(results, 'file-link.txt'));
+      const own = (file_path: string) => ownToolResult('Read', { file_path }, join(root, 'work'), sid, config);
+      expect(own(join(results, 'a.txt'))).toBe(true);
+      expect(own(join(results, 'link', 'token.txt'))).toBe(false);
+      expect(own(join(results, 'file-link.txt'))).toBe(false);
+      // 다른 세션의 tool-results 를 가리키는 링크도
+      const other = join(config, 'projects', '-work-repo', '99999999-2222-4333-8444-555555555555', 'tool-results');
+      mkdirSync(other, { recursive: true });
+      writeFileSync(join(other, 'b.txt'), 'x');
+      symlinkSync(join(other, 'b.txt'), join(results, 'other.txt'));
+      expect(own(join(results, 'other.txt'))).toBe(false);
+      // 설정 폴더가 링크여도(실제 경로 기준) 같은 세션 자리는 연다
+      symlinkSync(config, join(root, 'config-link'));
+      expect(ownToolResult('Read', { file_path: join(results, 'a.txt') }, root, sid, join(root, 'config-link'))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
