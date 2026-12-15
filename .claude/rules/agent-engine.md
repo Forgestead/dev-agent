@@ -186,6 +186,24 @@ PR 리뷰(REVIEW)는 여기에 아래를 더 금지한다.
 - 설정(`ISSUE_AGENT_*_TOOLS`, `ISSUE_VERIFY_TOOLS`, `MAINTAIN_TOOLS`)에 이름만 적어도 같이 묶인다.
 - PR 리뷰는 `REVIEW_TOOLS` 자체가 `Read(./**)`, `Grep(./**)`, `Glob(./**)` 이다. 밖의 자리를 열지 않는다.
 
+### 범위 지킴 훅
+
+PR #46 검수에서 더했다. 경로 규칙만으로는 설정이 다시 연다.
+
+- 허용 목록을 쓰는 세션(분석, 수정, 검증 리뷰어, 질의, 플랫폼 관리)은 사용자와 대상 저장소의 Claude Code 설정을 싣는다.
+  - 그 설정의 이름만 적은 `Read` 허용이나 `additionalDirectories` 가 `scopeFileTools` 의 경로 규칙과 합쳐진다.
+- 그래서 그 세션들에 PreToolUse 훅을 건다. 코드: `sdk-agent.ts` 의 `#guardScope`, `tools.ts` 의 `scopeGuardDecision`.
+  - 파일 도구 호출이 작업 폴더와 연 자리 밖이면 `deny` 를 돌려준다. 훅의 거부는 설정의 허용보다 앞선다.
+  - 설정(`*_TOOLS`)에 일부러 적은 경로 규칙의 고정된 앞부분은 연다. 코드: `explicitRuleRoots`.
+  - 같은 세션의 넘친 출력 파일은 연다. 훅 입력의 `session_id`(포크)도 주인으로 본다.
+  - 서브 에이전트와 포크의 호출에도 걸린다. 훅은 세션의 모든 도구 호출에 불린다.
+- PR 리뷰는 걸지 않는다. `settingSources: []` 라 설정이 실리지 않는다.
+- 「바로 실행」은 걸지 않는다. 사용자가 고른 전권이다.
+- 작업 폴더 안의 `.claude/settings.local.json` 쓰기는 모든 세션에서 금지한다. 코드: `LOCAL_SETTINGS_WRITES`.
+  - 저장소에 올라가지 않아 diff 에 보이지 않는데, 같은 작업 폴더의 다음 세션이 싣기 때문이다.
+  - 올라가는 `.claude/settings.json` 은 막지 않는다. diff 에 보이고, PR 리뷰의 설정 파일 가드가 사람에게 넘긴다.
+- 자동 메모리 파일(`~/.claude/projects/<slug>/memory/`)도 밖이라 파일 도구로는 열리지 않는다.
+
 ### 세션마다 여는 밖의 자리
 
 요청의 `readDirs`, `writeDirs` 로 넘긴다. 스킬 폴더는 조립이 `skillsDir` 로 넘기고 엔진이 더한다.
@@ -211,10 +229,11 @@ PR 리뷰(REVIEW)는 여기에 아래를 더 금지한다.
 
 - 「확인 후 실행」은 허용 목록을 비우므로 경로 규칙이 쓰이지 않는다. 엔진이 경로를 직접 본다.
   - 입력의 경로: Read 는 `file_path`, Grep, Glob, LS 는 `path`(없으면 작업 폴더)다. 코드: `fileToolPaths`.
-  - Glob 의 패턴이 절대 경로, `~`, `..` 이면 밖으로 본다.
+  - Glob 은 패턴의 고정된 앞부분(첫 글롭 조각 전까지)이 가리키는 자리를 본다. 글롭 조각 뒤의 `..` 는 밖으로 본다.
   - 링크를 푼 실제 경로로 견준다. 작업 폴더 안의 링크가 밖을 가리키면 밖이다. 코드: `insideDirs`.
   - 같은 세션의 넘친 출력 파일을 읽는 Read 는 묻지 않는다. 3.8.1 처럼 확인 창이 뜨지 않게 하려는 것이다.
-    자리는 `<CLAUDE_CONFIG_DIR 또는 ~/.claude>/projects/<slug>/<세션 id>/tool-results/` 다. 코드: `ownToolResult`.
+    자리는 `<설정 폴더>/projects/<slug>/<세션 id>/tool-results/` 다. 코드: `ownToolResult`.
+    설정 폴더는 세션 환경의 `CLAUDE_CONFIG_DIR`, 없으면 세션 환경의 `HOME` 아래 `.claude` 다.
     - 링크를 푼 실제 경로로 본다. 다른 세션, 비슷한 이름, 다른 깊이, `..`, 밖을 가리키는 링크는 열지 않는다.
     - 2.1.347 에서 묻지 않고 읽히는 것을 실측했다(readscope).
 - 「바로 실행」(`bypassPermissions`)은 허용 목록을 보지 않는다. 금지 목록만 먹는다.
@@ -236,6 +255,8 @@ PR 리뷰(REVIEW)는 여기에 아래를 더 금지한다.
   - 경로 규칙과 금지 목록은 Claude 의 도구와 Claude Code 가 읽는 셸 명령에만 먹는다.
 - 작업 공간 「바로 실행」은 금지 자리 밖의 모든 파일을 읽는다.
 - 금지 목록에 없는 홈의 자리는 「바로 실행」과 빌드 명령 앞에서 막지 못한다. 예: `~/.zsh_history`.
+- 설정의 `additionalDirectories` 는 파일 도구로는 열리지 않지만(범위 지킴 훅), 그 자리의 읽기 전용 셸 명령(`cat`)은
+  Claude Code 가 작업 폴더로 보고 통과시킬 수 있다. 사용자 설정과 대상 저장소가 올린 설정의 몫이다. 재지 않았다.
 - 재지 않은 것: Windows 의 `./**` 와 `//c/…` 꼴, 링크를 거친 밖의 자리, `LS`, `NotebookEdit` 의 규칙.
 - 보안 경계가 아니라 사고 막기다. 자격 차단과 같다.
 

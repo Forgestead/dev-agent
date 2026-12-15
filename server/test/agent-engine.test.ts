@@ -43,7 +43,8 @@ describe('용도별 실행 구성', () => {
     expect(o.extraArgs).toEqual({ 'disable-slash-commands': null });
     expect(o.systemPrompt).toEqual({ type: 'preset', preset: 'claude_code', snapshot: false, append: '분석 지침' });
     expect(o.canUseTool).toBeUndefined();
-    expect(o.hooks).toBeUndefined();
+    // 범위 지킴 훅 하나(설정이 경로 규칙을 비켜 가지 못하게 — 3.8.2)
+    expect(o.hooks?.PreToolUse?.length).toBe(1);
   });
 
   test('세션 환경: 비밀 변수는 빠지고 앱이 주는 값이 얹힌다', async () => {
@@ -256,6 +257,79 @@ describe('세션의 읽기 범위(3.8.2)', () => {
     expect(ref).toEndWith('/work/repos/shop__ref/main/**');
     expect(e.calls[0]!.options.allowedTools).toEqual(['Read(./**)', `Read(${ref})`, `Read(${skills})`, 'Grep(./**)', `Grep(${ref})`, `Grep(${skills})`, 'Bash(git log:*)']);
     expect(e.calls[1]!.options.allowedTools).toEqual(['Read(./**)', `Read(${skills})`, `Read(${tmp})`, 'Write(./**)', `Write(${tmp})`]);
+  });
+
+  test('범위 지킴 훅: 허용 목록을 쓰는 세션에만 걸린다(PR 리뷰·바로 실행은 없음, 확인 후 실행은 묻는 훅)', async () => {
+    const e = engine(ok(), { skillsDir: SKILLS });
+    const kinds: { name: string; extra: Parameters<typeof request>[0]; guarded: boolean }[] = [
+      { name: '분석', extra: { stage: 'ANALYZE' }, guarded: true },
+      { name: '수정', extra: { stage: 'FIX' }, guarded: true },
+      { name: '검증 리뷰어', extra: { stage: 'VERIFY' }, guarded: true },
+      { name: '질의', extra: { overrides: { source: 'research' } }, guarded: true },
+      { name: '플랫폼 관리', extra: { stage: 'FIX', overrides: { source: 'maintain' } }, guarded: true },
+      { name: '바로 실행', extra: { stage: 'FIX', overrides: { source: 'workspace', access: { permission: { mode: 'bypass' } } } }, guarded: false },
+      { name: 'PR 리뷰 단계', extra: { stage: 'REVIEW' }, guarded: false },
+    ];
+    for (const kind of kinds) {
+      await e.agent.run(request({ allowedTools: ['Read', 'Grep'], ...kind.extra }));
+    }
+    e.calls.forEach((call, i) => {
+      expect(call.options.hooks?.PreToolUse?.length ?? 0, kinds[i]!.name).toBe(kinds[i]!.guarded ? 1 : 0);
+    });
+  });
+
+  test('범위 지킴 훅: 밖의 파일 도구 호출은 거부하고, 안·연 자리·설정에 적은 자리·같은 세션의 넘친 출력은 둔다', async () => {
+    const e = engine(ok(), { skillsDir: SKILLS });
+    await e.agent.run(
+      request({ stage: 'FIX', allowedTools: ['Read', 'Write', 'Read(//opt/docs/**)', 'Bash(npm test:*)'], readDirs: ['/work/repos/shop__ref/main'] }),
+    );
+    const hook = e.calls[0]!.options.hooks!.PreToolUse![0]!.hooks[0]!;
+    const ask = (tool: string, input: Message, sessionId: string = SESSION) =>
+      hook({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input, session_id: sessionId } as never, undefined, { signal: new AbortController().signal });
+    const denied = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny' } };
+    for (const [tool, input] of [
+      ['Read', { file_path: 'src/A.java' }],
+      ['Read', { file_path: '/work/repos/shop/src/A.java' }],
+      ['Read', { file_path: '/work/repos/shop__ref/main/B.java' }],
+      ['Read', { file_path: `${SKILLS}/paper/SKILL.md` }],
+      ['Read', { file_path: '/opt/docs/guide.md' }],
+      ['Write', { file_path: 'src/A.java', content: '' }],
+      ['Bash', { command: 'npm test' }],
+    ] as const) {
+      expect(await ask(tool, input), `${tool} ${JSON.stringify(input)}`).toEqual({});
+    }
+    for (const [tool, input] of [
+      ['Read', { file_path: '/etc/hosts' }],
+      ['Read', { file_path: '~/.zsh_history' }],
+      ['Grep', { pattern: 'token', path: '/work' }],
+      ['Glob', { pattern: '/work/**/*.pem' }],
+      ['Write', { file_path: '/work/repos/shop__ref/main/B.java', content: '' }],
+      ['Write', { file_path: '/opt/docs/guide.md', content: '' }],
+    ] as const) {
+      expect(await ask(tool, input), `${tool} ${JSON.stringify(input)}`).toMatchObject(denied);
+    }
+    // 같은 세션(또는 훅이 알려 준 포크 세션)의 넘친 출력 파일은 둔다
+    const saved = (sid: string) => ({ file_path: join(homedir(), '.claude', 'projects', '-work-repos-shop', sid, 'tool-results', 'b1.txt') });
+    expect(await ask('Read', saved(SESSION))).toEqual({});
+    const fork = '99999999-2222-4333-8444-555555555555';
+    expect(await ask('Read', saved(fork), fork)).toEqual({});
+    expect(await ask('Read', saved(fork))).toMatchObject(denied);
+  });
+
+  test('넘친 출력의 설정 폴더는 세션 환경을 따른다(CLAUDE_CONFIG_DIR, 없으면 세션의 HOME)', async () => {
+    const e = engine([ok(), ok()], { osEnv: { PATH: '/bin', HOME: '/home/session-user' } });
+    await e.agent.run(request());
+    const hook = e.calls[0]!.options.hooks!.PreToolUse![0]!.hooks[0]!;
+    const ask = (file_path: string) =>
+      hook({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path }, session_id: SESSION } as never, undefined, { signal: new AbortController().signal });
+    expect(await ask(`/home/session-user/.claude/projects/-x/${SESSION}/tool-results/a.txt`)).toEqual({});
+    const withConfig = engine(ok(), { osEnv: { PATH: '/bin', HOME: '/home/session-user', CLAUDE_CONFIG_DIR: '/cfg/claude' } });
+    await withConfig.agent.run(request());
+    const hook2 = withConfig.calls[0]!.options.hooks!.PreToolUse![0]!.hooks[0]!;
+    const ask2 = (file_path: string) =>
+      hook2({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path }, session_id: SESSION } as never, undefined, { signal: new AbortController().signal });
+    expect(await ask2(`/cfg/claude/projects/-x/${SESSION}/tool-results/a.txt`)).toEqual({});
+    expect(await ask2(`/home/session-user/.claude/projects/-x/${SESSION}/tool-results/a.txt`)).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } });
   });
 
   test('「확인 후 실행」: 밖의 자리 안의 읽기는 묻지 않고, 그 밖은 묻는다', async () => {

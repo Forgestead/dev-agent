@@ -1,7 +1,7 @@
 import { describeTool, firstLines, parseResult, resultText } from '@forgestead/agent-core/claude/stream.ts';
 import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import type { Stage } from '../src/agent/coding-agent.ts';
@@ -19,6 +19,8 @@ import {
   forgesteadReads,
   HOME_SECRET_READS,
   insideDirs,
+  explicitRuleRoots,
+  scopeGuardDecision,
   ownToolResult,
   permissionMode,
   READ_FILE_TOOLS,
@@ -399,6 +401,16 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     }
   });
 
+  test('작업 폴더 안의 `.claude/settings.local.json` 은 어느 세션도 쓰지 못한다(PR #46 검수)', () => {
+    for (const stage of STAGES) {
+      for (const maintain of [false, true]) {
+        expect(deny(stage, maintain)).toEqual(expect.arrayContaining(['Edit(**/.claude/settings.local.json)', 'Write(**/.claude/settings.local.json)']));
+      }
+    }
+    // 올라가는 settings.json 은 막지 않는다(PR diff 에 보이고 리뷰 설정 파일 가드가 사람에게 넘긴다)
+    expect(deny('FIX', false).filter((t) => t.includes('.claude/settings.json'))).toEqual([]);
+  });
+
   test('설정한 알림 폴더(FORGESTEAD_RUN_DIR)는 절대 경로 규칙으로도 막는다', () => {
     const runDir = resolve('/opt/fs-run');
     const d = disallowedTools('FIX', false, true, true, { runDir });
@@ -515,9 +527,27 @@ describe('「확인 후 실행」의 파일 도구 경로 판정(3.8.2)', () => 
     expect(fileToolPaths('Read', {})).toBeNull();
     expect(fileToolPaths('Read', null)).toBeNull();
     expect(fileToolPaths('Bash', { command: 'ls' })).toBeNull();
-    // 패턴이 밖을 가리키는 Glob
-    for (const pattern of ['/etc/**', '~/.ssh/*', '../other/**', 'src/../../x', 'C:\\Users\\*']) {
-      expect(fileToolPaths('Glob', { pattern })).toBeNull();
+    // Glob 은 패턴의 고정된 앞부분이 가리키는 자리를 본다(절대·`~` 패턴은 그 자리, 아니면 path 아래)
+    expect(fileToolPaths('Glob', { pattern: '/etc/**' })).toEqual(['/etc']);
+    expect(fileToolPaths('Glob', { pattern: '/work/repo/src/**/*.ts', path: 'ignored' })).toEqual(['/work/repo/src']);
+    expect(fileToolPaths('Glob', { pattern: '~/.ssh/*' })).toEqual(['~/.ssh']);
+    expect(fileToolPaths('Glob', { pattern: '../other/**' })).toEqual([join('.', '../other')]);
+    expect(fileToolPaths('Glob', { pattern: 'lib/*.js', path: 'pkg' })).toEqual([join('pkg', 'lib')]);
+    expect(fileToolPaths('Glob', { pattern: '/**/*.pem' })).toEqual(['/']);
+    // 글롭 조각 뒤의 `..`, 다른 OS 의 절대 경로는 알 수 없어 null(밖으로 본다)
+    expect(fileToolPaths('Glob', { pattern: 'src/**/../../x' })).toBeNull();
+    if (process.platform !== 'win32') {
+      expect(fileToolPaths('Glob', { pattern: 'C:\\Users\\*' })).toBeNull();
+    }
+  });
+
+  test('Glob 의 판정: 작업 폴더 안을 가리키는 절대 패턴은 안, 밖을 가리키면 밖', () => {
+    const cwd = resolve('/dev-agent-none/work/repo');
+    for (const pattern of [`${cwd}/src/**/*.ts`, '**/*.md', 'src/*.ts']) {
+      expect(fileCallInScope('Glob', { pattern }, cwd), pattern).toBe(true);
+    }
+    for (const pattern of ['/etc/**', '~/.ssh/*', '../other/**', 'src/../../x', 'src/**/../../x', '/**/*.pem']) {
+      expect(fileCallInScope('Glob', { pattern }, cwd), pattern).toBe(false);
     }
   });
 
@@ -570,6 +600,51 @@ describe('「확인 후 실행」의 파일 도구 경로 판정(3.8.2)', () => 
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('범위 지킴 훅의 판단(3.8.2, PR #46 검수)', () => {
+  const cwd = resolve('/dev-agent-none/work/repo');
+  const config = resolve('/dev-agent-none/u/.claude');
+  const sid = '11111111-2222-4333-8444-555555555555';
+  const ctx = { cwd, scope: { readDirs: [resolve('/dev-agent-none/work/ref')], writeDirs: [] }, sessionIds: [sid], configDir: config };
+
+  test('파일 도구만 본다: 안·연 자리·같은 세션의 넘친 출력은 두고, 그 밖은 거부', () => {
+    expect(scopeGuardDecision('Bash', { command: 'cat /etc/hosts' }, ctx)).toBeNull();
+    expect(scopeGuardDecision('mcp__fs__read', { path: '/etc/hosts' }, ctx)).toBeNull();
+    expect(scopeGuardDecision('Read', { file_path: 'src/a.ts' }, ctx)).toBe('allow');
+    expect(scopeGuardDecision('Grep', { pattern: 'x' }, ctx)).toBe('allow');
+    expect(scopeGuardDecision('Read', { file_path: resolve('/dev-agent-none/work/ref/a.ts') }, ctx)).toBe('allow');
+    expect(scopeGuardDecision('Read', { file_path: `${config}/projects/-x/${sid}/tool-results/b.txt` }, ctx)).toBe('allow');
+    for (const [tool, input] of [
+      ['Read', { file_path: '/etc/hosts' }],
+      ['Read', { file_path: '~/.zsh_history' }],
+      ['Read', { file_path: '../other/.env.local' }],
+      ['Read', {}],
+      ['Grep', { pattern: 'token', path: '/dev-agent-none' }],
+      ['Glob', { pattern: '/dev-agent-none/**/*.pem' }],
+      ['Write', { file_path: resolve('/dev-agent-none/work/ref/a.ts'), content: '' }],
+      ['Edit', { file_path: '/tmp/x', old_string: 'a', new_string: 'b' }],
+      ['Read', { file_path: `${config}/projects/-x/99999999-2222-4333-8444-555555555555/tool-results/b.txt` }],
+    ] as const) {
+      expect(scopeGuardDecision(tool, input, ctx), `${tool} ${JSON.stringify(input)}`).toBe('deny');
+    }
+  });
+
+  test('훅 입력의 session_id(포크)도 넘친 출력의 주인으로 본다', () => {
+    const fork = '22222222-2222-4333-8444-555555555555';
+    const file = { file_path: `${config}/projects/-x/${fork}/tool-results/b.txt` };
+    expect(scopeGuardDecision('Read', file, ctx)).toBe('deny');
+    expect(scopeGuardDecision('Read', file, { ...ctx, sessionIds: [sid, fork] })).toBe('allow');
+  });
+
+  test('설정에 일부러 적은 경로 규칙의 자리(고정된 앞부분)', () => {
+    expect(
+      explicitRuleRoots(['Read(//opt/docs/**)', 'Grep(~/notes/*.md)', 'Write(//tmp/out/**)', 'Read(./src/**)', 'Read(/src/**)', 'Read', 'Bash(git log:*)', 'Read(!x)', 'mcp__a'], false),
+    ).toEqual({ readDirs: ['/opt/docs', join(homedir(), 'notes')], writeDirs: ['/tmp/out'] });
+    expect(explicitRuleRoots(['Read(//opt/a.txt)'], false).readDirs).toEqual(['/opt/a.txt']);
+    expect(explicitRuleRoots(['Read(//c/docs/**)'], true).readDirs).toEqual(['C:\\docs']);
+    expect(explicitRuleRoots(null)).toEqual({ readDirs: [], writeDirs: [] });
   });
 });
 

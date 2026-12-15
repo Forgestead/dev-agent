@@ -42,13 +42,16 @@ import {
   askFreeFileTools,
   askFreeNames,
   disallowedTools,
+  explicitRuleRoots,
   fileCallInScope,
   forgesteadReads,
   ownToolResult,
   type PathScope,
+  OUT_OF_SCOPE_REASON,
   permissionMode,
   REVIEW_TOOLS,
   scopeFileTools,
+  scopeGuardDecision,
   skillStageKey,
   stageNote,
 } from './tools.ts';
@@ -559,15 +562,18 @@ export class ClaudeSdkAgent implements CodingAgent {
     if (permission?.mode === 'bypass') {
       options.allowDangerouslySkipPermissions = true;
     }
+    // Claude Code 의 설정 폴더(넘친 출력 파일 자리): 세션 환경의 CLAUDE_CONFIG_DIR, 없으면 세션 환경의 HOME(없으면 이 프로세스의 홈) 아래
+    const configDir = options.env?.CLAUDE_CONFIG_DIR ?? join(options.env?.HOME ?? homedir(), '.claude');
     if (ask !== null) {
       const files = askFreeFileTools(request.allowedTools);
       const free = askFreeNames(request.allowedTools);
-      const configDir = options.env?.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude');
       // 파일 도구는 작업 디렉터리와 밖의 자리 안일 때만 묻지 않는다(밖이면 사용자에게 묻는다). 이 세션의 넘친 출력 파일도 묻지 않는다
       const isFree = (tool: string, input: unknown) =>
         free.has(tool) ||
         (files.has(tool) && (fileCallInScope(tool, input, request.cwd, scope) || ownToolResult(tool, input, request.cwd, request.sessionId, configDir)));
       this.#gateWithAsk(options, isFree, ask, stream);
+    } else if (!review && permission?.mode !== 'bypass') {
+      this.#guardScope(options, request, scope, configDir);
     }
 
     // ── 멈추기: 상한 초과와 강제 중단은 프로세스 트리를 죽이고, 사용자 중단은 먼저 부드럽게 멈춘다
@@ -716,6 +722,42 @@ export class ClaudeSdkAgent implements CodingAgent {
       throw new UsageLimitError(signal.text, this.#noteLimit(signal), stream.toolCalls);
     }
     return { result, modelMissing: stream.modelMissing, limit: null };
+  }
+
+  /**
+   * 범위 지킴(3.8.2, PR #46 검수): 허용 목록을 쓰는 세션(`dontAsk`·`acceptEdits` — 분석·수정·검증·질의·플랫폼 관리)의 PreToolUse 훅이
+   * 작업 폴더와 연 자리 밖의 파일 도구 호출을 거부한다. 이 세션들은 사용자·대상 저장소의 Claude Code 설정을 함께 싣는데, 그 설정의
+   * 이름만 적은 `Read` 허용이나 `additionalDirectories` 가 경로 규칙을 비켜 가기 때문이다(훅의 거부가 설정의 허용보다 앞선다).
+   * 설정(`*_TOOLS`)에 일부러 적은 경로 규칙의 자리와 같은 세션의 넘친 출력 파일은 연다. 서브 에이전트·포크의 호출에도 걸린다 —
+   * 포크는 바깥 세션과 id 가 다를 수 있어 훅 입력의 `session_id` 도 넘친 출력의 주인으로 본다.
+   * PR 리뷰는 걸지 않는다(설정을 싣지 않아 우회 길이 없다), 「바로 실행」도 걸지 않는다(사용자가 고른 전권).
+   */
+  #guardScope(options: Options, request: RunRequest, scope: PathScope, configDir: string): void {
+    const explicit = explicitRuleRoots(request.allowedTools);
+    const guard = {
+      cwd: request.cwd,
+      scope: {
+        readDirs: [...(scope.readDirs ?? []), ...(explicit.readDirs ?? [])],
+        writeDirs: [...(scope.writeDirs ?? []), ...(explicit.writeDirs ?? [])],
+      },
+      configDir,
+    };
+    options.hooks = {
+      PreToolUse: [
+        {
+          hooks: [
+            async (input) => {
+              const { tool_name: tool, tool_input: args, session_id: sid } = input as { tool_name?: unknown; tool_input?: unknown; session_id?: unknown };
+              const sessionIds = typeof sid === 'string' && sid !== request.sessionId ? [request.sessionId, sid] : [request.sessionId];
+              if (typeof tool !== 'string' || scopeGuardDecision(tool, args, { ...guard, sessionIds }) !== 'deny') {
+                return {};
+              }
+              return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: OUT_OF_SCOPE_REASON } };
+            },
+          ],
+        },
+      ],
+    };
   }
 
   /**
