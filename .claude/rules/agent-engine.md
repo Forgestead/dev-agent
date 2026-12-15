@@ -137,6 +137,7 @@ Claude Code 경로는 박아 두지 않는다.
 - `PowerShell` 은 Bash 권한 패턴을 우회하므로 막는다.
 - 모든 세션이 읽지 못하는 자리(3.8.2):
   - 홈의 흔한 비밀 자리 `HOME_SECRET_READS`. 3.6.0 에는 PR 리뷰에만 걸었다.
+    core v0.1.3 의 `SECRET_READS` 와 같은 자리다(`~/.gnupg`, `~/.pypirc`, `~/.config/git/credentials` 포함).
   - 플랫폼 알림 폴더. `Read(~/.forgestead/**)` 와 설정한 `FORGESTEAD_RUN_DIR` 의 절대 경로 규칙이다.
     알림 파일에 프로세스의 토큰이 든다. 코드: `forgesteadReads`, 조립이 `runDir` 를 넘긴다.
   - `git diff --no-index`. 허용한 `git diff` 로 저장소와 무관한 파일을 읽게 된다. 3.6.0 에는 PR 리뷰에만 걸었다.

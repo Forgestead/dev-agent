@@ -384,6 +384,9 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
       'Read(~/.claude/.credentials.json)',
       'Read(~/.npmrc)',
       'Read(~/.docker/config.json)',
+      'Read(~/.gnupg/**)',
+      'Read(~/.pypirc)',
+      'Read(~/.config/git/credentials)',
     ]);
     expect(FORGESTEAD_HOME_READ).toBe('Read(~/.forgestead/**)');
     for (const stage of STAGES) {
