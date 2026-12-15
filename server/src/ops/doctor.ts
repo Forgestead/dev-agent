@@ -396,7 +396,7 @@ export interface WorkPlace {
  * 엔진의 금지(`agent/claude/tools.ts` 의 `forgesteadReads`)와 같은 자리다.
  */
 export function blockedReadRoots(runDir: string | null | undefined, userHome: string = homedir()): string[] {
-  const roots = [join(userHome, '.forgestead')];
+  const roots = [resolve(userHome, '.forgestead')];
   if (runDir != null && runDir.trim() !== '' && !roots.includes(resolve(runDir))) {
     roots.push(resolve(runDir));
   }

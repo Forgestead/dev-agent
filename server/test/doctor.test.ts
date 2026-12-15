@@ -2,7 +2,7 @@ import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { githubConfig } from '../src/config/github.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -318,9 +318,11 @@ describe('설치 점검 — 항목', () => {
 
 describe('설치 점검 — 세션 읽기 범위(3.8.2, PR #46 검수)', () => {
   test('막는 폴더: ~/.forgestead 와 설정한 알림 폴더(같으면 하나)', () => {
-    expect(blockedReadRoots(null, '/u')).toEqual([join('/u', '.forgestead')]);
-    expect(blockedReadRoots('/srv/fs-run', '/u')).toEqual([join('/u', '.forgestead'), '/srv/fs-run']);
-    expect(blockedReadRoots(join('/u', '.forgestead'), '/u')).toEqual([join('/u', '.forgestead')]);
+    // 이 OS 의 절대 경로 꼴(Windows 는 드라이브가 붙는다)
+    const home = resolve('/u');
+    expect(blockedReadRoots(null, home)).toEqual([resolve(home, '.forgestead')]);
+    expect(blockedReadRoots('/srv/fs-run', home)).toEqual([resolve(home, '.forgestead'), resolve('/srv/fs-run')]);
+    expect(blockedReadRoots(join(home, '.forgestead'), home)).toEqual([resolve(home, '.forgestead')]);
   });
 
   test('작업 자리가 막는 폴더 안이면 알린다(이름이 비슷한 옆 폴더는 아니다)', () => {

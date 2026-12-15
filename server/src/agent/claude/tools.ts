@@ -509,7 +509,7 @@ export function explicitRuleRoots(allowed: readonly string[] | null | undefined,
     }
     const parts = rest.split('/');
     const first = parts.findIndex((seg) => /[*?[]/.test(seg));
-    const root = (windows ? win32.join : join)(base, ...(first === -1 ? parts : parts.slice(0, first)));
+    const root = (windows ? win32.join : posix.join)(base, ...(first === -1 ? parts : parts.slice(0, first)));
     (WRITE_FILE_TOOLS.includes(m[1]!) ? writeDirs : readDirs).push(root);
   }
   return { readDirs, writeDirs };
