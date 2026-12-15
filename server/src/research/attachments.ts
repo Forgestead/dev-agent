@@ -185,6 +185,15 @@ export class ResearchAttachments {
   }
 
   /**
+   * 세션이 읽을 첨부 폴더(`<root>/<질의 id>`). 첨부가 없으면 null. 세션의 읽기 도구는 작업 디렉터리 밖을 읽지 못하므로(3.8.2)
+   * 엔진에 이 폴더를 따로 열어 달라고 넘긴다.
+   */
+  readDir(job: { readonly id: number; readonly attachments: string | null }): string | null {
+    const hasFile = attachmentList(job.attachments).some((name) => this.file(job.id, name) !== null);
+    return hasFile ? join(this.#root, String(job.id)) : null;
+  }
+
+  /**
    * 프롬프트에 덧붙일 첨부 안내(없으면 빈 글). 모델이 Read 도구로 열 수 있게 절대 경로를 준다. 지워진 파일은 건너뛴다.
    */
   promptNote(job: { readonly id: number; readonly attachments: string | null }): string {

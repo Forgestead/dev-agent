@@ -1,5 +1,6 @@
 import { log } from '@forgestead/agent-core/log.ts';
 import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { resolve } from 'node:path';
 
 import type { ResearchOverview } from '../api/lists.ts';
 import type { ResearchBranches, ResearchOptions, ResearchThread } from '../api/research.ts';
@@ -442,6 +443,7 @@ export class ResearchService {
           sessionId,
           resume: again,
           allowedTools: issue.analyzeTools,
+          readDirs: this.#readDirs(j, refs),
           systemAppend: sys,
           prompt: text,
           listener: (kind, message, detail) => {
@@ -557,6 +559,7 @@ export class ResearchService {
         sessionId: verifierSession,
         resume: false,
         allowedTools: issue.analyzeTools,
+        readDirs: this.#readDirs(j, refs),
         systemAppend: verifierSystem() + refsNote(refs),
         prompt,
         listener,
@@ -597,6 +600,7 @@ export class ResearchService {
         sessionId: sid,
         resume: true,
         allowedTools: issue.analyzeTools,
+        readDirs: this.#readDirs(j, refs),
         systemAppend: sys,
         prompt,
         listener,
@@ -667,6 +671,19 @@ export class ResearchService {
       .then(() => this.#channel.send(text))
       // 오류 이름만: 메신저 어댑터의 오류 글에는 자격 증명이 든 주소가 있을 수 있다
       .catch((e: unknown) => log.warn(`질의 알림 전송 실패(무시): ${e instanceof Error ? e.name : typeof e}`));
+  }
+
+  /**
+   * 세션이 작업 디렉터리(첫 저장소) 밖에서 읽을 폴더: 나머지 저장소의 worktree 와 **스레드의 이 질의까지의 모든** 첨부 폴더. 엔진은 이 밖의
+   * 작업 디렉터리 밖을 읽기 도구로 열지 않는다(3.8.2). 후속 질문은 뿌리 세션을 이어 쓰므로 앞 질문의 첨부 경로가 세션 맥락에 남아 있다 —
+   * 「그 스크린샷 다시 봐」가 앞 질문의 첨부를 읽을 수 있어야 한다. 지운 첨부(보관 기간이 지난 스레드)는 `readDir` 가 빼고 돌려준다.
+   */
+  #readDirs(j: ResearchJob, refs: readonly Ref[]): string[] {
+    const { jobs, attachments } = this.#d;
+    const thread = jobs.findThread(j.rootId).filter((x) => x.id <= j.id);
+    const asked = thread.some((x) => x.id === j.id) ? thread : [...thread, j];
+    const attach = [...new Set(asked.map((x) => attachments.readDir(x)).filter((d): d is string => d !== null))];
+    return [...refs.slice(1).map((r) => resolve(r.dir)), ...attach];
   }
 
   /** 실행 뒤 참고 worktree 에 변경이 생겼으면 되돌린다(읽기 전용 약속을 어긴 것). */

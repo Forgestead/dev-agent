@@ -2140,6 +2140,7 @@ export class IssueAgentService {
           sessionId: reviewerSession,
           resume: false,
           allowedTools: cfg.tools,
+          readDirs: this.#d.refs.referenceDirs(s.id),
           systemAppend: prompts.systemPrompt(s),
           prompt,
           listener: (kind, message, detail) => {
@@ -2475,6 +2476,8 @@ export class IssueAgentService {
         sessionId,
         resume,
         allowedTools: tools,
+        // 작업 디렉터리 밖에서 읽을 수 있는 곳은 참고 저장소뿐이다(3.8.2)
+        readDirs: refs.referenceDirs(id),
         systemAppend: prompts.systemPrompt(s),
         prompt,
         listener: (kind, message, detail) => {
@@ -4976,6 +4979,7 @@ export class IssueAgentService {
         sessionId: summarySession,
         resume: false,
         allowedTools: this.#config.analyzeTools,
+        readDirs: this.#d.refs.referenceDirs(id),
         systemAppend: prompts.systemPrompt(s),
         prompt,
         listener: (kind, message, detail) => {

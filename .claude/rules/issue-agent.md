@@ -301,6 +301,7 @@ DB 연산은 `bun:sqlite` 로 하고, 동기다.
    - `GitRunner.prepareReference` 로 만드는 detached worktree 다.
    - 경로는 `work/<grp__repo>__ref/<branch>` 다.
 3. 시스템 프롬프트에 그 경로와 읽기 전용임을 안내한다(`referenceNote`).
+   - 그 worktree 만 작업트리 밖에서 읽게 연다. `referenceDirs` 를 요청의 `readDirs` 로 넘긴다(3.8.2).
 4. 매 실행 뒤 `guardReferences` 가 변경을 되돌리고 ERROR 이벤트를 남긴다.
 
 ## 저장소와 작업트리

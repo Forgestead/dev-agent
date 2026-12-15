@@ -2,7 +2,7 @@ import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { fileId, newestMtime, type RunningProgram, SOURCE_EXTENSIONS } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -93,6 +93,8 @@ interface Harness {
   events: IssueEventBus;
   notifications: Notifications;
   repo: string;
+  /** 세션이 저장소 밖에서 쓸 임시 파일 자리 */
+  scratch: string;
   usage: { limited: boolean };
   log(turnId: number): string[];
   /** 시계를 앞으로(상태는 3초 기억한다) */
@@ -128,6 +130,7 @@ function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: Git
     ...(gitFn === undefined ? {} : { git: gitFn }),
     ...(program === undefined ? {} : { program }),
     supervised,
+    scratchDir: join(base, 'work', 'maintain-tmp'),
   });
   return {
     service,
@@ -136,6 +139,7 @@ function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: Git
     events,
     notifications,
     repo,
+    scratch: join(base, 'work', 'maintain-tmp'),
     usage,
     log: (turnId) => events.events(eventId(turnId), 0, 1000).map((e) => `${e.kind} ${e.message}`),
     advance: (ms) => {
@@ -193,7 +197,7 @@ describe('플랫폼 관리: 순수 함수', () => {
   });
 
   test('시스템 프롬프트: 푸시·재시작·비밀값을 멀리하고, 작업 중인지는 system/status 로 본다', () => {
-    const sys = systemPrompt('repo', 8777, false);
+    const sys = systemPrompt('repo', 8777, '/work/maintain-tmp', false);
     expect(sys).toContain('http://127.0.0.1:8777/api/skills');
     expect(sys).toContain('git push 는 하지 않습니다');
     expect(sys).toContain('/api/system/restart·shutdown 을 호출하거나');
@@ -207,8 +211,13 @@ describe('플랫폼 관리: 순수 함수', () => {
     // 작업 공간 API 는 이 세션에서 막혀 있으므로 안내하지 않는다
     expect(sys).not.toContain('/api/workspaces');
     expect(sys).toContain('`/api/system/status` 의 `busy`');
-    expect(systemPrompt('C:\\src\\repo', 8777, true)).toContain('작업 디렉터리(C:/src/repo)');
-    expect(systemPrompt('repo', 8777, true)).toContain('PowerShell 도구는 없습니다');
+    // 저장소 밖에서 쓸 수 있는 곳은 임시 파일 자리뿐이다(3.8.2 — 세션의 파일 도구가 저장소와 그 자리 안으로 묶인다)
+    expect(sys).toContain('임시 파일은 /work/maintain-tmp 에 두세요');
+    expect(sys).not.toContain('사용자 임시 폴더');
+    expect(systemPrompt('repo', 8777, 'C:\\dev\\work\\maintain-tmp', true)).toContain('임시 파일은 C:/dev/work/maintain-tmp 에 두세요');
+    expect(systemPrompt('repo', 8777, null, false)).toContain('임시 파일은 작업 디렉터리 안에 쓰고 끝나면 지우세요');
+    expect(systemPrompt('C:\\src\\repo', 8777, null, true)).toContain('작업 디렉터리(C:/src/repo)');
+    expect(systemPrompt('repo', 8777, null, true)).toContain('PowerShell 도구는 없습니다');
   });
 });
 
@@ -228,6 +237,10 @@ describe('플랫폼 관리: 접수·실행', () => {
     expect(req.overrides).toEqual({ model: 'opus', effort: 'high', timeoutMs: 7_200_000, maxTurns: 300, source: 'maintain' });
     expect(req.allowedTools).toContain('Bash(bun test --no-env-file --cwd server:*)');
     expect(req.systemAppend).toContain(`작업 디렉터리(${h.repo.replaceAll('\\', '/')})`); // 프롬프트는 / 로 적는다(Windows)
+    // 저장소 밖에서 쓸 수 있는 곳은 임시 파일 자리뿐이다(3.8.2): 만들어 두고, 엔진에 열어 달라고 넘기고, 프롬프트로 알린다
+    expect(req.writeDirs).toEqual([h.scratch]);
+    expect(existsSync(h.scratch)).toBe(true);
+    expect(req.systemAppend).toContain(`임시 파일은 ${h.scratch.replaceAll('\\', '/')} 에 두세요`);
     expect(h.log(t.id)).toEqual(
       expect.arrayContaining(['STATE 플랫폼 관리 요청 접수 → NEW', 'STATE NEW → RUNNING', 'CLAUDE ▶ 플랫폼 관리 세션 시작 (상한 120분/300턴)', 'STATE → DONE']),
     );

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { AgentTimeoutError, UsageLimitError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
 import { parseIssueSpec } from '../src/issue/agent-service.ts';
@@ -1000,5 +1000,37 @@ describe('이슈 에이전트: 명령과 화면', () => {
     const request: RunRequest = h.agent.requests[0]!;
     expect(request.systemAppend).toContain('참고 저장소(읽기 전용)');
     expect(request.systemAppend).toContain('- acme/lib (main 브랜치): ');
+    // 작업 디렉터리 밖에서 읽을 수 있는 곳은 참고 저장소뿐이다(3.8.2)
+    expect(request.readDirs).toEqual([resolve(join(h.git.root, 'acme__lib__ref', 'main'))]);
+    expect(request.writeDirs ?? []).toEqual([]);
+  });
+
+  test('참고 저장소: 수정·검증 리뷰어·변경 요약 세션에도 같은 자리를 연다(PR #46 검수 — 시험 빈틈)', async () => {
+    const h = setup({ projects: ['acme/shop', 'acme/lib'] }, [issue(1, { description: '## 참고 저장소\n- acme/lib' })]);
+    h.github.add('acme/lib', [], { defaultBranch: 'main' });
+    const ref = [resolve(join(h.git.root, 'acme__lib__ref', 'main'))];
+    // 수정 → 검증(독립 리뷰어)
+    await toReviewWait(h);
+    const [analyze, fix, verify] = h.agent.requests;
+    expect([analyze!.stage, fix!.stage, verify!.stage]).toEqual(['ANALYZE', 'FIX', 'VERIFY']);
+    for (const req of [analyze!, fix!, verify!]) {
+      expect(req.readDirs, req.stage).toEqual(ref);
+    }
+    // 요약이 없는 채 「진행」하면 요약 세션(ANALYZE)이 다시 돈다 — 그 세션도 같은 자리
+    const s = h.session(1);
+    s.changeSummary = null;
+    h.sessions.update(s);
+    h.agent.script.push(result(SUMMARY));
+    h.service.deliverReply('진행');
+    await h.settle();
+    const regen = h.agent.requests.at(-1)!;
+    expect(regen.prompt).toStartWith('작업트리의 변경을 보고 보고서를 작성하세요');
+    expect(regen.readDirs).toEqual(ref);
+  });
+
+  test('참고 저장소가 없으면 밖의 읽을 자리도 없다(분석·수정·검증·변경 요약 모두 같은 길)', async () => {
+    const h = setup();
+    await toDesignWait(h);
+    expect(h.agent.requests[0]!.readDirs).toEqual([]);
   });
 });

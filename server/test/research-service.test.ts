@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { AgentError, type RunRequest, type RunResult, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { ABORTED, DONE, FAILED, NEW, RUNNING } from '../src/research/job.ts';
@@ -128,6 +128,8 @@ describe('질의 실행', () => {
     expect(req!.cwd).toBe(join(h.git.root, 'acme__batch__ref', 'main'));
     expect([req!.sessionId, req!.resume, req!.stage]).toEqual(['sid-1', false, 'ANALYZE']);
     expect(req!.allowedTools).toContain('Read');
+    // 작업 디렉터리(첫 저장소) 밖에서 읽을 수 있는 곳은 함께 볼 저장소뿐이다(3.8.2 — 엔진이 그 폴더만 연다)
+    expect(req!.readDirs).toEqual([resolve(join(h.git.root, 'acme__api__ref', 'develop'))]);
     expect(req!.overrides).toEqual({ model: 'opus', effort: 'high', timeoutMs: 1_800_000, maxTurns: 60, source: 'research' });
     expect(req!.prompt).toBe('다음 질문에 대해 프로젝트 소스를 조사해 문서로 정리해 주세요.\n\n--- 질문 ---\nBatch job 목록 정리해줘');
     expect(req!.systemAppend).toContain('함께 볼 프로젝트');
@@ -256,7 +258,33 @@ describe('질의 실행', () => {
     expect(h.agent.requests[0]!.prompt).toContain('--- 첨부 이미지 ---');
     expect(h.agent.requests[0]!.prompt).toContain(`- ${join(h.attachRoot, String(j.id), '2.png').replaceAll('\\', '/')}`);
     expect(h.log(j.id)).toContain('INFO 첨부 이미지 2개');
+    // 첨부는 작업 디렉터리 밖이다 — 이 질의의 첨부 폴더만 읽게 연다
+    expect(h.agent.requests[0]!.readDirs).toEqual([join(h.attachRoot, String(j.id))]);
     expect(h.service.attachmentFile(j.id, '../1.png')).toBeNull();
+  });
+
+  test('후속 질문은 스레드의 앞 질문 첨부도 읽게 연다(같은 세션 맥락에 그 경로가 남아 있다)', async () => {
+    h = researchHarness();
+    h.agent.script.push(result(DOC));
+    const root = await h.service.submit({ question: '이 화면', projects: ['batch'], attachments: [h.service.stageAttachment(png())] });
+    await h.settle();
+    // 첨부 없는 후속 질문: 「그 스크린샷 다시 봐」가 앞 질문의 첨부를 읽어야 한다
+    h.agent.script.push(result(DOC));
+    const next = await h.service.submit({ question: '그 스크린샷 다시 봐', parentId: root.id });
+    await h.settle();
+    expect(h.job(next.id).attachments ?? '').toBe('');
+    expect(h.agent.requests[1]!.readDirs).toEqual([join(h.attachRoot, String(root.id))]);
+    // 후속 질문에도 첨부가 있으면 둘 다
+    h.agent.script.push(result(DOC));
+    const third = await h.service.submit({ question: '이것도', parentId: root.id, attachments: [h.service.stageAttachment(png())] });
+    await h.settle();
+    expect(h.agent.requests[2]!.readDirs).toEqual([join(h.attachRoot, String(root.id)), join(h.attachRoot, String(third.id))]);
+    // 다른 스레드의 첨부는 열지 않는다
+    h.agent.script.push(result(DOC));
+    const other = await h.service.submit({ question: '다른 질문', projects: ['batch'] });
+    await h.settle();
+    expect(h.agent.requests[3]!.readDirs).toEqual([]);
+    expect(other.rootId).toBe(other.id);
   });
 
   test('첨부를 옮기지 못하면 접수하지 않는다(질의가 대기열에 남지 않는다)', async () => {
@@ -411,6 +439,8 @@ describe('2차 검증', () => {
     expect(v.overrides).toEqual({ model: 'haiku', effort: 'low', timeoutMs: 1_800_000, maxTurns: 60, source: 'research' });
     expect(v.systemAppend).toStartWith('당신은 조사 문서의 사실 검증자입니다.');
     expect(v.systemAppend).toContain('\n- acme/batch (main): ');
+    // 검증자도 작성 세션과 같은 자리만 읽는다(저장소 하나·첨부 없음 → 밖의 자리 없음)
+    expect(v.readDirs).toEqual([]);
     expect(v.prompt).toEndWith(`--- 질문 ---\n목록\n\n--- 검증할 문서 ---\n${DOC}`);
     expect(h.log(j.id)).toContain('CLAUDE ▶ 2차 검증 시작 (haiku/low, 독립 세션)');
     expect(h.log(j.id)).toContain('CLAUDE ■ 2차 검증 완료 · PASS · 2턴 · 토큰 in=40 out=5 · 3s');
@@ -430,6 +460,19 @@ describe('2차 검증', () => {
     expect(fix.prompt).toEndWith('--- 검증자 지적 ---\n- job 은 4개다(Jobs.java:40 의 d 가 빠졌다)');
     expect(fix.prompt).toContain("'검증 반영:' 으로 시작하는 줄");
     expect(done.turns).toBe(9);
+  });
+
+  test('2차 검증과 지적 반영 세션도 작성 세션과 같은 밖의 자리를 연다(PR #46 검수 — 시험 빈틈)', async () => {
+    h = researchHarness({ ...verifyOn, projects: ['acme/batch', 'acme/api'] });
+    h.github.branchNames.set('acme/api', ['main']);
+    h.agent.script.push(result(DOC), result(FAIL), result(DOC));
+    const j = await h.service.submit({ question: '목록', projects: ['batch', 'api'], attachments: [h.service.stageAttachment(png())] });
+    await h.settle();
+    const expected = [resolve(join(h.git.root, 'acme__api__ref', 'main')), join(h.attachRoot, String(j.id))];
+    const [write, verify, revise] = h.agent.requests;
+    expect(write!.readDirs).toEqual(expected);
+    expect(verify!.readDirs).toEqual(expected);
+    expect([revise!.resume, revise!.readDirs]).toEqual([true, expected]);
   });
 
   test('이슈 초안의 지적 반영은 검증 메모가 섞이지 않는 틀을 쓴다', async () => {
