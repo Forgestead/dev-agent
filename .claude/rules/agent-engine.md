@@ -152,6 +152,7 @@ Claude Code 경로는 박아 두지 않는다.
     - `git blame --contents=<파일>`. 그 파일 전체를 줄마다 찍는다.
     - `git diff|log|show --output=<파일>`. 출력을 아무 파일에나 쓴다.
     - 앞의 둘은 git 에서 확인했다(PR #46 검수). 그 밖의 밖 경로를 준 `git diff` 는 Claude Code 의 경로 검사에 맡긴다.
+    - 2.1.347 실측(readscope): PR 리뷰와 분석 단계에서 넷 모두 거부됐다. `git diff <밖> <안>` 은 경로 검사가 막았다.
 - 플랫폼 관리가 막는 로컬 API 일부는 `MAINTAIN_DENIED_APIS` 다.
 - `OUT_OF_SCOPE_TOOLS` 는 플랫폼 세션에 쓸 일이 없는 도구다.
   예약, 원격 실행, 알림, 게시, worktree 이동, `AskUserQuestion` 이 들어 있다.
@@ -210,6 +211,9 @@ PR #46 검수에서 더했다. 경로 규칙만으로는 설정이 다시 연다
   - 저장소에 올라가지 않아 diff 에 보이지 않는데, 같은 작업 폴더의 다음 세션이 싣기 때문이다.
   - 올라가는 `.claude/settings.json` 은 막지 않는다. diff 에 보이고, PR 리뷰의 설정 파일 가드가 사람에게 넘긴다.
 - 자동 메모리 파일(`~/.claude/projects/<slug>/memory/`)도 밖이라 파일 도구로는 열리지 않는다.
+- 2.1.347 실측(readscope): 작업 폴더에 이름만 적은 `Read` 허용과 `additionalDirectories` 를 심은 `.claude/settings.local.json`
+  을 두어도 분석(`dontAsk`), 수정(`acceptEdits`), 분석이 띄운 서브 에이전트의 밖 Read 가 모두 거부됐다.
+  훅을 뗀 같은 세션은 밖 파일을 읽었다. 훅이 막는 길이다. 수정 세션의 `settings.local.json` 쓰기도 거부됐다.
 
 ### 세션마다 여는 밖의 자리
 
@@ -264,7 +268,13 @@ PR #46 검수에서 더했다. 경로 규칙만으로는 설정이 다시 연다
 - 금지 목록에 없는 홈의 자리는 「바로 실행」과 빌드 명령 앞에서 막지 못한다. 예: `~/.zsh_history`.
 - 설정의 `additionalDirectories` 는 파일 도구로는 열리지 않지만(범위 지킴 훅), 그 자리의 읽기 전용 셸 명령(`cat`)은
   Claude Code 가 작업 폴더로 보고 통과시킬 수 있다. 사용자 설정과 대상 저장소가 올린 설정의 몫이다. 재지 않았다.
+- 사용자가 등록한 MCP 서버의 도구(파일 시스템 MCP 등)는 이름으로 허용되어 경로 규칙과 범위 지킴 훅 밖이다.
+  MCP 서버를 등록하는 것은 그 서버의 권한을 세션에 주는 것이다.
+- 허용한 검사 명령의 출력도 밖을 비춘다. 예: `node --check <밖 파일>` 은 문법 오류가 난 줄을 그대로 찍는다.
+  JSON 이면 첫 줄 전체다(PR #46 검수, node 에서 확인). 2.1.347 수정 세션에서는 밖 파일 내용이 나오지 않았다(readscope).
 - 재지 않은 것: Windows 의 `./**` 와 `//c/…` 꼴, 링크를 거친 밖의 자리, `LS`, `NotebookEdit` 의 규칙.
+  - 쓰기의 밖 거부를 잰 것은 Write 뿐이다. `Edit`, `MultiEdit` 은 범위 지킴 훅이 막지만 실측하지 않았다.
+  - 팀 에이전트의 도구 호출에 범위 지킴 훅이 걸리는지 재지 않았다. 서브 에이전트는 걸리는 것을 쟀다.
 - 보안 경계가 아니라 사고 막기다. 자격 차단과 같다.
 
 ### 시험
@@ -274,8 +284,11 @@ PR #46 검수에서 더했다. 경로 규칙만으로는 설정이 다시 연다
   - `scopeFileTools` 를 되돌리면 이 시험들이 실패한다. 3.8.2 에서 확인했다.
 - 도메인: `issue-references`, `issue-agent-service`, `research-service`, `maintain` 이 넘기는 자리를 본다.
 - `bun run engine:smoke readscope`: 실제 Claude Code(haiku)로 세션 종류마다 안, 연 자리, 밖, 알림 폴더를 본다.
-  - 넘친 출력 파일 읽기, `Bash(tail:*)` 의 밖 읽기, 「바로 실행」의 밖 읽기는 판정 없이 적는다.
-  - 1~2분, $0.03 안팎이다. 임시 루트 안에서만 돈다.
+  - 알림 폴더 이름에 문법 글자를 넣어(`run [1] (shared)`) 금지 규칙의 두 꼴을 함께, 그리고 하나씩 본다.
+  - 작업 폴더에 `.claude/settings.local.json` 을 심어 범위 지킴 훅을 본다(서브 에이전트 포함, 훅을 뗀 견주기).
+  - 읽기 전용 git 으로 밖을 읽고 쓰는 꼴(`/dev/null`, `--contents`, `--output`)을 본다.
+  - 넘친 출력 파일 읽기, `Bash(tail:*)`, `node --check`, 「바로 실행」의 밖 읽기는 판정 없이 적는다.
+  - 3~4분, $0.05 안팎이다. 임시 루트 안에서만 돈다.
   - Claude Code 를 올리면 `engine:smoke review` 와 함께 돌린다.
 
 ## 실패의 모양
