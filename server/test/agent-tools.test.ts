@@ -398,7 +398,8 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     const runDir = resolve('/opt/fs-run');
     const d = disallowedTools('FIX', false, true, true, { runDir });
     expect(d).toContain(FORGESTEAD_HOME_READ);
-    expect(d).toContain(`Read(/${runDir}/**)`);
+    // 이 OS 의 절대 경로 꼴(Windows 는 //c/…)
+    expect(d).toContain(`Read(${dirRules(runDir)[0]})`);
     // 비우면 홈 아래만
     expect(disallowedTools('FIX', false, true, true, { runDir: null }).filter((t) => t.startsWith('Read(//') && !t.includes('.env'))).toEqual([]);
   });
@@ -423,20 +424,11 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
   test('밖의 읽을 자리는 읽기 도구에만, 쓰는 자리는 읽기·쓰기 도구에 절대 경로 규칙으로', () => {
     const ref = resolve('/work/shop__ref/main');
     const tmp = resolve('/work/maintain-tmp');
+    const [r, t] = [dirRules(ref)[0]!, dirRules(tmp)[0]!];
     const out = scopeFileTools(['Read', 'Grep', 'Write', 'Bash(git log:*)'], { readDirs: [ref], writeDirs: [tmp] });
-    expect(out).toEqual([
-      'Read(./**)',
-      `Read(/${ref}/**)`,
-      `Read(/${tmp}/**)`,
-      'Grep(./**)',
-      `Grep(/${ref}/**)`,
-      `Grep(/${tmp}/**)`,
-      'Write(./**)',
-      `Write(/${tmp}/**)`,
-      'Bash(git log:*)',
-    ]);
+    expect(out).toEqual(['Read(./**)', `Read(${r})`, `Read(${t})`, 'Grep(./**)', `Grep(${r})`, `Grep(${t})`, 'Write(./**)', `Write(${t})`, 'Bash(git log:*)']);
     // 참고 저장소에는 쓰지 못한다
-    expect(out).not.toContain(`Write(/${ref}/**)`);
+    expect(out).not.toContain(`Write(${r})`);
   });
 
   test('이름만 적은 파일 도구가 결과에 남지 않는다(어떤 설정이 와도)', () => {
@@ -461,9 +453,10 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
     const tmp = mkdtempSync(join(tmpdir(), 'dev-agent-rules-'));
     try {
       const real = realpathSync.native(tmp);
-      const rules = dirRules(tmp, false);
-      expect(rules[0]).toBe(`/${tmp}/**`);
-      expect(rules).toContain(`/${real}/**`);
+      const rules = dirRules(tmp);
+      expect(rules[0]).toStartWith('//');
+      expect(rules[0]).toEndWith('/**');
+      expect(rules).toContain(dirRules(real)[0]!);
       expect(rules.length).toBe(real === tmp ? 1 : 2);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
@@ -507,9 +500,11 @@ describe('「확인 후 실행」의 파일 도구 경로 판정(3.8.2)', () => 
       // 이름만 비슷한 옆 폴더
       mkdirSync(`${cwd}-other`);
       expect(insideDirs(`${cwd}-other/a.txt`, cwd, [cwd])).toBe(false);
-      // 작업 폴더 안의 링크가 밖을 가리키면 밖이다
-      symlinkSync(outside, join(cwd, 'link'));
-      expect(insideDirs('link/secret.txt', cwd, [cwd])).toBe(false);
+      // 작업 폴더 안의 링크가 밖을 가리키면 밖이다(Windows 는 링크를 만들 권한이 없을 수 있어 건너뛴다)
+      if (process.platform !== 'win32') {
+        symlinkSync(outside, join(cwd, 'link'));
+        expect(insideDirs('link/secret.txt', cwd, [cwd])).toBe(false);
+      }
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

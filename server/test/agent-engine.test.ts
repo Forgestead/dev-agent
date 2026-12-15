@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { AgentError, AgentTimeoutError, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { expectedClaudeCodeVersion, isModelUnavailable, type McpSelection, SDK_VERSION } from '../src/agent/claude/sdk-agent.ts';
+import { dirRules } from '../src/agent/claude/tools.ts';
 import type { AgentConfig } from '../src/config/config.ts';
 import { ABORTED, CONFIG, closeEngines, engine, init, type Message, ok, rate, request, RESETS_AT, result, type Script, SESSION, text, toolResult, toolUse, wait } from './support/engine-harness.ts';
 
@@ -238,7 +239,7 @@ describe('세션의 읽기 범위(3.8.2)', () => {
       const o = call.options;
       const name = kinds[i]!.name;
       expect(o.allowedTools!.filter((t) => FILE_TOOLS.includes(t)), name).toEqual([]);
-      expect(o.disallowedTools, name).toEqual(expect.arrayContaining(['Read(~/.forgestead/**)', `Read(/${RUN}/**)`, 'Read(~/.ssh/**)', 'Bash(git diff --no-index:*)']));
+      expect(o.disallowedTools, name).toEqual(expect.arrayContaining(['Read(~/.forgestead/**)', `Read(${dirRules(RUN)[0]})`, 'Read(~/.ssh/**)', 'Bash(git diff --no-index:*)']));
     });
     // PR 리뷰 단계는 요청의 목록을 무시하고 작업트리 안만 읽는다(스킬 폴더도 열지 않는다)
     expect(e.calls[6]!.options.allowedTools!.filter((t) => t.startsWith('Read('))).toEqual(['Read(./**)']);
@@ -248,16 +249,11 @@ describe('세션의 읽기 범위(3.8.2)', () => {
     const e = engine([ok(), ok()], { skillsDir: SKILLS });
     await e.agent.run(request({ allowedTools: ['Read', 'Grep', 'Bash(git log:*)'], readDirs: ['/work/repos/shop__ref/main'] }));
     await e.agent.run(request({ stage: 'FIX', allowedTools: ['Read', 'Write'], writeDirs: ['/work/maintain-tmp'], overrides: { source: 'maintain' } }));
-    expect(e.calls[0]!.options.allowedTools).toEqual([
-      'Read(./**)',
-      'Read(//work/repos/shop__ref/main/**)',
-      `Read(/${SKILLS}/**)`,
-      'Grep(./**)',
-      'Grep(//work/repos/shop__ref/main/**)',
-      `Grep(/${SKILLS}/**)`,
-      'Bash(git log:*)',
-    ]);
-    expect(e.calls[1]!.options.allowedTools).toEqual(['Read(./**)', `Read(/${SKILLS}/**)`, 'Read(//work/maintain-tmp/**)', 'Write(./**)', 'Write(//work/maintain-tmp/**)']);
+    // 이 OS 의 절대 경로 꼴(POSIX 는 //work/…, Windows 는 //c/work/…)
+    const [ref, skills, tmp] = ['/work/repos/shop__ref/main', SKILLS, '/work/maintain-tmp'].map((d) => dirRules(d)[0]!);
+    expect(ref).toEndWith('/work/repos/shop__ref/main/**');
+    expect(e.calls[0]!.options.allowedTools).toEqual(['Read(./**)', `Read(${ref})`, `Read(${skills})`, 'Grep(./**)', `Grep(${ref})`, `Grep(${skills})`, 'Bash(git log:*)']);
+    expect(e.calls[1]!.options.allowedTools).toEqual(['Read(./**)', `Read(${skills})`, `Read(${tmp})`, 'Write(./**)', `Write(${tmp})`]);
   });
 
   test('「확인 후 실행」: 밖의 자리 안의 읽기는 묻지 않고, 그 밖은 묻는다', async () => {

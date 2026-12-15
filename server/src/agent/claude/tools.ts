@@ -2,7 +2,7 @@ import { WORK_DIR_RULE } from '@forgestead/agent-core/claude/path-rules.ts';
 import { log } from '@forgestead/agent-core/log.ts';
 import { realPath, realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
 import { homedir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve, win32 } from 'node:path';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
 
 import type { Permission, Stage } from '../coding-agent.ts';
 
@@ -94,7 +94,7 @@ export function dirRules(dir: string, windows: boolean = process.platform === 'w
 }
 
 function dirRule(dir: string, windows: boolean): string | null {
-  let posix: string;
+  let path: string;
   if (windows) {
     if (!win32.isAbsolute(dir)) {
       return null;
@@ -104,18 +104,18 @@ function dirRule(dir: string, windows: boolean): string | null {
     if (drive === null) {
       return null; // 네트워크 경로(\\server\share) 등
     }
-    posix = `/${drive[1]!.toLowerCase()}/${drive[2]!.replaceAll('\\', '/')}`;
+    path = `/${drive[1]!.toLowerCase()}/${drive[2]!.replaceAll('\\', '/')}`;
   } else {
-    if (!isAbsolute(dir)) {
+    if (!posix.isAbsolute(dir)) {
       return null;
     }
-    posix = resolve(dir);
+    path = posix.resolve(dir);
   }
-  posix = posix.replace(/\/+$/, '');
-  if (posix === '' || PATTERN_CHARS.test(posix)) {
+  path = path.replace(/\/+$/, '');
+  if (path === '' || PATTERN_CHARS.test(path)) {
     return null;
   }
-  return `/${posix}/**`;
+  return `/${path}/**`;
 }
 
 /**
