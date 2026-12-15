@@ -438,8 +438,9 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
   });
 
   test('경로 규칙: POSIX 는 `//<절대 경로>/**`, Windows 는 드라이브를 `//c/…` 로, 쓸 수 없는 경로는 빈 목록', () => {
-    expect(dirRules('/home/u/work/ref', false)).toEqual(['//home/u/work/ref/**']);
-    expect(dirRules('/home/u/work/ref/', false)).toEqual(['//home/u/work/ref/**']);
+    // 없는 최상위 폴더를 쓴다(macOS 의 /home 은 자동 마운트라 실제 경로를 구하는 데 몇 초가 걸릴 수 있다)
+    expect(dirRules('/dev-agent-none/u/work/ref', false)).toEqual(['//dev-agent-none/u/work/ref/**']);
+    expect(dirRules('/dev-agent-none/u/work/ref/', false)).toEqual(['//dev-agent-none/u/work/ref/**']);
     expect(dirRules('C:\\Users\\u\\work\\ref', true)).toEqual(['//c/Users/u/work/ref/**']);
     expect(dirRules('relative/dir', false)).toEqual([]);
     expect(dirRules('\\\\server\\share\\x', true)).toEqual([]);
@@ -536,7 +537,7 @@ describe('「확인 후 실행」의 파일 도구 경로 판정(3.8.2)', () => 
 
 describe('「확인 후 실행」의 넘친 출력 파일(3.8.2)', () => {
   test('이 세션의 tool-results 아래를 읽는 Read 만 묻지 않는다', () => {
-    const config = resolve('/home/u/.claude');
+    const config = resolve('/dev-agent-none/u/.claude');
     const sid = '11111111-2222-4333-8444-555555555555';
     const own = (file_path: string, tool = 'Read', session = sid) => ownToolResult(tool, { file_path }, '/work/repo', session, config);
     expect(own(`${config}/projects/-work-repo/${sid}/tool-results/b47sqxywg.txt`)).toBe(true);
@@ -551,7 +552,7 @@ describe('「확인 후 실행」의 넘친 출력 파일(3.8.2)', () => {
   });
 
   test('비슷한 이름·다른 깊이·위로 빠져나가는 경로는 열지 않는다', () => {
-    const config = resolve('/home/u/.claude');
+    const config = resolve('/dev-agent-none/u/.claude');
     const sid = '11111111-2222-4333-8444-555555555555';
     const own = (file_path: string) => ownToolResult('Read', { file_path }, '/work/repo', sid, config);
     for (const path of [
