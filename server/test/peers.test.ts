@@ -101,6 +101,8 @@ describe('기동 조립의 플랫폼 라우트', () => {
         { id: 'research', name: 'Research Agent', label: '연구', current: false, running: false, url: null, port: null, version: null },
         { id: 'video', name: 'Video Agent', label: '영상', current: false, running: false, url: null, port: null, version: null },
       ],
+      // 찾기가 켜졌는가(core 0.1.3). 화면이 「찾기를 꺼 두었습니다」를 가른다
+      discovery: true,
     });
     expect((await get(h, '/api/platforms/self')).body).toEqual({ id: 'dev', name: 'Dev Agent', version: pkg.version });
     const platform = await get(h, '/api/platform');
@@ -125,7 +127,7 @@ describe('기동 조립의 플랫폼 라우트', () => {
     expect(body.platforms[2].running).toBe(false);
   });
 
-  test('FORGESTEAD_PEERS=off: 자기 소개를 달지 않고(404) 다른 제품은 떠 있어도 꺼짐으로 본다', async () => {
+  test('FORGESTEAD_PEERS=off: 자기 소개를 달지 않고(404) 다른 제품은 떠 있어도 꺼짐으로 본다. discovery 는 false', async () => {
     const dir = runDir();
     research(dir);
     const h = handler({ FORGESTEAD_RUN_DIR: dir, FORGESTEAD_PEERS: 'off' });
@@ -136,6 +138,8 @@ describe('기동 조립의 플랫폼 라우트', () => {
       ['research', false],
       ['video', false],
     ]);
+    // 화면은 이 값으로 다른 줄을 「꺼짐」이 아니라 「찾지 않음」으로 그린다
+    expect(body.discovery).toBe(false);
   });
 });
 
