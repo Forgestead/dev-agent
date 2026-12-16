@@ -132,7 +132,7 @@ package.json 의 `test` 스크립트를 돌린다. PR #23 검수에서 실측했
 「재시작 적용」을 띄울지는 `/api/maintain/status` 의 두 값으로 정한다.
 
 - 값: `builtAt`, `restartNeeded`.
-- 코드: `maintain/program.ts` 의 `devProgram`. core `thisProgram` 이 판단하고, 소스로 돌면 아래 두 폴더를 함께 넘긴다.
+- 코드: `maintain/program.ts` 의 `devProgram`. 실행 파일이면 core `platform/running-build.ts` 의 `thisProgram` 그대로다.
 
 아래 둘을 모두 만족하면 띄운다.
 
