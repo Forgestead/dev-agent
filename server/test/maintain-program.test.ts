@@ -89,6 +89,34 @@ describe('「재시작 적용」 판단(소스 실행)', () => {
     expect(none.changed()).toBe(false);
   });
 
+  test('소스 폴더는 볼 때마다 다시 푼다(bun link 로 잇던 core 를 bun install 로 되돌려도 새 폴더를 본다)', () => {
+    const dev = join(root, 'dev-late');
+    const linked = join(root, 'core-linked');
+    const installed = join(root, 'core-installed');
+    source(dev, 1_000);
+    source(linked, 1_000);
+    const installedFile = source(installed, 1_000);
+    let core = linked;
+    let asked = 0;
+    const program = devProgram({
+      dirs: () => {
+        asked += 1;
+        return [dev, core];
+      },
+      compiled: false,
+    });
+    // 만들 때는 풀지 않는다(core 를 못 풀어도 기동은 된다 — 상태를 볼 때 푼다)
+    expect(asked).toBe(0);
+    expect(program.changed()).toBe(false);
+    // core 가 다른 폴더로 풀리게 됐고(bun install), 그 폴더의 파일은 띄운 뒤의 것이다
+    core = installed;
+    const now = Date.now() / 1000;
+    utimesSync(installedFile, now, now);
+    expect(program.changed()).toBe(true);
+    expect(program.builtAt()).toBeGreaterThan(program.startedAt);
+    expect(asked).toBe(3);
+  });
+
   test('실행 파일로 돌면 폴더를 찾지 않고 core 의 판단(실행 파일이 바뀌었는가)을 그대로 쓴다', () => {
     let asked = 0;
     const program = devProgram({
