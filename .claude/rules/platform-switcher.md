@@ -55,6 +55,10 @@ Claude 세션(이슈, 질의, 작업 공간, 플랫폼 관리)의 환경에는 �
   - 초점이 줄에 있으면 창이 열리기 전에 단추로 옮겨 둔다. 모달 창은 열 때의 초점을 닫을 때 돌려준다.
     숨은 줄이면 초점이 문서 처음으로 떨어졌다(Alt+M). 상단바의 효과가 `Maintain` 보다 먼저 돌아서 된다.
 - 응답은 `isPlatformsResponse` 로 모양을 본 뒤 그린다. 모양이 다르면 불러오기 실패로 본다.
+  `discovery` 는 없거나(core 0.1.2 서버) boolean 이어야 한다.
+- 응답의 `discovery` 가 `false` 면(서버가 `FORGESTEAD_PEERS=off`) `psnote warn` 안내 `DISCOVERY_OFF_NOTE` 를 보이고,
+  다른 줄은 `unknown`, 점 `off`, 상태 글 `DISCOVERY_OFF_TEXT` 로 그린다. 꺼짐 글(`OFF_TEXT`)은 「실행하면 옮겨 갈 수
+  있다」고 잘못 안내하므로 쓰지 않는다. 칸이 없으면 켜짐으로 본다(`=== false` 로만 본다). research, video 와 같은 규칙이다.
 - 떠 있는 다른 제품만 `href` 가 있는 링크다. 다른 출처라 셸의 링크 가로채기가 건드리지 않는다.
 - 이 PC 에서 연 화면인지는 `isLocalPage` 가 정한다. 세 제품이 같은 규칙이다.
   - 호스트가 `127.0.0.1` 또는 `localhost` 이고, 응답의 `current` 줄 `port` 가 화면 포트와 같아야 한다.
@@ -85,7 +89,8 @@ Claude 세션(이슈, 질의, 작업 공간, 플랫폼 관리)의 환경에는 �
 - e2e TC-055 는 `e2e/core/platform-switcher.spec.ts` 다. 390px, 660px 넘침도 본다.
   - Alt+M 초점 시험은 QA 인스턴스가 플랫폼 관리를 꺼 두므로 `/api/maintain`, `/api/maintain/status` 를 목으로 준다.
   - 글자 대비 시험은 계산된 색과 칠한 바탕으로 잰다. 코드: `menuContrast`.
-  - QA 인스턴스는 찾기를 꺼 두므로 떠 있는 제품은 `page.route` 로 목 응답을 준다.
+  - QA 인스턴스는 찾기를 꺼 두므로 떠 있는 제품은 `page.route` 로 목 응답을 준다. 목 응답에는 `discovery` 가 없다(켜짐).
+  - 목 응답 없이 연 메뉴는 「찾기 꺼짐」 안내와 「찾지 않음」 줄을 본다. 대비 시험도 그 안내를 잰다.
   - 목 응답의 주소는 열지 않는다. 그 포트에 실제 제품이 떠 있을 수 있다.
 - 메뉴 스크린샷은 여는 움직임(130ms)이 끝난 뒤에 찍는다. 바로 찍으면 메뉴가 반투명으로 찍힌다. 실측이다.
   - 코드: `settled`.

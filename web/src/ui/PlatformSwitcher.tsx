@@ -37,7 +37,7 @@ export function PlatformSwitcher({ active }: { readonly active: string }) {
     api.platforms().then(
       (r) => {
         if (seq.current === mine) {
-          setLoad(isPlatformsResponse(r) ? { kind: 'ok', platforms: r.platforms } : { kind: 'error' });
+          setLoad(isPlatformsResponse(r) ? { kind: 'ok', platforms: r.platforms, discovery: r.discovery } : { kind: 'error' });
         }
       },
       () => {

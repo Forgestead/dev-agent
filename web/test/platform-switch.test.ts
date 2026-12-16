@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import type { PlatformStatus } from '@api/peers.ts';
 
 import {
+  DISCOVERY_OFF_NOTE,
+  DISCOVERY_OFF_TEXT,
   isLocalPage,
   isPlatformsResponse,
   isThisPc,
@@ -170,5 +172,60 @@ describe('응답 모양', () => {
     expect(isPlatformsResponse(null)).toBe(false);
     expect(isPlatformsResponse({ platforms: [{ ...research, running: 'yes' }] })).toBe(false);
     expect(isPlatformsResponse({ platforms: [{ ...research, port: '8780' }] })).toBe(false);
+  });
+
+  test('discovery 는 없거나(0.1.2 서버) boolean 이어야 한다', () => {
+    expect(isPlatformsResponse({ platforms: list, discovery: true })).toBe(true);
+    expect(isPlatformsResponse({ platforms: list, discovery: false })).toBe(true);
+    for (const discovery of ['false', 0, null, {}]) {
+      expect(isPlatformsResponse({ platforms: list, discovery }), JSON.stringify(discovery)).toBe(false);
+    }
+  });
+});
+
+describe('찾기를 꺼 둔 인스턴스(discovery: false)', () => {
+  const offList = [dev, { ...research, running: false, url: null, port: null, version: null }, video];
+
+  test('문구는 세 제품이 같다', () => {
+    expect(REMOTE_NOTE).toBe('이 PC(127.0.0.1)에서 열었을 때만 다른 플랫폼으로 옮겨 갈 수 있습니다');
+    expect(LOAD_ERROR).toBe('플랫폼 목록을 불러오지 못했습니다');
+    expect(OFF_TEXT).toBe('꺼짐 · 실행하면 여기서 옮겨 갈 수 있습니다');
+    expect(DISCOVERY_OFF_NOTE).toBe('다른 플랫폼 찾기를 꺼 두었습니다(FORGESTEAD_PEERS=off)');
+    expect(DISCOVERY_OFF_TEXT).toBe('찾지 않음 · 상태를 알 수 없음');
+  });
+
+  test('안내 한 줄을 보이고, 다른 줄은 「꺼짐 · 실행하면 옮겨 갈 수 있다」가 아니라 「찾지 않음」으로 비활성', () => {
+    const v = switchView({ kind: 'ok', platforms: offList, discovery: false }, at('127.0.0.1'));
+    expect(v.notes).toEqual([{ cls: 'warn', text: DISCOVERY_OFF_NOTE }]);
+    expect(v.retry).toBe(false);
+    expect(v.rows).toEqual([
+      { id: 'dev', name: 'Dev Agent', label: '개발', kind: 'current', href: null, dot: 'on', status: '떠 있음 · v3.8.0' },
+      { id: 'research', name: 'Research Agent', label: '연구', kind: 'unknown', href: null, dot: 'off', status: DISCOVERY_OFF_TEXT },
+      { id: 'video', name: 'Video Agent', label: '영상', kind: 'unknown', href: null, dot: 'off', status: DISCOVERY_OFF_TEXT },
+    ]);
+    expect(v.rows.some((r) => r.status === OFF_TEXT)).toBe(false);
+  });
+
+  test('응답에 떠 있는 줄이 섞여 와도 옮겨 가지 않는다(찾지 않은 것으로 본다)', () => {
+    const v = switchView({ kind: 'ok', platforms: list, discovery: false }, at('127.0.0.1'));
+    expect(v.rows.map((r) => [r.id, r.kind, r.href, r.status])).toEqual([
+      ['dev', 'current', null, '떠 있음 · v3.8.0'],
+      ['research', 'unknown', null, DISCOVERY_OFF_TEXT],
+      ['video', 'unknown', null, DISCOVERY_OFF_TEXT],
+    ]);
+  });
+
+  test('이 PC 밖에서 열었으면 안내 둘(이 PC 밖, 찾기 꺼짐)', () => {
+    expect(switchView({ kind: 'ok', platforms: offList, discovery: false }, at('devbox')).notes).toEqual([
+      { cls: 'warn', text: REMOTE_NOTE },
+      { cls: 'warn', text: DISCOVERY_OFF_NOTE },
+    ]);
+  });
+
+  test('discovery 가 true 이거나 없으면(0.1.2 서버) 켜진 것으로 본다. false 일 때만 꺼짐이다', () => {
+    const before = switchView({ kind: 'ok', platforms: list }, at('127.0.0.1'));
+    expect(switchView({ kind: 'ok', platforms: list, discovery: true }, at('127.0.0.1'))).toEqual(before);
+    expect(before.notes).toEqual([]);
+    expect(before.rows.map((r) => r.kind)).toEqual(['current', 'go', 'off']);
   });
 });
