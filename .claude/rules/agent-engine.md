@@ -29,10 +29,16 @@ paths:
 | `review-parse.ts`   | PR 리뷰: 원문 풀기                            |
 | `review-prompts.ts` | PR 리뷰: 프롬프트                             |
 
-엔진이 쓰는 부품은 core `claude/` 에 있다.
-스트림 해석 `stream.ts`, 세션 환경 `session-env.ts`, Claude Code 찾기 `locator.ts`, 버전 확인 `probe.ts`,
-실행 타입과 오류 `types.ts` 다. `coding-agent.ts` 가 타입과 오류를 다시 내보낸다.
-core 의 실행기 `runClaude` 는 dev 엔진이 아직 쓰지 않는다.
+한 번 실행하는 부분(SDK 호출, 상한, 중단, 프로세스 정리, 두 문의 훅)은 core 실행기의 `runClaudeOnce`(core 0.3.0)다.
+`sdk-agent.ts` 의 `#runOnce` 는 단계 정책으로 요청을 만들고, 결과로 사용량을 적고 한도를 가린다.
+모델 대체(`#withFallback`), PR 리뷰의 차례(`review.ts`), `kill(sessionId)` 레지스트리, `/code-review` 확인은 dev 에 남는다.
+
+- 금지 목록은 `tools.ts` 한 곳이다. 실행기에 `defaultDisallowed: false` 로 넘겨 core 기본 금지를 더하지 않는다.
+  core 기본 금지는 서브, 팀 에이전트를 늘 막아 설정 토글이 듣지 않게 된다.
+- PR 리뷰만 `isolated: true`(사용자, 프로젝트 설정을 싣지 않음)다. 나머지 세션은 `isolated: false` 다.
+- 활동 이벤트는 `toolDetail: false` 다(화면이 쓰는 dev 꼴).
+
+엔진이 쓰는 그 밖의 부품도 core `claude/` 에 있다. `coding-agent.ts` 가 타입과 오류를 다시 내보낸다.
 
 ## Claude Code 찾기
 
@@ -200,7 +206,7 @@ PR #46 검수에서 더했다. 경로 규칙만으로는 설정이 다시 연다
 
 - 허용 목록을 쓰는 세션(분석, 수정, 검증 리뷰어, 질의, 플랫폼 관리)은 사용자와 대상 저장소의 Claude Code 설정을 싣는다.
   - 그 설정의 이름만 적은 `Read` 허용이나 `additionalDirectories` 가 `scopeFileTools` 의 경로 규칙과 합쳐진다.
-- 그래서 그 세션들에 PreToolUse 훅을 건다. 코드: `sdk-agent.ts` 의 `#guardScope`, `tools.ts` 의 `scopeGuardDecision`.
+- 그래서 그 세션들에 PreToolUse 훅을 건다. 코드: `sdk-agent.ts` 의 `#scopeGuard`(core 실행기의 `guard`), `tools.ts` 의 `scopeGuardDecision`.
   - 파일 도구 호출이 작업 폴더와 연 자리 밖이면 `deny` 를 돌려준다. 훅의 거부는 설정의 허용보다 앞선다.
   - 설정(`*_TOOLS`)에 일부러 적은 경로 규칙의 고정된 앞부분은 연다. 코드: `explicitRuleRoots`.
   - 같은 세션의 넘친 출력 파일은 연다. 훅 입력의 `session_id`(포크)도 주인으로 본다.
