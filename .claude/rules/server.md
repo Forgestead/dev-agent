@@ -82,7 +82,7 @@ paths:
 #### 처리되지 않은 오류
 
 대상은 `uncaughtException`, `unhandledRejection` 이다.
-`main.ts` 의 `fatal` 이 스택을 `log.error` 로 남긴 뒤 1 로 끝낸다.
+`main.ts` 가 부르는 core `boot/startup.ts` 의 `exitOnUnhandled` 가 스택을 `log.error` 로 남긴 뒤 1 로 끝낸다.
 
 - 처리기가 없을 때의 Bun 도 1 로 끝낸다. 실측이다.
   그래서 종료 코드는 그대로다.

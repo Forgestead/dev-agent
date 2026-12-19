@@ -1,10 +1,8 @@
 ---
 paths:
   - "server/src/http/system-routes.ts"
-  - "server/src/boot/shutdown.ts"
   - "server/release/dev-agent.service"
   - "server/test/system-routes.test.ts"
-  - "server/test/shutdown.test.ts"
 ---
 
 # 재시작과 종료
@@ -112,4 +110,4 @@ DB 의 병합 시도 기록과 같은 head 로 병합돼 있으면, 시도한 �
 Bun 은 처리되지 않은 거부가 있으면 코드 1 로 끝난다. 실측이다.
 코드 0 인 「종료」가 1 로 끝나면 systemd 가 다시 띄운다.
 
-코드: `boot/shutdown.ts` 의 `makeShutdown`
+코드: core `boot/shutdown.ts` 의 `makeShutdown`(`main.ts` 가 단계를 넘긴다)

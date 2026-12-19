@@ -1,10 +1,11 @@
 import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
+import { coreSourceDir } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { coreSourceDir, DEV_SOURCE_DIR, devProgram, sourceDirs } from '../src/maintain/program.ts';
+import { DEV_SOURCE_DIR, devProgram, sourceDirs } from '../src/maintain/program.ts';
 
 const root = realPath(mkdtempSync(join(tmpdir(), 'dev-agent-program-')));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -32,22 +33,6 @@ describe('소스 실행에서 볼 폴더', () => {
     expect(existsSync(join(dirs[1]!, 'platform', 'running-build.ts'))).toBe(true);
     expect(dirs[1]).toBe(realPath(dirs[1]!));
     expect(dirs[1]).toBe(coreSourceDir());
-  });
-
-  test('core 는 모듈 해석으로 찾는다 — node_modules 가 링크(bun link)여도 실제 폴더', () => {
-    // 가짜 패키지: <root>/linked/node_modules/@forgestead/agent-core → <root>/real-core
-    const real = join(root, 'real-core');
-    source(join(real, 'src'), 1_000);
-    writeFileSync(join(real, 'src', 'log.ts'), '');
-    writeFileSync(join(real, 'package.json'), JSON.stringify({ name: '@forgestead/agent-core', exports: { './*': './src/*' } }));
-    const scope = join(root, 'linked', 'node_modules', '@forgestead');
-    mkdirSync(scope, { recursive: true });
-    // Windows 는 관리자 권한 없이 만들 수 있는 junction 으로(다른 OS 는 이 종류를 무시하고 심볼릭 링크)
-    symlinkSync(real, join(scope, 'agent-core'), 'junction');
-    const from = join(root, 'linked', 'src');
-    mkdirSync(from, { recursive: true });
-    expect(sameFile(coreSourceDir(from), join(real, 'src'))).toBe(true);
-    expect(coreSourceDir(from)).toBe(realPath(join(real, 'src')));
   });
 });
 
