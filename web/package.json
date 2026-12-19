@@ -6,8 +6,11 @@
     "dev": "bun --no-env-file --bun vite",
     "build": "bun --no-env-file --bun vite build",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --no-env-file"
+    "test": "bun test --no-env-file",
+    "lint": "bun --bun eslint . && bun --bun prettier --check .",
+    "format": "bun --bun eslint --fix . && bun --bun prettier --write ."
   },
+  "prettier": "../server/node_modules/@forgestead/agent-core/src/lint/prettier.json",
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -17,7 +20,11 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-simple-import-sort": "14.0.0",
+    "prettier": "3.10.3",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
     "vite": "8.4.1"
   }
 }

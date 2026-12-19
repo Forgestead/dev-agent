@@ -11,10 +11,11 @@
 bun run typecheck
 bun test
 bun test test/<파일>.test.ts
+bun run lint
 bun run build
 ```
 
-- 화면 앱을 고쳤으면 끝내기 전에 `bun run typecheck` 와 `bun test` 를 돌린다.
+- 화면 앱을 고쳤으면 끝내기 전에 `bun run typecheck`, `bun test`, `bun run lint` 를 돌린다. 포맷은 `bun run format` 이 고친다.
 - `bun run build` 결과는 `server/static/app` 에 쓰인다. 화면을 브라우저로 확인할 때만 돌린다.
 
 ## 프론트엔드 스킬

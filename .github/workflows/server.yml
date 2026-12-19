@@ -47,6 +47,10 @@ jobs:
           bun run build
       - name: 타입 검사
         run: bun run typecheck
+      - name: 포맷, 린트
+        # 설정은 공통 코어의 src/lint 한 벌. 줄 끝(LF)이 체크아웃 설정에 따라 달라지지 않게 Linux 에서만 본다
+        if: matrix.os == 'ubuntu-latest'
+        run: bun run lint
       - name: 단위 테스트
         run: bun test
         # 멈춘 시험이 기본 상한(6시간)까지 러너를 잡지 않게(평소 1~2분)
@@ -79,6 +83,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: 타입 검사
         run: bun run typecheck
+      - name: 포맷, 린트
+        run: bun run lint
       - name: 단위 테스트
         run: bun test
         timeout-minutes: 10

@@ -12,10 +12,12 @@ Dev Agent 는 로컬에서 도는 에이전트 운용 플랫폼이다. GitHub �
 cd server && bun install --frozen-lockfile && bun run typecheck && bun run test
 cd server && bun run test test/<파일>.test.ts
 cd web && bun install --frozen-lockfile && bun run typecheck && bun run test && bun run build
+cd server && bun run lint && cd ../web && bun run lint   # 포맷, 린트 검사. 고치기는 bun run format
 ```
 
 - 시험은 `bun run test`(`bun test --no-env-file`)로 돌린다. 맨 `bun test` 는 `.env` 를 먼저 읽는다.
 - Bun 은 `server/.bun-version` 의 판과 맞춘다. CI 도 그 판으로 돈다.
+- 포맷, 린트 설정은 core `lint/` 한 벌이다(`server/eslint.config.ts`, `web/eslint.config.ts`). 화면 앱은 server 의 core 설치본을 읽는다.
 - 엔진, 이슈, 질의, 플랫폼 관리, 작업 공간을 바꾸면 `cd server && bun run <이름>:smoke` 를 돌린다(실제 Claude, 토큰을 쓴다).
   이름은 `engine`, `issue`, `research`, `maintain`, `workspace` 다.
 
