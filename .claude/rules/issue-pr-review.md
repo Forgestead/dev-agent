@@ -74,7 +74,7 @@ CI 나 검사 명령이 통과하면 리뷰 차례가 된다.
 
 - `gateWaitReason` 은 관문 기록 `merge_gate` 로 다시 만든 까닭이다.
   관문을 다시 평가하지 않는다.
-- `reasonReviewed(n)` 의 글은 「리뷰 지적 n건 — 이미 리뷰한 커밋, 사람 확인」이다.
+- `reasonReviewed(n)` 의 글은 「리뷰 지적 n건 - 이미 리뷰한 커밋, 사람 확인」이다.
 - 보류는 `.claude/rules/issue-auto-merge.md` 에 있다.
 
 ### 행이 없는 리뷰
@@ -105,8 +105,8 @@ CI 나 검사 명령이 통과하면 리뷰 차례가 된다.
 
 까닭의 글은 아래와 같다.
 
-- `REASON_TRIED_PASSED`: 「CI 통과 — 병합을 시도한 커밋이라 자동 리뷰 안 함, 사람 확인」
-- `reasonTriedFailed`: 「CI 실패(…) — 병합을 시도한 커밋이라 자동 수정 안 함, 사람 확인」
+- `REASON_TRIED_PASSED`: 「CI 통과 - 병합을 시도한 커밋이라 자동 리뷰 안 함, 사람 확인」
+- `reasonTriedFailed`: 「CI 실패(…) - 병합을 시도한 커밋이라 자동 수정 안 함, 사람 확인」
 
 판정과 칸 받기가 함께 본다.
 
@@ -255,7 +255,7 @@ GitHub 이 늦게 병합을 끝냈다면 병합된 브랜치에 커밋을 올리
 - 요약은 첫 문장 160자를 `commentSafe` 로 무른 글만 싣는다.
 - 경로 칸도 무른다. 범위 밖 지적의 경로는 모델이 쓴 그대로이기 때문이다.
   - 코드: `commentPath`
-- 범위 밖 지적은 「범위 밖 — 세지 않음」으로 적는다.
+- 범위 밖 지적은 「범위 밖 - 세지 않음」으로 적는다.
 - 코멘트가 실패해도 결과는 쓴다.
 
 ### 무르는 방법
@@ -298,9 +298,9 @@ GitHub 이 늦게 병합을 끝냈다면 병합된 브랜치에 커밋을 올리
 
 - PR 뒤 자동화가 설정이나 세션에서 꺼졌으면 `REASON_AUTOMATION_OFF` 다.
 - 모드 off 면 MERGE_WAIT 로 간다. 알림은 병합 대기 하나다.
-  - `REASON_REVIEW_PASSED` 「CI·리뷰 통과 — 자동 병합 꺼짐, 사람 확인」
+  - `REASON_REVIEW_PASSED` 「CI, 리뷰 통과 - 자동 병합 꺼짐, 사람 확인」
   - 검사 명령으로 통과한 PR 은 `REASON_LOCAL_REVIEW_PASSED`
-    「검사 명령·리뷰 통과(CI 없음) — 자동 병합 꺼짐, 사람 확인」
+    「검사 명령, 리뷰 통과(CI 없음) - 자동 병합 꺼짐, 사람 확인」
 - observe/on 이면 병합 관문을 거친다.
   - on 이고 모두 통과하면 자동 병합한다. 아니면 MERGE_WAIT 로 간다.
 
@@ -403,3 +403,30 @@ CI 수정은 `.claude/rules/issue-pr-automation.md` 의 PR_FIXING 에 있다.
    - PR 이 그 파일만 바꾸면 가드를 지난다. `isReviewConfigPath` 는 이름만 본다.
 
 리뷰어가 이런 파일을 실제로 읽는지는 실측하지 않았다.
+
+## `/code-review` 를 SDK 로 부를 때
+
+2.1.337 에서 실측했다.
+엔진 문서(`.claude/rules/agent-engine.md`)의 PR 리뷰 항목과 함께 본다.
+
+인자는 `<수준> <merge-base 전체 SHA>...HEAD` 다.
+SHA 하나만 주면 그 커밋 자체를 리뷰한다.
+
+medium 은 `git diff origin/HEAD...HEAD` 도 돌린다.
+그래서 기준이 개발 브랜치면 **범위 밖 파일의 지적이 섞인다**.
+low 는 준 범위만 읽는다.
+
+`high` 는 쓰지 않는다.
+diff 명령이 거부되자 범위 diff 를 읽지 않고 파일 내용으로 리뷰했다.
+
+격리는 `settingSources: []` 여야 한다.
+`['user']` 만 줘도 사용자 설정의 allow 규칙이 `dontAsk` 에서 통했다.
+그래서 허용 목록에 없는 `git add -A` 가 돌았다.
+
+허용 목록은 Read/Grep/Glob + 읽기 전용 git 으로 두고 넓히지 않는다.
+
+- `cat`, `ls`, `wc`, `… | sort | uniq -c` 는 허용 없이도 읽기 전용으로 통과한다.
+- `Bash(sort:*)`, `Bash(git branch:*)` 를 더하면 `sort -o 파일`, `git branch -m` 이 열린다.
+
+리뷰 세션의 읽기 도구는 `Read(./**)` 꼴로 작업트리 안만 읽는다(3.8.2).
+권한 규칙의 `~/` 는 홈 기준, `//` 는 파일 시스템 루트 기준이다.

@@ -228,7 +228,7 @@ SDK 가 `mcpServers` 를 객체로 받기 때문이다.
 
 받은 브랜치가 바뀌면 항목마다 자동 병합의 정책 시각을 옮긴다.
 
-- 「구성 묶음 가져오기 — …」로 알린다.
+- 「구성 묶음 가져오기 - …」로 알린다.
 - 자동 병합은 `.claude/rules/issue-auto-merge.md` 에 있다.
 
 ### 에이전트 설정
@@ -250,3 +250,10 @@ SDK 가 `mcpServers` 를 객체로 받기 때문이다.
 - `mcp-*`
 - `bundle`
 - `agent-settings-routes`
+
+## MCP 설정의 함정
+
+MCP 설정의 `${ENV}` 는 Claude Code 가 치환한다.
+토큰은 설정에 쓰지 말고 환경으로 넘긴다.
+
+Windows 에서 npx 기반 MCP 는 `cmd /c npx …` 로 감싼다.

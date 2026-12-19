@@ -403,7 +403,7 @@ macOS 에서는 `bun:sqlite` 가 OS 의 SQLite 를 쓴다. macOS 13 은 3.39 다
 
 | 조건                      | 문구                                |
 |---------------------------|-------------------------------------|
-| 이슈 에이전트가 꺼져 있음 | 「GitHub 연결(이슈 에이전트·질의)」 |
+| 이슈 에이전트가 꺼져 있음 | 「GitHub 연결(이슈 에이전트, 질의)」 |
 | 메신저가 없음             | 「메신저 연결(선택)」               |
 
 ### `.env` 읽기
@@ -422,3 +422,61 @@ Bun 은 값 안의 `$이름` 을 환경변수로 풀어 버린다. 실측은 cor
 - 자식으로 Bun 을 띄울 때도 같다.
   `bunx` 대신 `process.execPath --no-env-file <파일>` 을 쓴다.
   - 예: `scripts/db-generate.ts`
+
+## 포트-어댑터 구조
+
+분야와 무관한 기반은 공통 코어 `@forgestead/agent-core`(태그 의존)다.
+원본은 https://github.com/Forgestead/agent-core 이고, 설치본은 `server/node_modules/@forgestead/agent-core/` 다.
+
+이 저장소에서 어댑터와 조립이 아닌 코드는 **도메인 코어**라 부른다.
+issue/research/workspace/maintain/command/http, `messenger/messenger-service.ts` 같은 것이다.
+공통 코어와 다른 것이다. 도메인 코어는 어댑터가 아니라 포트만 의존한다.
+
+| 포트                                 | 하는 일                           |
+|--------------------------------------|-----------------------------------|
+| `messenger/port.ts`(`MessengerPort`) | 자기 대화 받기, 보내기, 선택 버튼 |
+| `agent/coding-agent.ts`              | `CodingAgent`                     |
+
+`MessengerPort` 에는 방 목록, 다른 방 읽기, 그룹 전송이 없다.
+알림 유형 켜고 끄기는 도메인 코어의 `messenger/messenger-service.ts` 가 맡는다.
+
+### 구현체와 조립
+
+구현체는 아래에만 있다.
+
+- 메신저 없음: `NO_MESSENGER_PORT`, 기본
+- `messenger/telegram/`: Telegram 봇 1:1 대화
+- `agent/claude/`: Agent SDK
+
+**조립(`boot/services.ts`) 한 곳**이 `PLATFORM_MESSENGER` 값으로 구현체를 고른다.
+코딩 에이전트 구현체는 하나뿐이라 `PLATFORM_CODING_AGENT` 는 읽지 않는다.
+
+새 메신저나 코딩 에이전트는 포트를 구현하고 조립에서 고른다.
+
+**도메인 코어(issue/research/workspace/maintain/command/http)에서 어댑터(`agent/claude/*`,
+메신저 어댑터)를 직접 가져오지 말 것.**
+
+### 메신저 id 와 커서
+
+**메신저의 사용자/메시지 id 는 어댑터가 정하는 문자열**이다.
+예는 Slack `ts`, Discord snowflake 다.
+도메인 코어는 같은지만 비교한다.
+
+`receiveSelf` 는 자기 대화의 새 글을 시간순으로 돌려주고, 글마다 `cursorAfter` 를 준다.
+도메인 코어는 커서를 해석하지 않고 `bot_setting.messenger_cursor.<provider>` 에 저장만 한다.
+
+### 상태 확인
+
+모든 포트는 `health()` 를 구현해야 한다.
+즉시 응답하고, 호출을 하지 않는다.
+
+- 타입: core `platform/port-health.ts` 의 `PortHealth`, `CallStats`
+
+코딩 에이전트 포트는 토큰을 쓰지 않는 `selfTest()` 도 구현한다.
+
+이 결과는 설정 탭 「시스템」 구획의 "연동" 카드가 보여 준다.
+
+- 코드: `http/platform-routes.ts`
+- API: `GET /api/platform`, `POST /api/platform/test?port=`
+
+구현체 전환과 자격증명은 화면에 두지 않는다. `.env` 를 고치고 재시작한다.
