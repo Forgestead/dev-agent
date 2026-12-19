@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
+
+import { describe, expect, test } from 'bun:test';
 
 import type { Issue, Project } from '../src/issue/github-client.ts';
 import { IssuePrompts } from '../src/issue/prompts.ts';
@@ -111,7 +112,9 @@ describe('참고 저장소', () => {
     const { refs, events, prepared } = setup({ missing: ['own/lib'] });
     await refs.ensureReferences(session, '## 참고 저장소\n- Own/Repo\n- evil/repo\n- own/lib\n- config/job');
     expect(prepared).toEqual([]);
-    expect(events).toEqual([{ kind: 'INFO', message: '참고 저장소 후보가 대상 프로젝트가 아니라 무시했습니다: evil/repo, config/job', detail: null }]);
+    expect(events).toEqual([
+      { kind: 'INFO', message: '참고 저장소 후보가 대상 프로젝트가 아니라 무시했습니다: evil/repo, config/job', detail: null },
+    ]);
     expect(refs.referenceNote(5)).toBe('');
   });
 
@@ -141,7 +144,9 @@ describe('참고 저장소', () => {
     events.length = 0;
     await refs.guardReferences(5);
     expect(reset).toEqual([dir]);
-    expect(events).toEqual([{ kind: 'ERROR', message: '⚠ 참고 저장소 own/lib 에 변경이 생겨 되돌렸습니다(읽기 전용)', detail: ' M src/a.ts\n' }]);
+    expect(events).toEqual([
+      { kind: 'ERROR', message: '⚠ 참고 저장소 own/lib 에 변경이 생겨 되돌렸습니다(읽기 전용)', detail: ' M src/a.ts\n' },
+    ]);
   });
 });
 
@@ -151,7 +156,11 @@ describe('프롬프트', () => {
   test('시스템 프롬프트: 기준 브랜치와 참고 저장소 안내', () => {
     const s = { id: 5, projectPath: 'own/repo', baseBranch: 'develop', defaultBranch: 'main' };
     const text = prompts.systemPrompt(s);
-    expect(text.startsWith("당신은 GitHub 저장소 'own/repo' 의 이슈를 처리하는 시니어 개발자입니다. 현재 작업 디렉터리는 이 저장소의 origin/develop 기준 작업트리입니다. ")).toBe(true);
+    expect(
+      text.startsWith(
+        "당신은 GitHub 저장소 'own/repo' 의 이슈를 처리하는 시니어 개발자입니다. 현재 작업 디렉터리는 이 저장소의 origin/develop 기준 작업트리입니다. ",
+      ),
+    ).toBe(true);
     expect(text.endsWith('이슈 범위를 벗어난 리팩터링은 하지 마세요.\n\n참고 저장소(읽기 전용) — …')).toBe(true);
     // 기준 브랜치가 아직 없으면 기본 브랜치
     expect(prompts.systemPrompt({ ...s, id: 6, baseBranch: null })).toContain('origin/main 기준 작업트리');
@@ -159,10 +168,16 @@ describe('프롬프트', () => {
 
   test('분석 프롬프트: 이슈·코멘트·출력 틀', () => {
     const text = prompts.analyzePrompt(issue('로그인하면 500'), ['첫 코멘트', 'x'.repeat(900)]);
-    expect(text).toContain('--- 이슈 #12 ---\n제목: 로그인 오류\n작성자: inbeom  라벨: [ai-fix, bug]\nURL: https://github.com/own/repo/issues/12\n본문:\n로그인하면 500\n');
+    expect(text).toContain(
+      '--- 이슈 #12 ---\n제목: 로그인 오류\n작성자: inbeom  라벨: [ai-fix, bug]\nURL: https://github.com/own/repo/issues/12\n본문:\n로그인하면 500\n',
+    );
     expect(text).toContain(`\n--- 이슈 코멘트 ---\n- 첫 코멘트\n- ${'x'.repeat(800)}…\n`);
-    expect(text).toContain('\n\n--- 출력 형식 (이 형식 그대로, 전체 2000자 이내) ---\n## 작업 유형\n(feature | fix | refactor | doc | hotfix 중 하나만 첫 단어로');
-    expect(text).toContain('{유형}/{이슈번호},\n 보통 작업은 프로젝트의 개발 브랜치에서 분기해 개발 브랜치로 PR, hotfix 만 배포 브랜치에서');
+    expect(text).toContain(
+      '\n\n--- 출력 형식 (이 형식 그대로, 전체 2000자 이내) ---\n## 작업 유형\n(feature | fix | refactor | doc | hotfix 중 하나만 첫 단어로',
+    );
+    expect(text).toContain(
+      '{유형}/{이슈번호},\n 보통 작업은 프로젝트의 개발 브랜치에서 분기해 개발 브랜치로 PR, hotfix 만 배포 브랜치에서',
+    );
     expect(text.endsWith('## 확인 필요\n(불명확해 사용자에게 물어볼 점. 없으면 "없음")\n')).toBe(true);
     for (const title of ['## 원인', '## 수정 설계', '## 영향/위험', '## 검증 방법']) {
       expect(text).toContain(`\n${title}\n`);
@@ -176,7 +191,7 @@ describe('프롬프트', () => {
   test('수정 프롬프트: 검증 안내와 커밋 유형', () => {
     const text = prompts.fixPrompt({ workType: 'feature', issueNumber: 12 });
     expect(text).toContain('- 검증: npm test 를 실행 (허용된 명령만 실행됩니다.');
-    expect(text).toContain('이 작업은 feat 권장), 빈 줄, 본문 2~5줄. 마지막 줄에 \'Resolves #12\')');
+    expect(text).toContain("이 작업은 feat 권장), 빈 줄, 본문 2~5줄. 마지막 줄에 'Resolves #12')");
     expect(text).toContain('## 변경 요약\n(파일별 한 줄)\n## 검증 결과\n');
     const noHint = new IssuePrompts({ testHint: ' ' }, () => '').fixPrompt({ workType: null, issueNumber: 3 });
     expect(noHint).toContain('- 검증: 가능한 범위에서 빌드/테스트를 실행하세요 (허용된');

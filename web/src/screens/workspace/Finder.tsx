@@ -155,7 +155,11 @@ export function Finder({
           <span>
             <kbd>Esc</kbd> 닫기
           </span>
-          <span style={{ marginLeft: 'auto' }}>{names !== null && names.files.length > 0 ? `파일 ${names.files.length.toLocaleString()}개${names.more ? '+ (많아서 일부만)' : ''}` : ''}</span>
+          <span style={{ marginLeft: 'auto' }}>
+            {names !== null && names.files.length > 0
+              ? `파일 ${names.files.length.toLocaleString()}개${names.more ? '+ (많아서 일부만)' : ''}`
+              : ''}
+          </span>
         </div>
       </div>
     </div>

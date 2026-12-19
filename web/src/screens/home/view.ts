@@ -39,7 +39,11 @@ export interface Alert {
 
 const isWait = (s: IssueSessionView) => s.state === 'DESIGN_WAIT' || s.state === 'REVIEW_WAIT' || s.state === 'MERGE_WAIT';
 /** 확인 대기 알림의 버튼 글 */
-const WAIT_ACTION: Readonly<Record<string, string>> = { DESIGN_WAIT: '설계안 검토', REVIEW_WAIT: '변경 내용 검토', MERGE_WAIT: '병합 검토' };
+const WAIT_ACTION: Readonly<Record<string, string>> = {
+  DESIGN_WAIT: '설계안 검토',
+  REVIEW_WAIT: '변경 내용 검토',
+  MERGE_WAIT: '병합 검토',
+};
 const repoName = (path: string) => path.split('/').pop() ?? path;
 const wsLink = (w: WorkspaceRow) => `/workspace#w=${w.id}&t=${w.runningThread}`;
 
@@ -126,7 +130,9 @@ export function kpis(d: HomeData): Kpi[] {
       label: '구독 사용률 (5시간)',
       value: plan?.fiveHour ? String(Math.round(plan.fiveHour.percent)) : d.usage?.budget ? String(d.usage.budget.usedPct) : '—',
       small: plan?.fiveHour ? ' %' : d.usage?.budget ? ' % 추정' : '',
-      sub: plan?.fiveHour ? `리셋 ${plan.fiveHour.resetsAtText ?? ''}${plan.stale ? ' · 이전 값' : ''}` : '구독 API 를 못 읽어 토큰 합계로 추정',
+      sub: plan?.fiveHour
+        ? `리셋 ${plan.fiveHour.resetsAtText ?? ''}${plan.stale ? ' · 이전 값' : ''}`
+        : '구독 API 를 못 읽어 토큰 합계로 추정',
       href: null,
       hot: (plan?.fiveHour?.percent ?? 0) >= 90,
     },
@@ -173,7 +179,13 @@ export function alerts(d: HomeData): Alert[] {
     });
   }
   for (const p of (d.platform?.ports ?? []).filter((x) => x.status !== 'ok')) {
-    out.push({ kind: p.status === 'down' ? 'err' : 'warn', title: p.label, text: ` (${p.provider}) — ${p.summary}`, href: '/settings#s=system', action: '연동 확인' });
+    out.push({
+      kind: p.status === 'down' ? 'err' : 'warn',
+      title: p.label,
+      text: ` (${p.provider}) — ${p.summary}`,
+      href: '/settings#s=system',
+      action: '연동 확인',
+    });
   }
   return out;
 }

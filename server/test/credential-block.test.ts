@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 
 import { VerifyService } from '../src/issue/verify.ts';
 
@@ -27,7 +28,15 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 50, retryDelay: 200 }));
 
 /** 시험 동안 바꾸는 환경변수(끝나면 되돌린다). */
-const PROBE_KEYS = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GIT_ASKPASS', 'SSH_ASKPASS', 'GH_TOKEN', 'SSH_AUTH_SOCK', 'SSH_AGENT_PID'] as const;
+const PROBE_KEYS = [
+  'GIT_CONFIG_GLOBAL',
+  'GIT_CONFIG_NOSYSTEM',
+  'GIT_ASKPASS',
+  'SSH_ASKPASS',
+  'GH_TOKEN',
+  'SSH_AUTH_SOCK',
+  'SSH_AGENT_PID',
+] as const;
 
 test.skipIf(git === null)(
   '봇의 검증 명령(세션이 고칠 수 있는 빌드 스크립트)도 자격 차단 환경에서 돈다',
@@ -55,10 +64,19 @@ test.skipIf(git === null)(
     delete process.env.GIT_ASKPASS;
     delete process.env.SSH_ASKPASS;
     try {
-      const verify = new VerifyService({ enabled: true, maxRetries: 2, reviewer: true, commandTimeoutMs: 60_000, commands: `grp/repo=${bun} --no-env-file probe.js`, tools: ['Read'] });
+      const verify = new VerifyService({
+        enabled: true,
+        maxRetries: 2,
+        reviewer: true,
+        commandTimeoutMs: 60_000,
+        commands: `grp/repo=${bun} --no-env-file probe.js`,
+        tools: ['Read'],
+      });
       const [build] = await verify.runChecks(dir, 'grp/repo', [], () => false);
       const out = build!.output;
-      expect(out).toContain('GH_TOKEN=undefined SSH_AUTH_SOCK=undefined SSH_AGENT_PID=undefined GIT_SSH_COMMAND=false GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2');
+      expect(out).toContain(
+        'GH_TOKEN=undefined SSH_AUTH_SOCK=undefined SSH_AGENT_PID=undefined GIT_SSH_COMMAND=false GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2',
+      );
       expect(out).toContain('GH_CONFIG_DIR=set');
       // git 이 실제로 돌았고(묻기를 꺼서 실패), 가짜 도우미는 불리지 않았다
       expect(out).toContain('terminal prompts disabled');

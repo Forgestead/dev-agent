@@ -1,3 +1,5 @@
+import './home.css';
+
 import type { AgentOverview } from '@api/agent.ts';
 import type { SystemStatus } from '@api/common.ts';
 import type { ResearchOverview, RoutineList, WorkspaceOverview, WorkspaceThreadRow } from '@api/lists.ts';
@@ -11,7 +13,6 @@ import { ago, fmt, kfmt } from '../../lib/format.ts';
 import type { ScreenProps } from '../../shell/screen-views.tsx';
 import { Arrow, Branch, Pulse, Search, Terminal, Warn } from '../../ui/icons.tsx';
 import { isUsageSummary } from '../../ui/views.ts';
-import './home.css';
 import { IssueCard } from './IssueCard.tsx';
 import { alerts, type HomeData, kpis, shortEntry, workspacesOf } from './view.ts';
 
@@ -90,35 +91,33 @@ export function Home(_props: ScreenProps) {
   return (
     <div className="wrap scr-home">
       <section className="stats hero" id="kpis">
-        {rest === null ? (
-          [0, 1, 2, 3].map((i) => <div key={i} className="skel" />)
-        ) : (
-          kpis(data).map((k) => {
-            const inner = (
-              <>
-                <div className="l">{k.label}</div>
-                <div className="v">
-                  {k.value}
-                  {k.small ? <small>{k.small}</small> : null}
-                </div>
-                {k.sub ? (
-                  <div className="sub" title={k.sub}>
-                    {k.sub}
+        {rest === null
+          ? [0, 1, 2, 3].map((i) => <div key={i} className="skel" />)
+          : kpis(data).map((k) => {
+              const inner = (
+                <>
+                  <div className="l">{k.label}</div>
+                  <div className="v">
+                    {k.value}
+                    {k.small ? <small>{k.small}</small> : null}
                   </div>
-                ) : null}
-              </>
-            );
-            return k.href ? (
-              <a key={k.label} className={`stat ${k.hot ? 'hot' : ''}`} href={k.href}>
-                {inner}
-              </a>
-            ) : (
-              <div key={k.label} className={`stat ${k.hot ? 'hot' : ''}`}>
-                {inner}
-              </div>
-            );
-          })
-        )}
+                  {k.sub ? (
+                    <div className="sub" title={k.sub}>
+                      {k.sub}
+                    </div>
+                  ) : null}
+                </>
+              );
+              return k.href ? (
+                <a key={k.label} className={`stat ${k.hot ? 'hot' : ''}`} href={k.href}>
+                  {inner}
+                </a>
+              ) : (
+                <div key={k.label} className={`stat ${k.hot ? 'hot' : ''}`}>
+                  {inner}
+                </div>
+              );
+            })}
       </section>
       {setup.length ? (
         <div className="setup" id="setupBanner">
@@ -168,7 +167,9 @@ export function Home(_props: ScreenProps) {
 
 function ResearchCard({ rest }: { readonly rest: Rest | null }) {
   const threads = rest?.research?.threads ?? [];
-  const routines = (rest?.routines?.routines ?? []).filter((r) => r.enabled && r.nextRunAt).sort((a, b) => ((a.nextRunAt ?? '') < (b.nextRunAt ?? '') ? -1 : 1));
+  const routines = (rest?.routines?.routines ?? [])
+    .filter((r) => r.enabled && r.nextRunAt)
+    .sort((a, b) => ((a.nextRunAt ?? '') < (b.nextRunAt ?? '') ? -1 : 1));
   const first = routines[0];
   return (
     <section className="card">
@@ -176,7 +177,8 @@ function ResearchCard({ rest }: { readonly rest: Rest | null }) {
         <span className="ic">
           <Search />
         </span>
-        리서치<span className="sp" />
+        리서치
+        <span className="sp" />
         <a className="more" href="/research">
           리서치로 가기 <Arrow />
         </a>
@@ -233,7 +235,8 @@ function WorkspaceCard({ rest, data }: { readonly rest: Rest | null; readonly da
         <span className="ic">
           <Terminal size={14} />
         </span>
-        작업 공간<span className="sp" />
+        작업 공간
+        <span className="sp" />
         <a className="more" href="/workspace">
           작업 공간으로 가기 <Arrow />
         </a>
@@ -268,7 +271,8 @@ function PortsCard({ rest }: { readonly rest: Rest | null }) {
         <span className="ic">
           <Branch />
         </span>
-        연동 상태<span className="sp" />
+        연동 상태
+        <span className="sp" />
         <a className="more" href="/settings#s=system">
           설정 열기 <Arrow />
         </a>
@@ -326,9 +330,16 @@ function UsageCard({ rest }: { readonly rest: Rest | null }) {
         <span className="ic">
           <Pulse />
         </span>
-        Claude 사용량<span className="sp" />
+        Claude 사용량
+        <span className="sp" />
         <span className="hint" id="usageSrc">
-          {us === null ? '' : plan ? (plan.stale ? '구독 사용률(이전 값 — API 재시도 대기)' : '구독 사용률(실제값)') : '토큰 집계 추정(실제와 다를 수 있음)'}
+          {us === null
+            ? ''
+            : plan
+              ? plan.stale
+                ? '구독 사용률(이전 값 — API 재시도 대기)'
+                : '구독 사용률(실제값)'
+              : '토큰 집계 추정(실제와 다를 수 있음)'}
         </span>
       </h2>
       <div id="homeUsage">
@@ -346,7 +357,12 @@ function UsageCard({ rest }: { readonly rest: Rest | null }) {
             {plan?.sevenDay ? <Meter label="7일 창" pct={plan.sevenDay.percent} sub={`리셋 ${plan.sevenDay.resetsAtText ?? ''}`} /> : null}
             <div className="hours" title="최근 24시간 시간대별 토큰">
               {hourly.map((v, i) => (
-                <i key={i} className={i === hourly.length - 1 ? 'now' : ''} style={{ height: `${Math.round((v / hmax) * 100)}%` }} title={kfmt(v)} />
+                <i
+                  key={i}
+                  className={i === hourly.length - 1 ? 'now' : ''}
+                  style={{ height: `${Math.round((v / hmax) * 100)}%` }}
+                  title={kfmt(v)}
+                />
               ))}
             </div>
             <div className="ulist">

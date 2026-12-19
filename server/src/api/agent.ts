@@ -96,7 +96,10 @@ export interface CiDetail {
   /** CI 가 없을 때 돌린 명시 검사 명령(§2-3) */
   readonly local: { readonly command: string; readonly ok: boolean; readonly output: string; readonly elapsedMs: number } | null;
   /** 실패한 체크와 로그 끝(앞 세 개) */
-  readonly failure: { readonly names: readonly string[]; readonly logs: readonly { readonly name: string; readonly tail: string | null; readonly url: string | null }[] } | null;
+  readonly failure: {
+    readonly names: readonly string[];
+    readonly logs: readonly { readonly name: string; readonly tail: string | null; readonly url: string | null }[];
+  } | null;
 }
 
 // ---------------------------------------------------------------- 자동 병합 관문(3.7.0)

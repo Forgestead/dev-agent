@@ -100,7 +100,13 @@ function Changed({ t, reverting }: { readonly t: WorkspaceTurnView; readonly rev
           되돌림
         </span>
       ) : ck ? (
-        <button type="button" className="btn sm ghost rv" data-revert={t.id} disabled={reverting} title="이 요청이 바꾼 파일을 요청 전 상태로 되돌립니다(이후에 또 바뀐 파일은 건너뜁니다)">
+        <button
+          type="button"
+          className="btn sm ghost rv"
+          data-revert={t.id}
+          disabled={reverting}
+          title="이 요청이 바꾼 파일을 요청 전 상태로 되돌립니다(이후에 또 바뀐 파일은 건너뜁니다)"
+        >
           되돌리기
         </button>
       ) : null}
@@ -147,7 +153,12 @@ export const DoneTurn = memo(function DoneTurn({
           </button>
         ) : null}
         {t.answerMd && canRegister ? (
-          <button type="button" className="btn sm ghost" title="이 답변을 GitHub 이슈로 등록해 이슈 에이전트에게 넘깁니다(등록 전에 고칠 수 있음)" onClick={() => actions.onRegister(t)}>
+          <button
+            type="button"
+            className="btn sm ghost"
+            title="이 답변을 GitHub 이슈로 등록해 이슈 에이전트에게 넘깁니다(등록 전에 고칠 수 있음)"
+            onClick={() => actions.onRegister(t)}
+          >
             이슈로 등록
           </button>
         ) : null}

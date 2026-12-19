@@ -60,7 +60,9 @@ export function liveView(st: LiveState): { readonly cls: string; readonly text: 
 export function parseEvent(data: string): IssueEventView | null {
   try {
     const e = JSON.parse(data) as Partial<IssueEventView> | null;
-    return e !== null && typeof e === 'object' && typeof e.sessionId === 'number' && typeof e.kind === 'string' ? (e as IssueEventView) : null;
+    return e !== null && typeof e === 'object' && typeof e.sessionId === 'number' && typeof e.kind === 'string'
+      ? (e as IssueEventView)
+      : null;
   } catch {
     return null;
   }

@@ -69,7 +69,9 @@ export function argLines(s: string): string[] {
 
 /** 제어·서식 문자(개행 제외)는 \uXXXX 로 바꿔 눈에 보이게 한다. */
 export function visible(s: string): string {
-  return s.replace(/[\p{Cc}\p{Cf}]/gu, (c) => (c === '\n' ? c : `\\u${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`));
+  return s.replace(/[\p{Cc}\p{Cf}]/gu, (c) =>
+    c === '\n' ? c : `\\u${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`,
+  );
 }
 
 export interface StdioEntry {

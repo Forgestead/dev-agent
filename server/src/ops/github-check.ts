@@ -1,7 +1,7 @@
-import { type GitHubConfig, apiUrlPolicy } from '../config/github.ts';
+import { apiUrlPolicy, type GitHubConfig } from '../config/github.ts';
 import type { IssueConfig } from '../config/issue.ts';
 import type { GitHubClient, Probe } from '../issue/github-client.ts';
-import { type Check, Severity, check } from './check.ts';
+import { type Check, check, Severity } from './check.ts';
 
 /**
  * 설치 점검의 GitHub 항목(Java `GitHubCheck` 와 같은 순서·문구): 켜짐 → 라벨 → 토큰 유무 → API 주소 → 토큰 유효(401)
@@ -23,7 +23,8 @@ const TOKEN_HOWTO =
   '(PR 뒤 자동화를 켜면 Actions·Commit statuses 읽기도 — 체크 실행을 읽는 Checks 권한은 fine-grained 토큰에 없습니다: 이 토큰으로 읽히는지는 설치 점검이 알려 줍니다), ' +
   '만료 90일 안팎. 토큰이 새면 개인 저장소 전부가 노출되니 서버 .env(권한 600)에만 둡니다). 값은 서버 .env 의 GITHUB_TOKEN 에 넣고 재시작합니다.';
 const REISSUE = `토큰을 다시 발급해 .env 의 GITHUB_TOKEN 을 고치고 재시작하세요. ${TOKEN_HOWTO}`;
-const REPO_HINT = '토큰의 저장소 선택이 "All repositories"인지, 대상 저장소가 개인 계정 소유인지 확인하세요(조직 저장소는 대상이 아닙니다).';
+const REPO_HINT =
+  '토큰의 저장소 선택이 "All repositories"인지, 대상 저장소가 개인 계정 소유인지 확인하세요(조직 저장소는 대상이 아닙니다).';
 
 /** 점검이 쓰는 GitHub 호출(조립에서는 `GitHubClient`). 둘 다 예외를 던지지 않는다. */
 export type GitHubProbe = Pick<GitHubClient, 'probe' | 'probeRepo'>;
@@ -46,7 +47,13 @@ export async function githubCheck(
   options: GitHubCheckOptions = { prAutomation: false },
 ): Promise<Check> {
   if (!issue.enabled) {
-    return check(KEY, NAME, 'warn', '꺼짐 — 이슈 에이전트·질의를 쓸 수 없습니다', `.env 에 ISSUE_ENABLED=true, GITHUB_TOKEN 을 넣고 재시작하세요. ${TOKEN_HOWTO}`);
+    return check(
+      KEY,
+      NAME,
+      'warn',
+      '꺼짐 — 이슈 에이전트·질의를 쓸 수 없습니다',
+      `.env 에 ISSUE_ENABLED=true, GITHUB_TOKEN 을 넣고 재시작하세요. ${TOKEN_HOWTO}`,
+    );
   }
   if (issue.label.trim() === '') {
     return check(
@@ -179,7 +186,8 @@ const CI_PROBES: readonly { readonly name: string; readonly grantable: boolean; 
   { name: 'Checks', grantable: false, path: (o, r) => `/repos/${o}/${r}/commits/HEAD/check-runs?per_page=1` },
 ];
 
-const CI_PERMISSION_HINT = 'PR 뒤 자동화는 CI 결과를 읽어야 합니다. 토큰 권한에 괄호 안의 권한(읽기)을 더하세요 — 없으면 CI 결과나 실패 로그를 읽지 못할 수 있습니다.';
+const CI_PERMISSION_HINT =
+  'PR 뒤 자동화는 CI 결과를 읽어야 합니다. 토큰 권한에 괄호 안의 권한(읽기)을 더하세요 — 없으면 CI 결과나 실패 로그를 읽지 못할 수 있습니다.';
 const CHECKS_HINT =
   'fine-grained 토큰에는 Checks 권한이 없어 더할 수 없습니다(GitHub 문서 기준). 이런 토큰으로는 비공개 저장소의 체크 실행이 읽히지 않을 수 있고, ' +
   '그러면 PR 의 CI 결과를 읽지 못한 것으로 보고 세션을 사람에게 넘깁니다. classic 토큰(repo 범위)은 체크 실행을 읽습니다.';

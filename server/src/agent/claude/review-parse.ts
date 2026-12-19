@@ -172,7 +172,8 @@ function fromJson(items: readonly unknown[], roots: readonly string[]): ReviewFi
     if (where.file.trim() === '') {
       return null;
     }
-    const scenario = typeof item.failure_scenario === 'string' ? item.failure_scenario : typeof item.scenario === 'string' ? item.scenario : '';
+    const scenario =
+      typeof item.failure_scenario === 'string' ? item.failure_scenario : typeof item.scenario === 'string' ? item.scenario : '';
     out.push({
       file: relativeFile(where.file, roots),
       line: lineOf(item.line) ?? where.line,

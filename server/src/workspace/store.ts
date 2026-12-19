@@ -61,7 +61,14 @@ export class WorkspaceStore {
   }
 
   updateWorkspace(id: number, v: WorkspaceValues): Workspace | null {
-    return this.#db.update(workspace).set({ ...v, updatedAt: new Date(this.#now()) }).where(eq(workspace.id, id)).returning().get() ?? null;
+    return (
+      this.#db
+        .update(workspace)
+        .set({ ...v, updatedAt: new Date(this.#now()) })
+        .where(eq(workspace.id, id))
+        .returning()
+        .get() ?? null
+    );
   }
 
   findWorkspace(id: number): Workspace | null {
@@ -254,7 +261,15 @@ export class WorkspaceStore {
         .map((r) => [r.id, r.state]),
     );
     const names =
-      workspaceId === null ? new Map(this.#db.select({ id: workspace.id, name: workspace.name }).from(workspace).all().map((w) => [w.id, w.name])) : null;
+      workspaceId === null
+        ? new Map(
+            this.#db
+              .select({ id: workspace.id, name: workspace.name })
+              .from(workspace)
+              .all()
+              .map((w) => [w.id, w.name]),
+          )
+        : null;
     const out: ThreadRow[] = [];
     for (const g of groups) {
       const name = names === null ? null : (names.get(g.workspaceId) ?? null);

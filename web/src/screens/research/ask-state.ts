@@ -5,7 +5,17 @@ import { useRef, useState } from 'react';
 import { api, errorText } from '../../lib/api.ts';
 import { KEYS, readJson, readText, writeJson, writeText } from '../../lib/storage.ts';
 import { toast } from '../../ui/toast.tsx';
-import { ADD_BRANCH, BRANCH_LOADING, type BranchInfo, branchInfo, type Entry, keepEntries, parseEntry, savedEntries, WEEKDAYS } from './view.ts';
+import {
+  ADD_BRANCH,
+  BRANCH_LOADING,
+  type BranchInfo,
+  branchInfo,
+  type Entry,
+  keepEntries,
+  parseEntry,
+  savedEntries,
+  WEEKDAYS,
+} from './view.ts';
 
 /**
  * 새 질문 폼의 상태: 선택지(모델·노력·대상 프로젝트) · 고른 프로젝트·브랜치(칩) · 질문 · 2차 검증 · 이슈 초안 · 접기 · 루틴 폼.
@@ -158,7 +168,11 @@ export function useAsk() {
     setEntries(next, true);
   };
 
-  const removeEntry = (i: number) => setEntries(entriesRef.current.filter((_, j) => j !== i), true);
+  const removeEntry = (i: number) =>
+    setEntries(
+      entriesRef.current.filter((_, j) => j !== i),
+      true,
+    );
 
   /** 루틴 폼 열기: 새로(r=null — 위 폼 그대로) 또는 수정(저장된 내용을 위 질문 폼에 올린다). */
   const openRoutine = (r: RoutineView | null) => {

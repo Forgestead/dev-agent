@@ -13,7 +13,12 @@ import { BUNDLE_MAX_BYTES, BUNDLE_MAX_SHOWN, countsOf, parseBundle, stdioOf, vis
  * (서버가 60초 기억한다 — 외부 프로세스·네트워크를 부른다).
  */
 const RUN_MODE: Readonly<Record<string, string>> = { systemd: '서비스(systemd)', direct: '직접 실행' };
-const DOC_BADGE: Readonly<Record<string, readonly [string, string]>> = { ok: ['ok', '정상'], warn: ['wait', '주의'], fail: ['err', '필요'], off: ['gray', '끔'] };
+const DOC_BADGE: Readonly<Record<string, readonly [string, string]>> = {
+  ok: ['ok', '정상'],
+  warn: ['wait', '주의'],
+  fail: ['err', '필요'],
+  off: ['gray', '끔'],
+};
 
 export function upFmt(sec: number): string {
   return sec < 3600 ? `${Math.floor(sec / 60)}분` : sec < 86400 ? `${Math.floor(sec / 3600)}시간` : `${Math.floor(sec / 86400)}일`;
@@ -108,7 +113,14 @@ export function SystemCard({ onImported }: { readonly onImported: () => void }) 
     setBundle(parsed.json);
   };
 
-  const summary = doc === null || doc === 'failed' ? '' : doc.fail ? `필요 ${doc.fail}건${doc.warn ? ` · 주의 ${doc.warn}건` : ''}` : doc.warn ? `주의 ${doc.warn}건` : '모두 정상';
+  const summary =
+    doc === null || doc === 'failed'
+      ? ''
+      : doc.fail
+        ? `필요 ${doc.fail}건${doc.warn ? ` · 주의 ${doc.warn}건` : ''}`
+        : doc.warn
+          ? `주의 ${doc.warn}건`
+          : '모두 정상';
   const home = st?.home ?? '';
   return (
     <section className="card">
@@ -116,7 +128,8 @@ export function SystemCard({ onImported }: { readonly onImported: () => void }) 
         <span className="ic">
           <Pulse />
         </span>
-        시스템<span className="sp" />
+        시스템
+        <span className="sp" />
         <span className="hint" id="sysSummary">
           {summary}
         </span>
@@ -211,7 +224,14 @@ export function SystemCard({ onImported }: { readonly onImported: () => void }) 
         <button type="button" className="btn sm" onClick={() => file.current?.click()}>
           가져오기
         </button>
-        <input type="file" id="bundleFile" ref={file} accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => void pick(e)} />
+        <input
+          type="file"
+          id="bundleFile"
+          ref={file}
+          accept="application/json,.json"
+          style={{ display: 'none' }}
+          onChange={(e) => void pick(e)}
+        />
         <span style={{ flex: 1 }} />
         {st?.supervised === true ? (
           <button
@@ -226,8 +246,8 @@ export function SystemCard({ onImported }: { readonly onImported: () => void }) 
         ) : null}
       </div>
       <div className="hint" style={{ marginTop: 8 }}>
-        구성 묶음은 스킬 · 사용자 정의 MCP 서버 · 루틴 · 에이전트 설정 · 대상 프로젝트를 JSON 한 파일로 옮깁니다. 계정·토큰(<code>.env</code>)은 들어가지 않습니다. 가져오기는 같은 이름을 덮어쓰고
-        지우지는 않습니다.
+        구성 묶음은 스킬 · 사용자 정의 MCP 서버 · 루틴 · 에이전트 설정 · 대상 프로젝트를 JSON 한 파일로 옮깁니다. 계정·토큰(
+        <code>.env</code>)은 들어가지 않습니다. 가져오기는 같은 이름을 덮어쓰고 지우지는 않습니다.
       </div>
       <BundleDialog
         bundle={bundle}
@@ -276,7 +296,10 @@ function BundleDialog({
     try {
       r = await api.importBundle(json);
     } catch (e) {
-      toast(e instanceof Error && /HTTP/.test(e.message) ? `서버 응답을 읽지 못했습니다 (${e.message.split('— ')[1] ?? ''})` : '가져오기 실패', 'err');
+      toast(
+        e instanceof Error && /HTTP/.test(e.message) ? `서버 응답을 읽지 못했습니다 (${e.message.split('— ')[1] ?? ''})` : '가져오기 실패',
+        'err',
+      );
       return;
     }
     toast(r.result + (r.errors?.length ? ` — ${r.errors[0]}` : ''), r.ok ? 'ok' : 'err');
@@ -293,7 +316,9 @@ function BundleDialog({
       </div>
       <div className="bc-body">
         <div className="callout warn" id="bcWarn" hidden={stdio.length === 0}>
-          <span>이 명령은 다음 에이전트 실행 때 이 서버 계정 권한으로 실행됩니다. 직접 만들었거나 믿을 수 있는 묶음일 때만 가져오세요.</span>
+          <span>
+            이 명령은 다음 에이전트 실행 때 이 서버 계정 권한으로 실행됩니다. 직접 만들었거나 믿을 수 있는 묶음일 때만 가져오세요.
+          </span>
         </div>
         <div className="bc-list" id="bcStdio" hidden={stdio.length === 0}>
           {stdio.slice(0, BUNDLE_MAX_SHOWN).map((s, i) => (
@@ -303,7 +328,9 @@ function BundleDialog({
               <pre className="bc-cmd">{visible([s.command, ...s.args].join('\n'))}</pre>
             </div>
           ))}
-          {stdio.length > BUNDLE_MAX_SHOWN ? <div className="bc-nm">외 {stdio.length - BUNDLE_MAX_SHOWN}개 (모두 실행 명령으로 등록됩니다)</div> : null}
+          {stdio.length > BUNDLE_MAX_SHOWN ? (
+            <div className="bc-nm">외 {stdio.length - BUNDLE_MAX_SHOWN}개 (모두 실행 명령으로 등록됩니다)</div>
+          ) : null}
         </div>
         <div className="hint">같은 이름은 덮어쓰고 지우지는 않습니다.</div>
       </div>

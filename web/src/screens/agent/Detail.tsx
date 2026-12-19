@@ -130,10 +130,24 @@ export function Detail({
         </div>
         <span className="sp" />
         <div className="seg vtools">
-          <button type="button" className="tab" id="fzDown" disabled={fz === 0} title={`글자 작게 (지금 ${pct})`} onClick={() => setFz(fz - 1)}>
+          <button
+            type="button"
+            className="tab"
+            id="fzDown"
+            disabled={fz === 0}
+            title={`글자 작게 (지금 ${pct})`}
+            onClick={() => setFz(fz - 1)}
+          >
             A−
           </button>
-          <button type="button" className="tab" id="fzUp" disabled={fz === FONT_SCALES.length - 1} title={`글자 크게 (지금 ${pct})`} onClick={() => setFz(fz + 1)}>
+          <button
+            type="button"
+            className="tab"
+            id="fzUp"
+            disabled={fz === FONT_SCALES.length - 1}
+            title={`글자 크게 (지금 ${pct})`}
+            onClick={() => setFz(fz + 1)}
+          >
             A+
           </button>
           <span className="vsep" />
@@ -161,10 +175,18 @@ export function Detail({
         />
       </div>
       <div className={`pane ${shown === 'design' ? 'sel' : ''}`} data-pane="design">
-        <Doc id="design" html={s.designText ? mdCached(s.designText) : null} empty="아직 설계안이 없습니다. 분석이 끝나면 여기에 표시됩니다." />
+        <Doc
+          id="design"
+          html={s.designText ? mdCached(s.designText) : null}
+          empty="아직 설계안이 없습니다. 분석이 끝나면 여기에 표시됩니다."
+        />
       </div>
       <div className={`pane ${shown === 'summary' ? 'sel' : ''}`} data-pane="summary">
-        <Doc id="summary" html={s.changeSummary ? mdCached(s.changeSummary) : null} empty="아직 변경 요약이 없습니다. 코드 수정이 끝나면 표시됩니다." />
+        <Doc
+          id="summary"
+          html={s.changeSummary ? mdCached(s.changeSummary) : null}
+          empty="아직 변경 요약이 없습니다. 코드 수정이 끝나면 표시됩니다."
+        />
       </div>
       <div className={`pane ${shown === 'verify' ? 'sel' : ''}`} data-pane="verify">
         <Doc
@@ -237,7 +259,17 @@ function LogBar({
 
 // ---------------------------------------------------------------- 머리
 
-function Stat({ label, value, unit, title }: { readonly label: string; readonly value: string | number; readonly unit?: string; readonly title?: string }) {
+function Stat({
+  label,
+  value,
+  unit,
+  title,
+}: {
+  readonly label: string;
+  readonly value: string | number;
+  readonly unit?: string;
+  readonly title?: string;
+}) {
   return (
     <div className="stat" title={title}>
       <div className="l">{label}</div>
@@ -249,7 +281,15 @@ function Stat({ label, value, unit, title }: { readonly label: string; readonly 
   );
 }
 
-function Hero({ s, events, onWorkspace }: { readonly s: IssueSessionView; readonly events: readonly IssueEventView[]; readonly onWorkspace: (s: IssueSessionView) => void }) {
+function Hero({
+  s,
+  events,
+  onWorkspace,
+}: {
+  readonly s: IssueSessionView;
+  readonly events: readonly IssueEventView[];
+  readonly onWorkspace: (s: IssueSessionView) => void;
+}) {
   const issueUrl = httpUrl(s.issueUrl);
   const tree = branchUrl(issueUrl, s.branchName);
   const prUrl = httpUrl(s.prUrl);
@@ -367,7 +407,15 @@ function Flow({
 }
 
 /** 스테퍼 위의 모델 아바타(실행 중이면 1초마다 위치·걸린 시간을 다시 센다) */
-function Rider({ s, events, running }: { readonly s: IssueSessionView; readonly events: readonly IssueEventView[]; readonly running: RunningInfo | null }) {
+function Rider({
+  s,
+  events,
+  running,
+}: {
+  readonly s: IssueSessionView;
+  readonly events: readonly IssueEventView[];
+  readonly running: RunningInfo | null;
+}) {
   const now = useNow(1000, running !== null);
   const v = riderView(s, running, events, now);
   if (v === null) {
@@ -421,7 +469,17 @@ function Avatar() {
  * 확인 대기면 진행·피드백(병합 대기면 「진행」 자리에 병합), 작업 중이면 안내, 끝나지 않은 세션은 중단.
  * 세션마다 새로 만든다(`key`) — 입력칸이 다른 세션에 남지 않게.
  */
-function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionView; readonly overview: AgentOverview | null; readonly ready: boolean; readonly actions: DetailActions }) {
+function ActionCard({
+  s,
+  overview,
+  ready,
+  actions,
+}: {
+  readonly s: IssueSessionView;
+  readonly overview: AgentOverview | null;
+  readonly ready: boolean;
+  readonly actions: DetailActions;
+}) {
   const [note, setNote] = useState('');
   /** 답변을 보내고 목록을 다시 읽기까지(연타·한글 Enter 두 번 막기) */
   const [sending, setSending] = useState(false);
@@ -507,7 +565,8 @@ function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionV
   if (s.state === 'DESIGN_WAIT') {
     q = (
       <>
-        <b>설계안을 확인해 주세요.</b> 「진행」이면 이 설계대로 코드를 수정합니다(입력칸에 쓴 글은 추가 지시로 함께 전달). 피드백을 보내면 설계를 다시 정리합니다.
+        <b>설계안을 확인해 주세요.</b> 「진행」이면 이 설계대로 코드를 수정합니다(입력칸에 쓴 글은 추가 지시로 함께 전달). 피드백을 보내면
+        설계를 다시 정리합니다.
       </>
     );
   } else if (s.state === 'REVIEW_WAIT') {
@@ -518,15 +577,18 @@ function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionV
         {overview?.prAutomation
           ? 'PR 을 올린 뒤 CI 와 리뷰를 지켜봅니다(통과하면 병합 대기로 알립니다 — 자동 병합을 켰으면 조건을 모두 지난 PR 은 봇이 병합합니다).'
           : 'Draft PR을 만듭니다.'}{' '}
-        입력칸에 글을 쓴 채 「진행」을 누르면 푸시하지 않고 그 내용부터 반영합니다. 피드백을 보내면 추가 수정하고, 「검증」「재검증」이라고만 보내면 수정 없이 검증만 다시 돌립니다.
+        입력칸에 글을 쓴 채 「진행」을 누르면 푸시하지 않고 그 내용부터 반영합니다. 피드백을 보내면 추가 수정하고,
+        「검증」「재검증」이라고만 보내면 수정 없이 검증만 다시 돌립니다.
       </>
     );
   } else if (s.state === 'MERGE_WAIT') {
     q = (
       <>
-        <b>병합 대기</b> — {s.waitReason ?? '사람의 확인을 기다립니다'}. 「병합」은 PR head <code>{mc.sha7}</code> 그대로일 때만 <code>{mc.base}</code> 에 병합하고 이슈를
-        닫습니다. 피드백을 보내면 같은 수정 세션이 고쳐 PR 에 커밋을 더합니다.
-        {mc.blocked ? ' 저장소 보호 규칙(승인 필요 등) 때문에 봇이 병합할 수 없습니다 — GitHub 에서 병합하면 봇이 알아채고 정리합니다.' : ''}
+        <b>병합 대기</b> — {s.waitReason ?? '사람의 확인을 기다립니다'}. 「병합」은 PR head <code>{mc.sha7}</code> 그대로일 때만{' '}
+        <code>{mc.base}</code> 에 병합하고 이슈를 닫습니다. 피드백을 보내면 같은 수정 세션이 고쳐 PR 에 커밋을 더합니다.
+        {mc.blocked
+          ? ' 저장소 보호 규칙(승인 필요 등) 때문에 봇이 병합할 수 없습니다 — GitHub 에서 병합하면 봇이 알아채고 정리합니다.'
+          : ''}
         {mc.dirty ? ' 충돌은 GitHub 에서 풀어 주세요 — 봇이 기준 브랜치를 합쳐 주지 않습니다.' : ''}
         <span className="aci" id="aCi">
           {mc.ci}
@@ -541,15 +603,17 @@ function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionV
   } else if (s.state === 'CI_WAIT') {
     q = (
       <>
-        <b>CI 확인 중</b> — 1분마다 PR 의 CI 를 봅니다{prFixes ? `(자동 수정 ${prFixes}회 함)` : ''}. 실패하면 같은 수정 세션이 고쳐 커밋을 더하고, 통과하면
-        리뷰(리뷰 수준이 「끔」이면 건너뜁니다)와 병합 관문을 거쳐 병합 대기로 알리거나 자동 병합합니다. 「PR」 탭에서 체크·리뷰 기록·병합 관문을 볼 수 있습니다.
+        <b>CI 확인 중</b> — 1분마다 PR 의 CI 를 봅니다{prFixes ? `(자동 수정 ${prFixes}회 함)` : ''}. 실패하면 같은 수정 세션이 고쳐 커밋을
+        더하고, 통과하면 리뷰(리뷰 수준이 「끔」이면 건너뜁니다)와 병합 관문을 거쳐 병합 대기로 알리거나 자동 병합합니다. 「PR」 탭에서
+        체크·리뷰 기록·병합 관문을 볼 수 있습니다.
       </>
     );
   } else if (s.state === 'PR_REVIEWING') {
     q = (
       <>
-        <b>PR 리뷰 중</b> — CI 가 통과해 이 PR 의 변경을 리뷰하고 있습니다. 병합을 막는 지적이 있으면 같은 수정 세션이 고쳐 커밋을 더하고(다시 CI → 리뷰), 없으면 병합
-        관문을 보고 병합 대기로 알리거나 자동 병합합니다. 끝나면 「PR」 탭에 리뷰 기록과 병합 관문이 남습니다.
+        <b>PR 리뷰 중</b> — CI 가 통과해 이 PR 의 변경을 리뷰하고 있습니다. 병합을 막는 지적이 있으면 같은 수정 세션이 고쳐 커밋을
+        더하고(다시 CI → 리뷰), 없으면 병합 관문을 보고 병합 대기로 알리거나 자동 병합합니다. 끝나면 「PR」 탭에 리뷰 기록과 병합 관문이
+        남습니다.
       </>
     );
   } else if (s.state === 'PR_FIXING') {
@@ -561,8 +625,8 @@ function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionV
   } else if (s.state === 'MERGING') {
     q = (
       <>
-        <b>{s.mergeAttemptKind === 'auto' ? '자동 병합 중' : '병합 중'}</b> — GitHub 에 병합을 요청했습니다{s.mergeAttemptKind === 'auto' ? '(병합 관문을 모두 지나 봇이 요청)' : ''}. 끝나면
-        이슈를 닫고 브랜치·작업트리를 정리합니다.
+        <b>{s.mergeAttemptKind === 'auto' ? '자동 병합 중' : '병합 중'}</b> — GitHub 에 병합을 요청했습니다
+        {s.mergeAttemptKind === 'auto' ? '(병합 관문을 모두 지나 봇이 요청)' : ''}. 끝나면 이슈를 닫고 브랜치·작업트리를 정리합니다.
       </>
     );
   } else if (s.state === 'NEW') {
@@ -630,7 +694,13 @@ function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionV
                   GitHub 에서 병합
                 </a>
               ) : (
-                <button type="button" className="btn primary" id="btnMerge" disabled={blocked || merging || s.headSha === null} onClick={() => void merge()}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  id="btnMerge"
+                  disabled={blocked || merging || s.headSha === null}
+                  onClick={() => void merge()}
+                >
                   <Check />
                   병합 <code>{mc.sha7}</code>
                 </button>
@@ -658,7 +728,17 @@ function ActionCard({ s, overview, ready, actions }: { readonly s: IssueSessionV
 
 function WideIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="15 3 21 3 21 9" />
       <polyline points="9 21 3 21 3 15" />
       <line x1="21" y1="3" x2="14" y2="10" />
@@ -669,7 +749,17 @@ function WideIcon() {
 
 function NarrowIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="4 14 10 14 10 20" />
       <polyline points="20 10 14 10 14 4" />
       <line x1="14" y1="10" x2="21" y2="3" />

@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+
 import { type McpServerConfig, type Options, query as sdkQuery } from '@anthropic-ai/claude-agent-sdk';
 import { type ChildState, defaultSpawn, newChildState, type SpawnFn, track } from '@forgestead/agent-core/claude/child.ts';
 import { findClaude } from '@forgestead/agent-core/claude/locator.ts';
@@ -8,8 +12,8 @@ import {
   DEFAULT_TIMING,
   FALLBACK_MODEL,
   isModelUnavailable,
-  type RunnerDeps,
   runClaudeOnce,
+  type RunnerDeps,
   type Timing,
   type ToolGuard,
   unanswered,
@@ -24,9 +28,6 @@ import { deadline } from '@forgestead/agent-core/platform/deadline.ts';
 import { CallStats, type PortHealth, type TestResult } from '@forgestead/agent-core/platform/port-health.ts';
 import { killTree } from '@forgestead/agent-core/platform/process-tree.ts';
 import { isLimitText, parseReset } from '@forgestead/agent-core/usage/limit-text.ts';
-import { randomUUID } from 'node:crypto';
-import { homedir, tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
 
 import pkg from '../../../package.json' with { type: 'json' };
 import type { AgentConfig } from '../../config/config.ts';
@@ -47,17 +48,17 @@ import {
 } from '../coding-agent.ts';
 import { type LimitSignal, type PassRun, runReview } from './review.ts';
 import {
-  ASK_INTERNAL_TOOLS,
   allowList,
+  ASK_INTERNAL_TOOLS,
   askFreeFileTools,
   askFreeNames,
   disallowedTools,
   explicitRuleRoots,
   fileCallInScope,
   forgesteadReads,
+  OUT_OF_SCOPE_REASON,
   ownToolResult,
   type PathScope,
-  OUT_OF_SCOPE_REASON,
   permissionMode,
   REVIEW_TOOLS,
   scopeFileTools,
@@ -263,7 +264,14 @@ export class ClaudeSdkAgent implements CodingAgent {
           pass: async (spec): Promise<PassRun> => {
             const messages: StreamMessage[] = [];
             const outcome = await this.#runOnce({
-              request: { cwd: request.cwd, sessionId: spec.sessionId, resume: false, prompt: spec.prompt, listener: request.listener ?? null, stage: 'REVIEW' },
+              request: {
+                cwd: request.cwd,
+                sessionId: spec.sessionId,
+                resume: false,
+                prompt: spec.prompt,
+                listener: request.listener ?? null,
+                stage: 'REVIEW',
+              },
               run,
               stage: 'REVIEW',
               resume: false,
@@ -333,7 +341,12 @@ export class ClaudeSdkAgent implements CodingAgent {
         ...this.#reviewIsolation(true),
         cwd: tmpdir(),
         pathToClaudeCodeExecutable: this.#executable(),
-        env: sessionEnv(cleanEnv(this.#deps.osEnv ?? process.env), { port: this.#deps.port, teams: false, timeoutMs: 0, blockCredentials: emptyGhConfigDir(GH_CONFIG_PREFIX) }),
+        env: sessionEnv(cleanEnv(this.#deps.osEnv ?? process.env), {
+          port: this.#deps.port,
+          teams: false,
+          timeoutMs: 0,
+          blockCredentials: emptyGhConfigDir(GH_CONFIG_PREFIX),
+        }),
         abortController: controller,
         spawnClaudeCodeProcess: (spawnOptions) => track(child, Date.now(), this.#spawn(spawnOptions)),
         strictMcpConfig: true,
@@ -424,7 +437,12 @@ export class ClaudeSdkAgent implements CodingAgent {
     if (!first.result.error || !unavailable || model.toLowerCase() === FALLBACK_MODEL) {
       return first.result;
     }
-    emit(request.listener, 'ERROR', `⚠ 모델 '${model}' 사용 불가(권한 없음 또는 미지원) → '${FALLBACK_MODEL}' 로 대체 실행`, first.result.text);
+    emit(
+      request.listener,
+      'ERROR',
+      `⚠ 모델 '${model}' 사용 불가(권한 없음 또는 미지원) → '${FALLBACK_MODEL}' 로 대체 실행`,
+      first.result.text,
+    );
     // 거부된 실행도 세션 파일은 만든다. 같은 id 로 새로 시작하면 "already in use" 로 거부되므로 이어서 실행한다(실측)
     return (await this.#runOnce({ request, run, stage, resume: true, model: FALLBACK_MODEL, effort })).result;
   }
@@ -499,7 +517,10 @@ export class ClaudeSdkAgent implements CodingAgent {
     // 작업 디렉터리 밖에서 열어 줄 자리: 부르는 쪽이 준 것 + 스킬 파일(스킬 안내가 읽으라고 한다). PR 리뷰는 작업트리만 읽는다
     const scope: PathScope = review
       ? {}
-      : { readDirs: [...(request.readDirs ?? []), ...(blank(this.#deps.skillsDir) ? [] : [this.#deps.skillsDir])], writeDirs: request.writeDirs ?? [] };
+      : {
+          readDirs: [...(request.readDirs ?? []), ...(blank(this.#deps.skillsDir) ? [] : [this.#deps.skillsDir])],
+          writeDirs: request.writeDirs ?? [],
+        };
     // Claude Code 의 설정 폴더(넘친 출력 파일 자리): 세션 환경의 CLAUDE_CONFIG_DIR, 없으면 세션 환경의 HOME(없으면 이 프로세스의 홈) 아래
     const sessionBase: Record<string, string> = { ...cleanEnv(this.#osEnv()), ...(mcp?.env ?? {}) };
     const configDir = sessionBase.CLAUDE_CONFIG_DIR ?? join(sessionBase.HOME ?? homedir(), '.claude');
@@ -580,7 +601,10 @@ export class ClaudeSdkAgent implements CodingAgent {
     });
     // 답이 온 실행의 글(리뷰 원문)은 한도 안내가 아니다 — 리셋 시각을 거기서 읽지 않게 싣지 않는다
     const signal: LimitSignal | null = limit
-      ? { text: attempt.limit.text ?? (noAnswer && result.text.trim() !== '' ? result.text : 'Claude 구독 사용량 한도'), until: attempt.limit.until }
+      ? {
+          text: attempt.limit.text ?? (noAnswer && result.text.trim() !== '' ? result.text : 'Claude 구독 사용량 한도'),
+          until: attempt.limit.until,
+        }
       : null;
     if (once.review !== undefined) {
       // 리뷰 차례는 한도를 던지지 않는다 — 그 차례가 온전했는지를 보고 `review.ts` 가 정한다
@@ -645,7 +669,8 @@ export class ClaudeSdkAgent implements CodingAgent {
     const free = askFreeNames(request.allowedTools);
     const isFree = (tool: string, input: unknown) =>
       free.has(tool) ||
-      (files.has(tool) && (fileCallInScope(tool, input, request.cwd, scope) || ownToolResult(tool, input, request.cwd, request.sessionId, configDir)));
+      (files.has(tool) &&
+        (fileCallInScope(tool, input, request.cwd, scope) || ownToolResult(tool, input, request.cwd, request.sessionId, configDir)));
     return { isFree, internal: ASK_INTERNAL_TOOLS, decide };
   }
 

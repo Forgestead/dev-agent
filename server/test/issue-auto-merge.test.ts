@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import type { AutoMergeMode } from '../src/api/agent.ts';
 import type { ReviewPass, ReviewRequest, ReviewRun } from '../src/agent/coding-agent.ts';
+import type { AutoMergeMode } from '../src/api/agent.ts';
 import { KEY_MERGE_DAILY_CAP, KEY_MERGE_POLICY_AT, KEY_RISK_PATHS } from '../src/issue/automation.ts';
-import { type RangeFile, parseMergeGate } from '../src/issue/merge-gate.ts';
+import { parseMergeGate, type RangeFile } from '../src/issue/merge-gate.ts';
 import { type RawValues, writeProjectSettings } from '../src/issue/project-settings.ts';
 import {
   REASON_AUTO_MERGE_HEAD,
@@ -17,7 +17,20 @@ import {
   reasonGateHeld,
   reasonObserveHold,
 } from '../src/issue/texts.ts';
-import { type AgentStep, ciRun, DESIGN, editing, fakeSha, type Harness, harness, type HarnessOptions, issue, result, SHA1, SUMMARY } from './support/issue-harness.ts';
+import {
+  type AgentStep,
+  ciRun,
+  DESIGN,
+  editing,
+  fakeSha,
+  type Harness,
+  harness,
+  type HarnessOptions,
+  issue,
+  result,
+  SHA1,
+  SUMMARY,
+} from './support/issue-harness.ts';
 
 /**
  * 자동 병합 관문(3.7.0) 시험: 리뷰 통과 → 관문 → (on·모두 통과) 자동 병합 / (observe·걸림) 병합 대기.
@@ -113,7 +126,10 @@ function clean(over: Partial<ReviewPass> = {}): ReviewRun {
 }
 
 /** 리뷰가 끝나기 직전에 할 일(관문 바로 앞의 변화를 흉내 낸다). */
-function cleanAfter(fn: (request: ReviewRequest) => void | Promise<void>, over: Partial<ReviewPass> = {}): (request: ReviewRequest) => Promise<ReviewRun> {
+function cleanAfter(
+  fn: (request: ReviewRequest) => void | Promise<void>,
+  over: Partial<ReviewPass> = {},
+): (request: ReviewRequest) => Promise<ReviewRun> {
   return async (request) => {
     await fn(request);
     return clean(over);
@@ -141,7 +157,11 @@ function file(path: string, over: Partial<RangeFile> = {}): RangeFile {
 }
 
 /** 세션 하나를 끝까지(리뷰 통과 → 관문) 돌린다. `before` 는 리뷰가 끝나기 직전에 부른다. */
-async function reviewAndGate(h: Harness, before: ((request: ReviewRequest) => void | Promise<void>) | null = null, over: Partial<ReviewPass> = {}): Promise<void> {
+async function reviewAndGate(
+  h: Harness,
+  before: ((request: ReviewRequest) => void | Promise<void>) | null = null,
+  over: Partial<ReviewPass> = {},
+): Promise<void> {
   await toCiWait(h);
   h.agent.reviewScript.push(before === null ? clean(over) : cleanAfter(before, over));
   await passCi(h);
@@ -152,7 +172,14 @@ describe('자동 병합 관문: 모드', () => {
     const h = setup('on');
     await reviewAndGate(h);
     const s = h.session(1);
-    expect(s).toMatchObject({ state: 'DONE', mergeKind: 'auto', mergeSha: MERGE_SHA, mergeAttemptSha: SHA1, mergeAttemptKind: 'auto', mergeManual: false });
+    expect(s).toMatchObject({
+      state: 'DONE',
+      mergeKind: 'auto',
+      mergeSha: MERGE_SHA,
+      mergeAttemptSha: SHA1,
+      mergeAttemptKind: 'auto',
+      mergeManual: false,
+    });
     expect(states(h).slice(-3)).toEqual(['CI_WAIT → PR_REVIEWING', 'PR_REVIEWING → MERGING', 'MERGING → DONE']);
     expect(h.github.merges).toEqual([{ repo: 'acme/shop', number: 1, sha: SHA1, method: 'merge' }]);
     expect(h.github.closed).toEqual([{ repo: 'acme/shop', number: 1 }]);
@@ -199,7 +226,12 @@ describe('자동 병합 관문: 모드', () => {
   test('observe · 모두 통과 → 병합하지 않고 「자동이었다면 병합」, 관문 줄이 알림에 실린다', async () => {
     const h = setup('observe');
     await reviewAndGate(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: REASON_OBSERVE_WOULD_MERGE, mergeAttemptSha: null, mergeManual: true });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: REASON_OBSERVE_WOULD_MERGE,
+      mergeAttemptSha: null,
+      mergeManual: true,
+    });
     expect(h.github.merges).toEqual([]);
     expect(gateOf(h)).toMatchObject({ headSha: SHA1, mode: 'observe', wouldMerge: true });
     const wait = h.sent.filter((m) => m.wait?.state === 'MERGE_WAIT').at(-1)!;
@@ -268,10 +300,25 @@ describe('자동 병합 관문: 평가하는 사이의 변화', () => {
     const cases: { name: string; change: (h: Harness) => void; reason: string; gate: boolean }[] = [
       { name: 'off', change: (h) => h.settings.set('issue_auto_merge', 'off'), reason: REASON_REVIEW_PASSED, gate: false },
       { name: 'observe', change: (h) => h.settings.set('issue_auto_merge', 'observe'), reason: REASON_OBSERVE_WOULD_MERGE, gate: true },
-      { name: '멈춤', change: (h) => void h.automation.pauseMerge('acme/shop', '손으로 멈춤', new Date(h.clock.now)), reason: reasonGateHeld(['브레이크']), gate: true },
-      { name: '정책 시각', change: (h) => h.automation.touchPolicy(new Date(h.clock.now + 60_000)), reason: reasonGateHeld(['자동 병합 대상']), gate: true },
+      {
+        name: '멈춤',
+        change: (h) => void h.automation.pauseMerge('acme/shop', '손으로 멈춤', new Date(h.clock.now)),
+        reason: reasonGateHeld(['브레이크']),
+        gate: true,
+      },
+      {
+        name: '정책 시각',
+        change: (h) => h.automation.touchPolicy(new Date(h.clock.now + 60_000)),
+        reason: reasonGateHeld(['자동 병합 대상']),
+        gate: true,
+      },
       // 대상 프로젝트에서 뺀 저장소(PR #33 리뷰) — 저장값을 바로 바꾼다(프로젝트 삭제 API 는 비동기)
-      { name: '대상에서 뺌', change: (h) => h.settings.set('projects', 'acme/other'), reason: reasonGateHeld(['자동 병합 대상']), gate: true },
+      {
+        name: '대상에서 뺌',
+        change: (h) => h.settings.set('projects', 'acme/other'),
+        reason: reasonGateHeld(['자동 병합 대상']),
+        gate: true,
+      },
     ];
     for (const c of cases) {
       const h = setup('on');
@@ -302,7 +349,9 @@ describe('자동 병합 관문: 평가하는 사이의 변화', () => {
     expect(h.session(1)).toMatchObject({ state: 'DONE', mergeKind: 'unexpected', mergeSha: 'e'.repeat(40), mergeGate: null });
     expect(h.github.merges).toEqual([]);
     expect(h.log(1)).toContain('REMOTE 자동 병합 관문: PR 이 이미 병합됨 — 끝맺습니다');
-    expect(h.automation.mergePaused()).toMatchObject([{ project: 'acme/shop', reason: '예상하지 못한 병합 acme/shop#1 — 봇이 부르지 않았는데 병합됨' }]);
+    expect(h.automation.mergePaused()).toMatchObject([
+      { project: 'acme/shop', reason: '예상하지 못한 병합 acme/shop#1 — 봇이 부르지 않았는데 병합됨' },
+    ]);
     expect(lastSent(h)).toStartWith('[이슈] 예상하지 못한 병합 acme/shop#1');
     expect(lastSent(h)).toContain('⚠️ 이 저장소의 자동 병합을 멈췄습니다');
   });
@@ -395,7 +444,12 @@ describe('자동 병합: 병합 요청의 결과', () => {
     const h = setup('on');
     h.github.mergeResults.push({ merged: false, status: 409, kind: 'HEAD_CHANGED', message: 'Head branch was modified' });
     await reviewAndGate(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: REASON_AUTO_MERGE_HEAD, mergeAttemptSha: null, mergeAttemptKind: null });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: REASON_AUTO_MERGE_HEAD,
+      mergeAttemptSha: null,
+      mergeAttemptKind: null,
+    });
     expect(h.github.merges).toHaveLength(1);
     expect(h.log(1)).toContain('ERROR 자동 병합 실패(409 HEAD_CHANGED): Head branch was modified');
   });
@@ -403,7 +457,8 @@ describe('자동 병합: 병합 요청의 결과', () => {
   test('409 뒤 다시 읽으니 다른 head 로 병합돼 있으면 봇이 부르지 않은 병합 — 이 저장소의 자동 병합을 멈춘다', async () => {
     const h = setup('on');
     h.github.mergeResults.push({ merged: false, status: 409, kind: 'HEAD_CHANGED', message: 'Head branch was modified' });
-    h.github.beforeMerge = () => h.github.setPr(1, { state: 'MERGED', merged: true, headRefOid: 'c'.repeat(40), mergeCommitSha: 'd'.repeat(40) });
+    h.github.beforeMerge = () =>
+      h.github.setPr(1, { state: 'MERGED', merged: true, headRefOid: 'c'.repeat(40), mergeCommitSha: 'd'.repeat(40) });
     await reviewAndGate(h);
     expect(h.session(1)).toMatchObject({ state: 'DONE', mergeKind: 'unexpected', mergeSha: 'd'.repeat(40) });
     expect(h.automation.mergePaused().map((p) => p.project)).toEqual(['acme/shop']);
@@ -414,7 +469,12 @@ describe('자동 병합: 병합 요청의 결과', () => {
     const h = setup('on');
     h.github.mergeResults.push({ merged: false, status: 502, kind: 'UNKNOWN', message: 'Bad Gateway' });
     await reviewAndGate(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: REASON_AUTO_MERGE_UNKNOWN, mergeAttemptSha: SHA1, mergeAttemptKind: 'auto' });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: REASON_AUTO_MERGE_UNKNOWN,
+      mergeAttemptSha: SHA1,
+      mergeAttemptKind: 'auto',
+    });
     h.github.setPr(1, { state: 'MERGED', merged: true, mergeCommitSha: 'e'.repeat(40) });
     h.clock.now += 11 * 60_000;
     await check(h);
@@ -466,7 +526,11 @@ describe('자동 병합: 병합 요청의 결과', () => {
     const h = setup('on');
     h.github.mergeResults.push({ merged: false, status: 422, kind: 'NOT_MERGEABLE', message: 'Base branch was modified' });
     await reviewAndGate(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: reasonAutoMergeFailed(422, 'Base branch was modified'), mergeAttemptSha: null });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: reasonAutoMergeFailed(422, 'Base branch was modified'),
+      mergeAttemptSha: null,
+    });
     expect(h.session(1).waitReason).toBe('자동 병합을 GitHub 이 거부함(422: Base branch was modified) — 사람 확인');
   });
 
@@ -474,7 +538,12 @@ describe('자동 병합: 병합 요청의 결과', () => {
     const h = setup('on');
     h.github.failing.set('mergePullRequest', new Error('boom'));
     await reviewAndGate(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: reasonAutoMergeError('boom'), mergeAttemptSha: SHA1, mergeAttemptKind: 'auto' });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: reasonAutoMergeError('boom'),
+      mergeAttemptSha: SHA1,
+      mergeAttemptKind: 'auto',
+    });
     expect(h.log(1).some((l) => l.startsWith('ERROR 자동 병합 처리 오류: boom'))).toBe(true);
   });
 
@@ -551,8 +620,19 @@ describe('자동 병합: 하루 상한', () => {
       await toCiWait(h);
       const midnight = new Date(h.clock.now);
       midnight.setHours(0, 0, 0, 0);
-      const done = h.sessions.insertIgnore({ projectPath: 'acme/shop', issueNumber: 2, issueTitle: '이슈 2', issueUrl: '', defaultBranch: 'develop', state: 'DONE' })!;
-      Object.assign(done, { mergeKind: 'auto', mergedAt: new Date(midnight.getTime() + (yesterday ? -1000 : 0)), mergeSha: 'e'.repeat(40) });
+      const done = h.sessions.insertIgnore({
+        projectPath: 'acme/shop',
+        issueNumber: 2,
+        issueTitle: '이슈 2',
+        issueUrl: '',
+        defaultBranch: 'develop',
+        state: 'DONE',
+      })!;
+      Object.assign(done, {
+        mergeKind: 'auto',
+        mergedAt: new Date(midnight.getTime() + (yesterday ? -1000 : 0)),
+        mergeSha: 'e'.repeat(40),
+      });
       h.sessions.update(done);
       h.agent.reviewScript.push(clean());
       await passCi(h);
@@ -572,8 +652,19 @@ describe('자동 병합: 하루 상한', () => {
       await toCiWait(h);
       const midnight = new Date(h.clock.now);
       midnight.setHours(0, 0, 0, 0);
-      const other = h.sessions.insertIgnore({ projectPath: 'acme/shop', issueNumber: 2, issueTitle: '이슈 2', issueUrl: '', defaultBranch: 'develop', state: 'MERGE_WAIT' })!;
-      Object.assign(other, { mergeAttemptKind: 'auto', mergeAttemptSha: 'e'.repeat(40), mergeAttemptAt: new Date(midnight.getTime() + (yesterday ? -1000 : 0)) });
+      const other = h.sessions.insertIgnore({
+        projectPath: 'acme/shop',
+        issueNumber: 2,
+        issueTitle: '이슈 2',
+        issueUrl: '',
+        defaultBranch: 'develop',
+        state: 'MERGE_WAIT',
+      })!;
+      Object.assign(other, {
+        mergeAttemptKind: 'auto',
+        mergeAttemptSha: 'e'.repeat(40),
+        mergeAttemptAt: new Date(midnight.getTime() + (yesterday ? -1000 : 0)),
+      });
       h.sessions.update(other);
       h.agent.reviewScript.push(clean());
       await passCi(h);
@@ -696,7 +787,11 @@ describe('자동 병합 관문: 항목', () => {
       h.clock.now += 3 * 60_000; // 2분 유예 지남
       await check(h);
       if (appeared) {
-        expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', ciState: 'local_success', waitReason: reasonGateHeld(['CI 통과'], true) });
+        expect(h.session(1)).toMatchObject({
+          state: 'MERGE_WAIT',
+          ciState: 'local_success',
+          waitReason: reasonGateHeld(['CI 통과'], true),
+        });
         expect(itemOf(h, 'ci').detail).toBe('검사 명령 통과 뒤 체크가 생김(도는 중: build)');
       } else {
         expect(h.session(1)).toMatchObject({ state: 'DONE', mergeKind: 'auto', ciState: 'local_success' });
@@ -887,7 +982,12 @@ describe('병합 대기의 관문 까닭', () => {
     h.github.setPr(1, { checks: [ciRun('test', 'SUCCESS'), ciRun('late', 'SUCCESS')] });
     h.clock.now += 11 * 60_000;
     await check(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', ciState: 'success', waitReason: REASON_OBSERVE_WOULD_MERGE, mergeGate: gate });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      ciState: 'success',
+      waitReason: REASON_OBSERVE_WOULD_MERGE,
+      mergeGate: gate,
+    });
     expect(h.agent.reviewRequests).toHaveLength(1);
     // 같은 통과가 이어지면 그대로 둔다
     h.clock.now += 11 * 60_000;

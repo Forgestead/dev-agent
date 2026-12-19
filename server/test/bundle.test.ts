@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type BundleDeps, type BundleMcpServer, FORMAT, bundleFileName, exportBundle, importBundle } from '../src/bundle/bundle.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
+
+import { type BundleDeps, bundleFileName, type BundleMcpServer, exportBundle, FORMAT, importBundle } from '../src/bundle/bundle.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
@@ -53,7 +54,11 @@ function setup(projects: string[] = []) {
   settings.set(SEEDED_KEY, '1');
   const skills = new SkillService(new SkillStore(database.db), settings, join(tmp, 'skills'));
   skills.start();
-  const routines = new RoutineService(new RoutineStore(database.db), { enabled: false, submit: () => Promise.reject(new Error('없음')) } as never, new Notifications(database.db));
+  const routines = new RoutineService(
+    new RoutineStore(database.db),
+    { enabled: false, submit: () => Promise.reject(new Error('없음')) } as never,
+    new Notifications(database.db),
+  );
   const agent = agentSettings(settings, config.agent);
   const mcp = new FakeMcp();
   const merged: string[][] = [];
@@ -85,9 +90,34 @@ describe('구성 묶음', () => {
   test('내보내기 → 다른 설치에 가져오기 왕복(비밀값 없음, 같은 이름은 덮어쓰고 없는 것은 그대로)', async () => {
     const a = setup(['me/a']);
     a.skills.save({ name: 'commit-convention', description: '커밋할 때', body: '지침', stages: 'fix' });
-    a.mcp.save({ name: 'db', type: 'http', url: 'http://localhost:9/mcp', command: null, args: null, headers: 'Authorization: Bearer ${DB_TOKEN}'.replace('Bearer ', 'Token '), tools: null, description: 'DB', enabled: true });
-    a.routines.save(null, { name: '아침 정리', question: '어제 바뀐 것', projects: 'me/a', runAt: '09:00', days: 'MON,TUE', verify: false, notify: true });
-    a.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'low', verifyModel: 'haiku', verifyEffort: 'low' });
+    a.mcp.save({
+      name: 'db',
+      type: 'http',
+      url: 'http://localhost:9/mcp',
+      command: null,
+      args: null,
+      headers: 'Authorization: Bearer ${DB_TOKEN}'.replace('Bearer ', 'Token '),
+      tools: null,
+      description: 'DB',
+      enabled: true,
+    });
+    a.routines.save(null, {
+      name: '아침 정리',
+      question: '어제 바뀐 것',
+      projects: 'me/a',
+      runAt: '09:00',
+      days: 'MON,TUE',
+      verify: false,
+      notify: true,
+    });
+    a.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'sonnet',
+      devEffort: 'low',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+    });
     a.agent.setTeams(false);
     const bundle = exportBundle(a.deps);
     expect(bundle).toMatchObject({
@@ -96,8 +126,18 @@ describe('구성 묶음', () => {
       exportedAt: new Date(2026, 11, 4, 9, 30).toISOString(),
       skills: [{ name: 'commit-convention', description: '커밋할 때', body: '지침', stages: 'fix', enabled: true }],
       mcpServers: [{ name: 'db', type: 'http', headers: 'Authorization: Token ${DB_TOKEN}' }],
-      routines: [{ name: '아침 정리', question: '어제 바뀐 것', projects: 'me/a', verify: false, runAt: '09:00', notify: true, enabled: true }],
-      settings: { designModel: 'opus', devModel: 'sonnet', devEffort: 'low', verifyModel: 'haiku', subagents: true, teams: false, projects: ['me/a'] },
+      routines: [
+        { name: '아침 정리', question: '어제 바뀐 것', projects: 'me/a', verify: false, runAt: '09:00', notify: true, enabled: true },
+      ],
+      settings: {
+        designModel: 'opus',
+        devModel: 'sonnet',
+        devEffort: 'low',
+        verifyModel: 'haiku',
+        subagents: true,
+        teams: false,
+        projects: ['me/a'],
+      },
     });
     const json = JSON.parse(JSON.stringify(bundle)); // 파일로 오가는 모양
     database.close();
@@ -107,7 +147,11 @@ describe('구성 묶음', () => {
     b.skills.save({ name: 'local-only', description: '이 PC 에만', body: 'x' });
     b.routines.save(null, { name: '아침 정리', question: '옛 질문', projects: 'me/a', runAt: '08:00' });
     const r = await importBundle(b.deps, json);
-    expect(r).toEqual({ ok: true, result: '가져오기 완료 — 스킬 1 · MCP 서버 1 · 루틴 1 · 에이전트 설정 · 대상 프로젝트 추가 1', errors: [] });
+    expect(r).toEqual({
+      ok: true,
+      result: '가져오기 완료 — 스킬 1 · MCP 서버 1 · 루틴 1 · 에이전트 설정 · 대상 프로젝트 추가 1',
+      errors: [],
+    });
     expect(b.skills.list().map((s) => s.name)).toEqual(['commit-convention', 'local-only']); // 지우지 않는다
     expect(b.routines.list().map((x) => [x.name, x.question, x.runAt])).toEqual([['아침 정리', '어제 바뀐 것', '09:00']]); // 같은 이름은 덮어쓴다
     expect(b.mcp.list().map((s) => s.name)).toEqual(['db']);
@@ -137,7 +181,16 @@ describe('구성 묶음', () => {
 
   test('에이전트 설정 여덟 칸: 리뷰 모델·노력도 싣고 가져온다', async () => {
     const a = setup();
-    a.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'low', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'fable', reviewEffort: 'medium' });
+    a.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'sonnet',
+      devEffort: 'low',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'fable',
+      reviewEffort: 'medium',
+    });
     const json = JSON.parse(JSON.stringify(exportBundle(a.deps)));
     expect(json.settings).toMatchObject({
       designModel: 'opus',
@@ -154,12 +207,28 @@ describe('구성 묶음', () => {
 
     const b = setup();
     expect((await importBundle(b.deps, json)).ok).toBe(true);
-    expect(b.agent.models()).toEqual({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'low', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'fable', reviewEffort: 'medium' });
+    expect(b.agent.models()).toEqual({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'sonnet',
+      devEffort: 'low',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'fable',
+      reviewEffort: 'medium',
+    });
   });
 
   test('리뷰를 정하지 않은 설치에서 내보낸 묶음에는 리뷰 칸이 없다(가져온 쪽에서 리뷰 값이 굳지 않는다)', async () => {
     const a = setup();
-    a.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low' });
+    a.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+    });
     // 실효값은 테스트 값이지만 정한 것이 아니다
     expect(a.agent.models()).toMatchObject({ reviewModel: 'haiku', reviewEffort: 'low' });
     expect(a.agent.reviewOverride()).toEqual({});
@@ -174,29 +243,84 @@ describe('구성 묶음', () => {
     expect((await importBundle(b.deps, json)).ok).toBe(true);
     expect(b.agent.reviewOverride()).toEqual({});
     expect(b.agent.models()).toMatchObject({ verifyModel: 'haiku', reviewModel: 'haiku', reviewEffort: 'low' });
-    b.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'sonnet', verifyEffort: 'medium' });
+    b.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'sonnet',
+      verifyEffort: 'medium',
+    });
     expect(b.agent.models()).toMatchObject({ reviewModel: 'sonnet', reviewEffort: 'medium' });
   });
 
   test('리뷰 모델·노력 중 정한 것만 싣는다', async () => {
     const a = setup();
-    a.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'fable' });
+    a.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'fable',
+    });
     expect(a.agent.reviewOverride()).toEqual({ reviewModel: 'fable' });
     const settings = exportBundle(a.deps).settings as Record<string, unknown>;
     expect(settings.reviewModel).toBe('fable');
     expect('reviewEffort' in settings).toBe(false);
     // 둘 다 정했으면 둘 다
-    a.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low', reviewEffort: 'high' });
+    a.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewEffort: 'high',
+    });
     expect(a.agent.reviewOverride()).toEqual({ reviewModel: 'fable', reviewEffort: 'high' });
     expect(exportBundle(a.deps).settings).toMatchObject({ reviewModel: 'fable', reviewEffort: 'high' });
   });
 
   test('옛 묶음(여섯 칸 — 리뷰 칸 없음)을 가져오면 리뷰 값은 그대로다', async () => {
     const h = setup();
-    h.agent.setModels({ designModel: 'sonnet', designEffort: 'medium', devModel: 'sonnet', devEffort: 'medium', verifyModel: 'sonnet', verifyEffort: 'medium', reviewModel: 'fable', reviewEffort: 'high' });
-    const old = { format: FORMAT, settings: { designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low' } };
-    expect(await importBundle(h.deps, old)).toEqual({ ok: true, result: '가져오기 완료 — 스킬 0 · MCP 서버 0 · 루틴 0 · 에이전트 설정', errors: [] });
-    expect(h.agent.models()).toEqual({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'fable', reviewEffort: 'high' });
+    h.agent.setModels({
+      designModel: 'sonnet',
+      designEffort: 'medium',
+      devModel: 'sonnet',
+      devEffort: 'medium',
+      verifyModel: 'sonnet',
+      verifyEffort: 'medium',
+      reviewModel: 'fable',
+      reviewEffort: 'high',
+    });
+    const old = {
+      format: FORMAT,
+      settings: {
+        designModel: 'opus',
+        designEffort: 'high',
+        devModel: 'opus',
+        devEffort: 'high',
+        verifyModel: 'haiku',
+        verifyEffort: 'low',
+      },
+    };
+    expect(await importBundle(h.deps, old)).toEqual({
+      ok: true,
+      result: '가져오기 완료 — 스킬 0 · MCP 서버 0 · 루틴 0 · 에이전트 설정',
+      errors: [],
+    });
+    expect(h.agent.models()).toEqual({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'fable',
+      reviewEffort: 'high',
+    });
 
     // 리뷰를 정한 적 없는 설치면 가져온 테스트 값을 계속 따른다(리뷰 값을 굳혀 저장하지 않는다)
     database.close();
@@ -204,7 +328,14 @@ describe('구성 묶음', () => {
     const fresh = setup();
     await importBundle(fresh.deps, old);
     expect(fresh.agent.models()).toMatchObject({ verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'low' });
-    fresh.agent.setModels({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'sonnet', verifyEffort: 'medium' });
+    fresh.agent.setModels({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'sonnet',
+      verifyEffort: 'medium',
+    });
     expect(fresh.agent.models()).toMatchObject({ reviewModel: 'sonnet', reviewEffort: 'medium' });
   });
 
@@ -240,14 +371,25 @@ describe('구성 묶음', () => {
   test('묶음 파일이 아니면 받지 않는다', async () => {
     const h = setup();
     for (const body of [null, [], { format: 'other' }, 'text']) {
-      expect(await importBundle(h.deps, body)).toEqual({ ok: false, result: 'Dev Agent 구성 묶음 파일이 아닙니다(format 이 dev-agent-bundle 여야 합니다).', errors: [] });
+      expect(await importBundle(h.deps, body)).toEqual({
+        ok: false,
+        result: 'Dev Agent 구성 묶음 파일이 아닙니다(format 이 dev-agent-bundle 여야 합니다).',
+        errors: [],
+      });
     }
   });
 
   /** Java TC-026 R1: 대상 프로젝트는 합치기(IssueProjects.mergeProjects)를 거친다 — 목록을 직접 덮어쓰지 않는다. */
   test('대상 프로젝트는 합치기를 거치고 그 결과를 알린다', async () => {
     const h = setup(['me/old']);
-    h.deps = { ...h.deps, projects: { ...h.deps.projects, projects: () => ['me/old'], mergeProjects: async (p) => (h.merged.push([...p]), '대상 프로젝트 추가 1 · 거부 1 — 조직 저장소는 대상으로 할 수 없습니다.') } };
+    h.deps = {
+      ...h.deps,
+      projects: {
+        ...h.deps.projects,
+        projects: () => ['me/old'],
+        mergeProjects: async (p) => (h.merged.push([...p]), '대상 프로젝트 추가 1 · 거부 1 — 조직 저장소는 대상으로 할 수 없습니다.'),
+      },
+    };
     const r = await importBundle(h.deps, { format: FORMAT, settings: { projects: [' me/a ', 'org/o', 3] } });
     expect(h.merged).toEqual([['me/a', 'org/o', '']]);
     expect(r.result).toContain('대상 프로젝트 추가 1 · 거부 1');
@@ -288,9 +430,17 @@ describe('구성 묶음', () => {
     const res = await handler(new Request(`${BASE}/api/bundle/export`));
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="dev-agent-bundle-2026-12-04.json"');
     expect(((await res.json()) as { format: string }).format).toBe(FORMAT);
-    const imported = await handler(new Request(`${BASE}/api/bundle/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format: FORMAT }) }));
+    const imported = await handler(
+      new Request(`${BASE}/api/bundle/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ format: FORMAT }),
+      }),
+    );
     expect(await imported.json()).toEqual({ ok: true, result: '가져오기 완료 — 스킬 0 · MCP 서버 0 · 루틴 0', errors: [] });
-    const broken = await handler(new Request(`${BASE}/api/bundle/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' }));
+    const broken = await handler(
+      new Request(`${BASE}/api/bundle/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' }),
+    );
     expect(broken.status).toBe(400);
   });
 });
@@ -307,7 +457,12 @@ describe('구성 묶음 — 자동 병합 설정(3.7.0)', () => {
     const projects = new IssueProjects({ projects: ['acme/shop'], label: 'ai-fix' }, github, settings, new IssueSessionStore(database.db));
     const titles: string[] = [];
     const now = new Date(Date.UTC(2026, 11, 7, 4, 0, 0));
-    const policy = mergePolicyLog({ automation, notifications: { add: (_k, _l, title) => titles.push(title) }, sendSelf: null, now: () => now });
+    const policy = mergePolicyLog({
+      automation,
+      notifications: { add: (_k, _l, title) => titles.push(title) },
+      sendSelf: null,
+      now: () => now,
+    });
     projects.setOnPolicyChange((c, via) => policy.projectsChanged(c, via));
     const deps: BundleDeps = { ...h.deps, projects };
     return { deps, settings, automation, projects, titles, now };
@@ -373,7 +528,12 @@ describe('구성 묶음 — 자동 병합 설정(3.7.0)', () => {
     const fresh = new Settings(database.db);
     const after = Object.fromEntries(AUTO_MERGE_KEYS.map((k) => [k, fresh.get(k)]));
     expect({ ...after, issue_merge_policy_at: null }).toEqual({ ...before, issue_merge_policy_at: null });
-    expect([r.automation.autoMerge(), r.automation.mergeDailyCap(), r.automation.maxDiffLines(), r.automation.maxDiffFiles()]).toEqual(['observe', 5, 300, 20]);
+    expect([r.automation.autoMerge(), r.automation.mergeDailyCap(), r.automation.maxDiffLines(), r.automation.maxDiffFiles()]).toEqual([
+      'observe',
+      5,
+      300,
+      20,
+    ]);
     expect(r.automation.riskPaths()).toBe('deploy/');
     expect(r.automation.mergePaused().map((p) => p.project)).toEqual(['acme/shop']);
     expect(r.projects.autoMergeDeploy('acme/shop')).toBe(true);
@@ -384,7 +544,11 @@ describe('구성 묶음 — 자동 병합 설정(3.7.0)', () => {
 
   test('autoMergeDeploy 만 다른 묶음은 아무것도 바꾸지 않고 알리지 않는다', async () => {
     const r = realSetup();
-    const res = await importBundle(r.deps, { format: FORMAT, version: 1, settings: { projectSettings: { 'acme/shop': { autoMergeDeploy: true } } } });
+    const res = await importBundle(r.deps, {
+      format: FORMAT,
+      version: 1,
+      settings: { projectSettings: { 'acme/shop': { autoMergeDeploy: true } } },
+    });
     expect(res.ok).toBe(true);
     expect(r.projects.autoMergeDeploy('acme/shop')).toBe(false);
     expect([r.automation.policyAt(), r.titles]).toEqual([null, []]);

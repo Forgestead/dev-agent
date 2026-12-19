@@ -1,19 +1,20 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { type EnvMap, envValue, isBlank } from '@forgestead/agent-core/config/env.ts';
 import { type AccessConfig, accessConfig } from '@forgestead/agent-core/http/access-control.ts';
 import { log } from '@forgestead/agent-core/log.ts';
 import type { PeerOptions } from '@forgestead/agent-core/platform/peers.ts';
 import { detectRunMode, type RunMode } from '@forgestead/agent-core/platform/run-mode.ts';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 import pkg from '../../package.json' with { type: 'json' };
 import { type GitHubConfig, githubConfig } from './github.ts';
 import { type IssueConfig, issueConfig, parseBool, parseCount } from './issue.ts';
-import { type ResearchConfig, researchConfig } from './research.ts';
 import { type MaintainConfig, maintainConfig } from './maintain.ts';
 import { type McpConfig, mcpConfig } from './mcp.ts';
 import { peersConfig } from './peers.ts';
 import { type PlatformConfig, platformConfig } from './platform.ts';
+import { type ResearchConfig, researchConfig } from './research.ts';
 import { type TelegramConfig, telegramConfig } from './telegram.ts';
 import { type UsageConfig, usageConfig } from './usage.ts';
 import { type WorkspaceConfig, workspaceConfig } from './workspace.ts';
@@ -87,7 +88,11 @@ export function loadConfig(osEnv: EnvMap, fileEnv: ReadonlyMap<string, string>, 
     runMode: detectRunMode(osEnv),
     staticDir: staticDir(get('DEV_AGENT_STATIC_DIR')),
     agent: agentConfig(get),
-    github: githubConfig(get('GITHUB_TOKEN'), get('GITHUB_API_URL'), parseBool('GITHUB_TRUSTED_AUTHORS_ONLY', get('GITHUB_TRUSTED_AUTHORS_ONLY'), true)),
+    github: githubConfig(
+      get('GITHUB_TOKEN'),
+      get('GITHUB_API_URL'),
+      parseBool('GITHUB_TRUSTED_AUTHORS_ONLY', get('GITHUB_TRUSTED_AUTHORS_ONLY'), true),
+    ),
     issue: issueConfig(get),
     research: researchConfig(get),
     workspace: workspaceConfig(get),

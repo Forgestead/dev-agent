@@ -2,7 +2,7 @@ import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { ALREADY, CANCELED, EXPIRED, issueLabel, LABEL_MAX } from '../src/command/choice-router.ts';
-import { NOTIFY_OFF_KEY, NOTICE_ISSUE } from '../src/messenger/messenger-service.ts';
+import { NOTICE_ISSUE, NOTIFY_OFF_KEY } from '../src/messenger/messenger-service.ts';
 import type { Choice } from '../src/messenger/port.ts';
 import {
   captureLogs,
@@ -188,7 +188,9 @@ describe('고르기 ①~③', () => {
     await router.route('이슈');
     issues.openIssues.set(
       SHOP,
-      Array.from({ length: 10 }, (_, k) => issue(k + 1, k + 1 === 3 ? '아주 아주 아주 아주 아주 아주 아주 아주 긴 제목입니다 정말로' : `제목 ${k + 1}`)),
+      Array.from({ length: 10 }, (_, k) =>
+        issue(k + 1, k + 1 === 3 ? '아주 아주 아주 아주 아주 아주 아주 아주 긴 제목입니다 정말로' : `제목 ${k + 1}`),
+      ),
     );
     issues.answers.set('acme/shop#3', '시작: acme/shop#3');
 
@@ -502,7 +504,15 @@ describe('병합 대기 버튼(§1-4)', () => {
 
   test('GitHub 규칙이 막은 병합 대기에는 [병합] 버튼이 없다', async () => {
     setup();
-    await h.sendWait('[이슈] 병합 대기', { sessionId: 7, ref: 'acme/shop#7', state: MERGE, generation: 3, sha: HEAD, base: 'develop', blocked: true });
+    await h.sendWait('[이슈] 병합 대기', {
+      sessionId: 7,
+      ref: 'acme/shop#7',
+      state: MERGE,
+      generation: 3,
+      sha: HEAD,
+      base: 'develop',
+      blocked: true,
+    });
     expect(labels(lastChoiceSend().rows)).toEqual([['피드백', '중단']]);
   });
 });

@@ -1,26 +1,27 @@
-import { log } from '@forgestead/agent-core/log.ts';
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
 import {
-  type AskDecision,
   AgentTimeoutError,
+  type AskDecision,
   type CodingAgent,
+  inputTotal,
+  isSessionMissing,
   type Overrides,
   type Permission,
   type RunResult,
-  UsageLimitError,
-  inputTotal,
-  isSessionMissing,
   tokensText,
+  UsageLimitError,
 } from '../agent/coding-agent.ts';
 import type { McpChoice, SkillChoice, WorkspaceOverview, WorkspaceThreadRow } from '../api/lists.ts';
 import type { Crumb, TurnDiffResult, WorkspaceBrowse, WorkspaceThread } from '../api/workspace.ts';
 import type { WorkspaceConfig } from '../config/workspace.ts';
-import { WorkQueue } from '../issue/work-queue.ts';
 import { CLAUDE, ERROR, INFO, type IssueEventBus, REPLY, STATE } from '../issue/event-bus.ts';
+import { WorkQueue } from '../issue/work-queue.ts';
 import type { Notifications } from '../notify/notifications.ts';
 import type { AgentModels } from '../setting/agent-settings.ts';
 import type { WorkspaceApprovals } from './approvals.ts';
@@ -29,34 +30,34 @@ import * as files from './files.ts';
 import { bashLimitMinutes, systemPrompt } from './prompts.ts';
 import type { ThreadRow, WorkspaceStore } from './store.ts';
 import {
+  abbreviate,
   ABORTED,
   ASK,
   BYPASS,
-  DONE,
-  FAILED,
-  MODELS,
-  MODES,
-  NEW,
-  ORIGIN_MESSENGER,
-  PFX,
-  RUNNING,
-  SOURCE,
-  type Workspace,
-  type WorkspaceTurn,
-  abbreviate,
   checkPath,
   detail,
+  DONE,
   eventId,
+  FAILED,
   indexOfColon,
   isActive,
   match,
   mcpList,
+  MODELS,
+  MODES,
   names,
+  NEW,
+  ORIGIN_MESSENGER,
+  PFX,
+  RUNNING,
   samePath,
   shortenPath,
   skillList,
+  SOURCE,
   summarize,
   turnView,
+  type Workspace,
+  type WorkspaceTurn,
 } from './workspace.ts';
 
 /** 확인 대기 상한: 에이전트 무응답 상한(45분)보다 짧아야 답이 없을 때 세션이 죽지 않고 「거부」로 이어진다. */
@@ -453,7 +454,13 @@ export class WorkspaceService {
    * `origin` 이 `messenger` 면 끝났을 때·확인이 필요할 때 메신저로 알린다(화면은 null). 받을 수 없는 입력은 {@link InputError}.
    * `await` 가 없다: 확인(앞선 요청이 끝났는가)과 넣기 사이에 다른 접수가 끼어들지 못한다.
    */
-  submit(workspaceId: number, question: string | null | undefined, threadId: number | null, model: string | null, origin: string | null = null): WorkspaceTurn {
+  submit(
+    workspaceId: number,
+    question: string | null | undefined,
+    threadId: number | null,
+    model: string | null,
+    origin: string | null = null,
+  ): WorkspaceTurn {
     this.#requireEnabled();
     const { store, events, usage } = this.#d;
     const w = store.findWorkspace(workspaceId);
@@ -658,7 +665,12 @@ export class WorkspaceService {
       t.inputTokens = inputTotal(r);
       t.outputTokens = r.outputTokens;
       t.elapsedMs = r.elapsedMs;
-      events.emit(eid, CLAUDE, `■ 완료 · ${r.turns}턴 · ${tokensText(r)} · ${Math.floor(r.elapsedMs / 1000)}s${r.error ? ' · 오류' : ''}`, r.text);
+      events.emit(
+        eid,
+        CLAUDE,
+        `■ 완료 · ${r.turns}턴 · ${tokensText(r)} · ${Math.floor(r.elapsedMs / 1000)}s${r.error ? ' · 오류' : ''}`,
+        r.text,
+      );
       // 답은 어떻게 끝났든 같은 상한으로 자른다(중단한 차례도 — 대화 상세는 화면이 2초마다 다시 받는다)
       let text = r.text.trim();
       if (text.length > config.maxAnswerChars) {
@@ -670,7 +682,13 @@ export class WorkspaceService {
       }
       if (r.error) {
         // 턴 상한 등: 작업은 폴더에 남아 있다
-        await this.#finish(t, w, FAILED, text === '' ? null : text, 'Claude 가 오류로 끝났습니다(턴 상한일 수 있음). 「이어서 진행해 줘」로 계속할 수 있습니다.');
+        await this.#finish(
+          t,
+          w,
+          FAILED,
+          text === '' ? null : text,
+          'Claude 가 오류로 끝났습니다(턴 상한일 수 있음). 「이어서 진행해 줘」로 계속할 수 있습니다.',
+        );
         return;
       }
       await this.#finish(t, w, DONE, text, null);
@@ -686,7 +704,13 @@ export class WorkspaceService {
           `Claude 사용량 한도에 걸렸습니다(리셋 ${this.#d.usage.limitUntilText() ?? '시각 모름'}). 그때까지 고친 내용은 폴더에 남아 있으니 리셋 뒤 「이어서 진행해 줘」라고 보내세요.`,
         );
       } else if (e instanceof AgentTimeoutError) {
-        await this.#finish(t, w, FAILED, null, `${e.message} — 그때까지 고친 내용은 폴더에 남아 있습니다. 「이어서 진행해 줘」로 계속할 수 있습니다.`);
+        await this.#finish(
+          t,
+          w,
+          FAILED,
+          null,
+          `${e.message} — 그때까지 고친 내용은 폴더에 남아 있습니다. 「이어서 진행해 줘」로 계속할 수 있습니다.`,
+        );
       } else {
         log.warn(`작업 공간 요청 #${t.id} 실패: ${String(e)}`);
         await this.#finish(t, w, FAILED, null, abbreviate(messageOf(e), 500));
@@ -769,7 +793,9 @@ export class WorkspaceService {
         return;
       }
       // 오류 이름만: 메신저 어댑터의 오류 글에는 자격 증명이 든 주소가 있을 수 있다
-      void Promise.resolve(this.#channel.send(text)).catch((e: unknown) => log.warn(`작업 공간 메신저 알림 실패: ${e instanceof Error ? e.name : typeof e}`));
+      void Promise.resolve(this.#channel.send(text)).catch((e: unknown) =>
+        log.warn(`작업 공간 메신저 알림 실패: ${e instanceof Error ? e.name : typeof e}`),
+      );
     } catch (e) {
       log.warn(`작업 공간 메신저 알림 실패: ${e instanceof Error ? e.name : typeof e}`);
     }

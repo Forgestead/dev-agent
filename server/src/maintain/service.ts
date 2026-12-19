@@ -1,20 +1,21 @@
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
 import { log } from '@forgestead/agent-core/log.ts';
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { killTree } from '@forgestead/agent-core/platform/process-tree.ts';
 import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 
 import {
   AgentTimeoutError,
   type CodingAgent,
-  type Overrides,
-  type RunResult,
-  UsageLimitError,
   inputTotal,
   isSessionMissing,
+  type Overrides,
+  type RunResult,
   tokensText,
+  UsageLimitError,
 } from '../agent/coding-agent.ts';
 import type { MaintainOverview, MaintainStatus, MaintainThread } from '../api/maintain.ts';
 import type { MaintainConfig } from '../config/maintain.ts';
@@ -23,19 +24,19 @@ import { WorkQueue } from '../issue/work-queue.ts';
 import type { Notifications } from '../notify/notifications.ts';
 import type { AgentModels } from '../setting/agent-settings.ts';
 import {
+  abbreviate,
   ABORTED,
   DONE,
+  eventId,
   FAILED,
+  isActive,
+  isSourceRepo,
   type MaintainTurn,
   MODELS,
   NEW,
+  parseStatus,
   RUNNING,
   SOURCE,
-  abbreviate,
-  eventId,
-  isActive,
-  isSourceRepo,
-  parseStatus,
   turnView,
 } from './maintain.ts';
 import { devProgram } from './program.ts';
@@ -91,7 +92,10 @@ export interface MaintainServiceDeps {
 }
 
 /** 저장소 찾기 결과: 저장소 경로 또는 꺼진 이유. */
-export function locateRepo(config: Pick<MaintainConfig, 'enabled' | 'repoDir'>, home: string): { repo: string | null; reason: string | null } {
+export function locateRepo(
+  config: Pick<MaintainConfig, 'enabled' | 'repoDir'>,
+  home: string,
+): { repo: string | null; reason: string | null } {
   if (!config.enabled) {
     return { repo: null, reason: '꺼져 있습니다(MAINTAIN_ENABLED=false).' };
   }
@@ -107,7 +111,10 @@ export function locateRepo(config: Pick<MaintainConfig, 'enabled' | 'repoDir'>, 
       return { repo: dir, reason: null };
     }
   }
-  return { repo: null, reason: '실행 위치에 플랫폼 소스 저장소가 없습니다. 소스를 받아 둔 경로를 .env 의 MAINTAIN_REPO_DIR 에 지정하면 켜집니다.' };
+  return {
+    repo: null,
+    reason: '실행 위치에 플랫폼 소스 저장소가 없습니다. 소스를 받아 둔 경로를 .env 의 MAINTAIN_REPO_DIR 에 지정하면 켜집니다.',
+  };
 }
 
 /** 상한을 넘긴 명령을 죽인 뒤 출력이 닫히기를 기다리는 시간. 지나면 기다리지 않고 실패로 끝낸다. */
@@ -118,7 +125,13 @@ const GIVE_UP_MS = 2000;
  * git 이 띄운 자손(ssh·git-remote-https·자격 증명 도우미)이 출력 파이프를 붙잡고 있으면 git 만 죽여서는 기다림이 끝나지 않는다
  * (그러면 「푸시」가 영영 돌아오지 않는다 — PR #10 리뷰).
  */
-export async function runCommand(cmd: readonly string[], cwd: string, env: Record<string, string>, timeoutMs: number, label: string): Promise<GitOut> {
+export async function runCommand(
+  cmd: readonly string[],
+  cwd: string,
+  env: Record<string, string>,
+  timeoutMs: number,
+  label: string,
+): Promise<GitOut> {
   const child = Bun.spawn([...cmd], { cwd, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   let timedOut = false;
   let giveUp: (() => void) | null = null;
@@ -131,7 +144,10 @@ export async function runCommand(cmd: readonly string[], cwd: string, env: Recor
     graceTimer = setTimeout(() => giveUp?.(), GIVE_UP_MS);
   }, timeoutMs);
   try {
-    const done = await Promise.race([Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]), gaveUp]);
+    const done = await Promise.race([
+      Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]),
+      gaveUp,
+    ]);
     if (timedOut || done === 'gave-up') {
       throw new Error(`${label} 타임아웃(${Math.floor(timeoutMs / 1000)}초)`);
     }
@@ -360,7 +376,13 @@ export class MaintainService {
     t.claudeSessionId = sid;
     store.update(t);
     events.emit(eid, STATE, 'NEW → RUNNING', RUNNING);
-    const overrides: Overrides = { model: t.model, effort: config.effort, timeoutMs: config.timeoutMs, maxTurns: config.maxTurns, source: SOURCE };
+    const overrides: Overrides = {
+      model: t.model,
+      effort: config.effort,
+      timeoutMs: config.timeoutMs,
+      maxTurns: config.maxTurns,
+      source: SOURCE,
+    };
     const scratch = this.#scratch();
     const sys = systemPrompt(repo, this.#d.port, scratch);
     const run = (sessionId: string, again: boolean) =>
@@ -403,7 +425,12 @@ export class MaintainService {
       t.inputTokens = inputTotal(r);
       t.outputTokens = r.outputTokens;
       t.elapsedMs = r.elapsedMs;
-      events.emit(eid, CLAUDE, `■ 완료 · ${r.turns}턴 · ${tokensText(r)} · ${Math.floor(r.elapsedMs / 1000)}s${r.error ? ' · 오류' : ''}`, r.text);
+      events.emit(
+        eid,
+        CLAUDE,
+        `■ 완료 · ${r.turns}턴 · ${tokensText(r)} · ${Math.floor(r.elapsedMs / 1000)}s${r.error ? ' · 오류' : ''}`,
+        r.text,
+      );
       let text = r.text.trim();
       if (text.length > config.maxAnswerChars) {
         text = `${text.slice(0, config.maxAnswerChars)}\n\n…(답변이 길어 ${config.maxAnswerChars}자에서 잘랐습니다)`;
@@ -414,7 +441,12 @@ export class MaintainService {
       }
       if (r.error) {
         // 턴 상한 등: 작업은 저장소에 남아 있다
-        this.#finish(t, FAILED, text === '' ? null : text, 'Claude 가 오류로 끝났습니다(턴 상한일 수 있음). 「이어서 진행해 줘」로 계속할 수 있습니다.');
+        this.#finish(
+          t,
+          FAILED,
+          text === '' ? null : text,
+          'Claude 가 오류로 끝났습니다(턴 상한일 수 있음). 「이어서 진행해 줘」로 계속할 수 있습니다.',
+        );
         return;
       }
       this.#finish(t, DONE, text, null);
@@ -562,7 +594,14 @@ export class MaintainService {
       m.head = head.exit === 0 ? head.out.trim() : '';
       if (s.ahead > 0) {
         const un = await this.#git(repo, GIT_TIMEOUT_MS, ['log', '--format=%h %s', '@{u}..HEAD']);
-        m.unpushed = un.exit === 0 ? un.out.trim().split('\n').filter((l) => l !== '').slice(0, 20) : [];
+        m.unpushed =
+          un.exit === 0
+            ? un.out
+                .trim()
+                .split('\n')
+                .filter((l) => l !== '')
+                .slice(0, 20)
+            : [];
       }
     } catch (e) {
       m.error = abbreviate(messageOf(e), 300);

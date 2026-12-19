@@ -1,9 +1,10 @@
-import type { Options } from '@anthropic-ai/claude-agent-sdk';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 
-import type { RunRequest } from '../../src/agent/coding-agent.ts';
+import type { Options } from '@anthropic-ai/claude-agent-sdk';
+
 import { type ClaudeAgentDeps, ClaudeSdkAgent } from '../../src/agent/claude/sdk-agent.ts';
+import type { RunRequest } from '../../src/agent/coding-agent.ts';
 import type { AgentConfig } from '../../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import { claudeUsage } from '../../src/db/schema.ts';
@@ -164,8 +165,15 @@ export function request(extra: Partial<RunRequest> = {}): RunRequest {
 // ── 메시지 ─────────────────────────────
 
 export const init = (): Message => ({ type: 'system', subtype: 'init', session_id: SESSION, claude_code_version: '2.1.336' });
-export const text = (t: string, error?: string): Message => ({ type: 'assistant', message: { content: [{ type: 'text', text: t }] }, ...(error ? { error } : {}) });
-export const toolUse = (id: string, name: string, input: Message): Message => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });
+export const text = (t: string, error?: string): Message => ({
+  type: 'assistant',
+  message: { content: [{ type: 'text', text: t }] },
+  ...(error ? { error } : {}),
+});
+export const toolUse = (id: string, name: string, input: Message): Message => ({
+  type: 'assistant',
+  message: { content: [{ type: 'tool_use', id, name, input }] },
+});
 export const toolResult = (id: string, content: unknown, isError = false): Message => ({
   type: 'user',
   message: { content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] },
@@ -175,7 +183,10 @@ export const toolResult = (id: string, content: unknown, isError = false): Messa
  * 「30분 뒤」로 바꿔(`UsageLog.noteLimit`) 시험이 깨진다 — 1_797_000_000(2026-12-11)이 그렇게 깨졌다.
  */
 export const RESETS_AT = 4_102_444_800;
-export const rate = (status: string, resetsAt?: number): Message => ({ type: 'rate_limit_event', rate_limit_info: { status, resetsAt, rateLimitType: 'five_hour' } });
+export const rate = (status: string, resetsAt?: number): Message => ({
+  type: 'rate_limit_event',
+  rate_limit_info: { status, resetsAt, rateLimitType: 'five_hour' },
+});
 export const result = (extra: Message = {}): Message => ({
   type: 'result',
   subtype: 'success',
@@ -189,8 +200,7 @@ export const result = (extra: Message = {}): Message => ({
 });
 
 /** 정상 실행: 프로세스를 띄우고, 메시지를 내고, 0 으로 끝난다. */
-export const ok =
-  (...messages: Message[]): Script =>
+export const ok = (...messages: Message[]): Script =>
   async function* (call) {
     const child = call.spawn();
     yield init();

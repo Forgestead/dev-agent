@@ -114,7 +114,8 @@ export function PrPane({ s, reviews }: { readonly s: IssueSessionView; readonly 
       {v.local !== null ? (
         <details className="prlocal" id="prLocal" open={!v.local.ok}>
           <summary>
-            <span className={`badge ${v.local.ok ? 'ok' : 'err'}`}>{v.local.ok ? '통과' : '실패'}</span> 검사 명령 <code>{v.local.command}</code> · {v.local.elapsed}
+            <span className={`badge ${v.local.ok ? 'ok' : 'err'}`}>{v.local.ok ? '통과' : '실패'}</span> 검사 명령{' '}
+            <code>{v.local.command}</code> · {v.local.elapsed}
           </summary>
           <pre>{v.local.output || '(출력 없음)'}</pre>
         </details>
@@ -234,7 +235,9 @@ function Reviews({ rounds, state }: { readonly rounds: readonly ReviewRoundView[
             <span className="rvmeta">{r.counts}</span>
             <span className="rvmeta">{r.at}</span>
           </summary>
-          {r.why !== null ? <div className={r.incomplete ? 'callout warn rvwhy' : 'hint rvwhy'}>{r.incomplete ? `온전히 돌지 못함 — ${r.why}` : r.why}</div> : null}
+          {r.why !== null ? (
+            <div className={r.incomplete ? 'callout warn rvwhy' : 'hint rvwhy'}>{r.incomplete ? `온전히 돌지 못함 — ${r.why}` : r.why}</div>
+          ) : null}
           {r.why === null && r.incomplete ? <div className="callout warn rvwhy">온전히 돌지 못함 — 판정에 쓰지 않았습니다.</div> : null}
           {r.findings.length > 0 ? (
             <table className="rvfindings">

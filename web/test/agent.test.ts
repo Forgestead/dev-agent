@@ -1,10 +1,23 @@
-import type { IssueSessionView, MergeGateItemView, MergeGateView, PrReviewFindingView, PrReviewView } from '@api/agent.ts';
-import type { IssueEventView } from '@api/common.ts';
-import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { diffTotals, diffTree, fileBodyHtml, fileMatches, type Highlighter, hlFile, hlLang, hlPrepare, hlSplit, HL_MAX_LINES, parseDiff } from '../src/screens/agent/diff.ts';
+import type { IssueSessionView, MergeGateItemView, MergeGateView, PrReviewFindingView, PrReviewView } from '@api/agent.ts';
+import type { IssueEventView } from '@api/common.ts';
+import { describe, expect, test } from 'bun:test';
+
+import {
+  diffTotals,
+  diffTree,
+  fileBodyHtml,
+  fileMatches,
+  type Highlighter,
+  HL_MAX_LINES,
+  hlFile,
+  hlLang,
+  hlPrepare,
+  hlSplit,
+  parseDiff,
+} from '../src/screens/agent/diff.ts';
 import { md, verifyMd } from '../src/screens/agent/md.ts';
 import {
   abortConfirm,
@@ -27,8 +40,8 @@ import {
   mergeGateView,
   mergeSession,
   parseCiDetail,
-  parseMergeGate,
   parseHash,
+  parseMergeGate,
   prView,
   refSession,
   reloadNeed,
@@ -108,7 +121,10 @@ function ev(id: number, kind: string, message: string, over: Partial<IssueEventV
 // ---------------------------------------------------------------- 주소 · 처음 고를 세션
 
 describe('주소의 세션', () => {
-  const sessions = [session({ id: 3, projectPath: 'acme/shop', issueNumber: 12 }), session({ id: 7, projectPath: 'acme/api', issueNumber: 3 })];
+  const sessions = [
+    session({ id: 3, projectPath: 'acme/shop', issueNumber: 12 }),
+    session({ id: 7, projectPath: 'acme/api', issueNumber: 3 }),
+  ];
 
   test('#s= 는 id, #ref= 는 풀어서 목록에서 찾는다', () => {
     expect(parseHash('#s=42')).toEqual({ kind: 'id', id: 42 });
@@ -140,7 +156,11 @@ describe('주소의 세션', () => {
 describe('세션 목록의 프로젝트 거르기', () => {
   test('대상 프로젝트 + 세션의 프로젝트가 둘 이상일 때만, 고른 값이 없으면 전체', () => {
     expect(filterChoices(['acme/shop'], [session()], 'acme/shop')).toEqual({ show: false, value: '', options: [] });
-    const f = filterChoices(['acme/shop', 'acme/api'], [session(), session({ id: 2 }), session({ id: 3, projectPath: 'old/repo' })], 'acme/api');
+    const f = filterChoices(
+      ['acme/shop', 'acme/api'],
+      [session(), session({ id: 2 }), session({ id: 3, projectPath: 'old/repo' })],
+      'acme/api',
+    );
     expect(f.show).toBe(true);
     expect(f.value).toBe('acme/api');
     expect(f.options).toEqual([
@@ -160,7 +180,14 @@ describe('세션 상세와 실시간 이벤트 합치기', () => {
   const s = session();
 
   test('id 순으로, 겹치지 않게(id 없는 이벤트는 받은 자리 — 앞에 있던 이벤트 바로 뒤에)', () => {
-    const out = byId([ev(1, 'INFO', 'a'), ev(3, 'INFO', 'c'), ev(0, 'INFO', 'x'), ev(3, 'INFO', 'c2'), ev(0, 'INFO', 'y'), ev(2, 'INFO', 'b')]);
+    const out = byId([
+      ev(1, 'INFO', 'a'),
+      ev(3, 'INFO', 'c'),
+      ev(0, 'INFO', 'x'),
+      ev(3, 'INFO', 'c2'),
+      ev(0, 'INFO', 'y'),
+      ev(2, 'INFO', 'b'),
+    ]);
     expect(out.map((e) => e.message)).toEqual(['a', 'b', 'c', 'x', 'y']);
     expect(byId([ev(0, 'INFO', 'first'), ev(1, 'INFO', 'a')]).map((e) => e.message)).toEqual(['first', 'a']);
   });
@@ -255,7 +282,11 @@ describe('진행 단계', () => {
   });
 
   test('실패하면 마지막으로 들어간 단계에 !, 앞 단계는 완료', () => {
-    const v = stepsView({ state: 'FAILED' }, [...states('ANALYZING', 'DESIGN_WAIT', 'FIXING'), ev(9, 'STATE', '→ FAILED', { detail: 'FAILED' })], T0);
+    const v = stepsView(
+      { state: 'FAILED' },
+      [...states('ANALYZING', 'DESIGN_WAIT', 'FIXING'), ev(9, 'STATE', '→ FAILED', { detail: 'FAILED' })],
+      T0,
+    );
     expect(v.steps.map((x) => x.cls)).toEqual(['done', 'done', 'fail', '', '', '', '']);
     expect(v.steps[2]?.mark).toBe('!');
     expect(v.progress).toBeCloseTo(2 / 6);
@@ -311,7 +342,12 @@ describe('진행 단계', () => {
     expect(run?.elapsed).toBe(`40m 00s · ${Math.round(((1 - Math.exp(-1)) / 0.85) * 100)}%`);
     const long = riderView({ state: 'FIXING' }, { model: 'opus', effort: 'max', stage: 'FIX', startedAt: T0 }, [], T0 + 10 * 3_600_000);
     expect(long?.elapsed.endsWith('· 100%')).toBe(true);
-    const idle = riderView({ state: 'REVIEW_WAIT' }, null, [ev(1, 'CLAUDE', '▶ 분석 시작 (sonnet/high)'), ev(2, 'CLAUDE', '▶ 독립 리뷰 시작 (haiku/low)')], T0);
+    const idle = riderView(
+      { state: 'REVIEW_WAIT' },
+      null,
+      [ev(1, 'CLAUDE', '▶ 분석 시작 (sonnet/high)'), ev(2, 'CLAUDE', '▶ 독립 리뷰 시작 (haiku/low)')],
+      T0,
+    );
     expect(idle).toMatchObject({ mode: 'idle', model: 'haiku', info: 'haiku · 리뷰 확인 대기', elapsed: '' });
     expect(riderView({ state: 'NEW' }, null, [], T0)?.model).toBe('opus');
     expect(riderView({ state: 'DONE' }, null, [], T0)).toBeNull();
@@ -333,8 +369,16 @@ describe('진행 단계', () => {
 
   test('확인 카드: 대표 세션이 아니거나 앞 답변을 처리하는 중이면 막는다', () => {
     const ov = { activeIds: [1], busyIds: [] as number[] };
-    expect(actionView(session(), ov)).toEqual({ show: true, waiting: true, blocked: false, note: '메신저 자기방에서는 「진행」「중단」「diff」「피드백: …」 만 인정됩니다' });
-    expect(actionView(session(), { activeIds: [1], busyIds: [1] })).toMatchObject({ blocked: true, note: '이전 답변을 처리하는 중입니다…' });
+    expect(actionView(session(), ov)).toEqual({
+      show: true,
+      waiting: true,
+      blocked: false,
+      note: '메신저 자기방에서는 「진행」「중단」「diff」「피드백: …」 만 인정됩니다',
+    });
+    expect(actionView(session(), { activeIds: [1], busyIds: [1] })).toMatchObject({
+      blocked: true,
+      note: '이전 답변을 처리하는 중입니다…',
+    });
     expect(actionView(session(), { activeIds: [2, 1], busyIds: [] }).note).toContain('repo#1 진행');
     expect(actionView(session(), { activeIds: [2], busyIds: [] }).blocked).toBe(true);
     expect(actionView(session(), null).blocked).toBe(true);
@@ -371,7 +415,16 @@ describe('서브 에이전트', () => {
 
 describe('작업 공간으로 넘겨줄 글', () => {
   test('이슈·상태·브랜치·PR 과 기록(길면 잘라서)', () => {
-    const d = workspaceDraft(session({ state: 'REVIEW_WAIT', branchName: 'fix/12', prUrl: 'https://x/pr/1', designText: 'a'.repeat(7001), changeSummary: '변경\r\n요약', verifyResult: '  ' }));
+    const d = workspaceDraft(
+      session({
+        state: 'REVIEW_WAIT',
+        branchName: 'fix/12',
+        prUrl: 'https://x/pr/1',
+        designText: 'a'.repeat(7001),
+        changeSummary: '변경\r\n요약',
+        verifyResult: '  ',
+      }),
+    );
     expect(d.from).toBe('이슈 shop#12 기록');
     expect(d.text).toStartWith('아래는 이슈 acme/shop#12 「로그인 오류」 의 에이전트 작업 기록입니다.');
     expect(d.text).toContain('이슈: https://github.com/acme/shop/issues/12\n상태: 리뷰 확인 대기\n브랜치: fix/12\nPR: https://x/pr/1');
@@ -416,16 +469,28 @@ describe('이슈 목록 창', () => {
     const e = repoEntries([], repos)[1]!;
     expect(repoStatus({ archived: false, target: false, label: 'ai-fix' }, e).kind).toBe('archived');
     expect(repoStatus({ archived: false, target: true, label: 'ai-fix' }, e).text).toContain("'ai-fix' 라벨 이슈 자동 처리 중 · 보관된");
-    expect(repoStatus({ archived: false, target: false, label: 'ai-fix' }, repoEntries([], repos)[0]!).text).toBe('대상 아님 — 시작하면 대상에 추가됩니다');
+    expect(repoStatus({ archived: false, target: false, label: 'ai-fix' }, repoEntries([], repos)[0]!).text).toBe(
+      '대상 아님 — 시작하면 대상에 추가됩니다',
+    );
 
     expect(issueAction({ active: true }, false).kind).toBe('go');
     expect(issueAction({ state: 'DONE', active: false }, false)).toMatchObject({ kind: 'go', label: '보기' });
     expect(issueAction({ blocked: '신뢰 작성자가 아님' }, false).kind).toBe('none');
     expect(issueAction({}, false)).toEqual({ kind: 'start', label: '시작', disabled: false, primary: true });
-    expect(issueAction({ state: 'FAILED', active: false }, false)).toEqual({ kind: 'start', label: '다시 시작', disabled: false, primary: false });
+    expect(issueAction({ state: 'FAILED', active: false }, false)).toEqual({
+      kind: 'start',
+      label: '다시 시작',
+      disabled: false,
+      primary: false,
+    });
     expect(issueAction({}, true)).toMatchObject({ disabled: true, primary: false });
 
-    const d = { project: 'me/alpha', target: false, label: 'ai-fix', issues: [{ labels: ['ai-fix'] }, { labels: [] }, { labels: ['bug', 'ai-fix'] }] };
+    const d = {
+      project: 'me/alpha',
+      target: false,
+      label: 'ai-fix',
+      issues: [{ labels: ['ai-fix'] }, { labels: [] }, { labels: ['bug', 'ai-fix'] }],
+    };
     expect(startConfirm({ iid: 5 }, { ...d, target: true })).toBe('');
     const both = startConfirm({ iid: 5, state: 'FAILED' }, d);
     expect(both).toContain('me/alpha#5 를 처음부터 다시 시작할까요?');
@@ -550,7 +615,11 @@ describe('Diff 나누기 · 트리', () => {
   });
 
   test('트리: 폴더는 이름순, 파일 없이 하위 폴더 하나만 가진 폴더는 한 줄로 합친다', () => {
-    const files = parseDiff(['src/main/java/a/A.java', 'src/main/java/a/B.java', 'src/test/T.java', 'README.md'].map((p) => `diff --git a/${p} b/${p}\n@@ -1 +1 @@\n+x`).join('\n')).files;
+    const files = parseDiff(
+      ['src/main/java/a/A.java', 'src/main/java/a/B.java', 'src/test/T.java', 'README.md']
+        .map((p) => `diff --git a/${p} b/${p}\n@@ -1 +1 @@\n+x`)
+        .join('\n'),
+    ).files;
     const t = diffTree(files);
     expect(t.files.map((x) => x.name)).toEqual(['README.md']);
     expect(t.dirs.map((d) => d.name)).toEqual(['src']);
@@ -578,8 +647,14 @@ describe('Diff 줄 그리기 · 문법 강조', () => {
   });
 
   test('강조 결과를 줄로 나눌 때 줄을 넘는 span 은 닫았다 다시 연다, 허용 밖 태그·짝 불일치는 거부', () => {
-    expect(hlSplit('<span class="hljs-comment">/* a\nb */</span> x')).toEqual(['<span class="hljs-comment">/* a</span>', '<span class="hljs-comment">b */</span> x']);
-    expect(hlSplit('<span class="language-css"><span class="hljs-attr">a</span>\n</span>')).toEqual(['<span class="language-css"><span class="hljs-attr">a</span></span>', '<span class="language-css"></span>']);
+    expect(hlSplit('<span class="hljs-comment">/* a\nb */</span> x')).toEqual([
+      '<span class="hljs-comment">/* a</span>',
+      '<span class="hljs-comment">b */</span> x',
+    ]);
+    expect(hlSplit('<span class="language-css"><span class="hljs-attr">a</span>\n</span>')).toEqual([
+      '<span class="language-css"><span class="hljs-attr">a</span></span>',
+      '<span class="language-css"></span>',
+    ]);
     expect(() => hlSplit('<img src=x>')).toThrow('unexpected markup');
     expect(() => hlSplit('<span class="hljs-x" onclick="a">y</span>')).toThrow();
     expect(() => hlSplit('</span>')).toThrow('unbalanced span');
@@ -589,15 +664,41 @@ describe('Diff 줄 그리기 · 문법 강조', () => {
   /** 가짜 강조기: 줄마다 `<span class="hljs-x">…</span>` 로 감싼다(글자는 이스케이프) */
   const fake = (out?: (code: string) => string): Highlighter => ({
     getLanguage: (n) => n === 'java' || n === 'typescript',
-    highlight: (code) => ({ value: out ? out(code) : code.split('\n').map((l) => `<span class="hljs-x">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join('\n') }),
+    highlight: (code) => ({
+      value: out
+        ? out(code)
+        : code
+            .split('\n')
+            .map((l) => `<span class="hljs-x">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`)
+            .join('\n'),
+    }),
   });
 
   test('hunk 마다 수정 전·후 쪽을 따로 칠해 줄에 붙인다(공통 줄은 수정 후 쪽)', () => {
     const f = parseDiff('diff --git a/A.java b/A.java\n@@ -1,2 +1,2 @@\n ctx\n-old\n+new\n@@ -9 +9 @@\n+<t>').files[0]!;
     const calls: string[] = [];
-    const rows = hlFile(f, 'java', fake((c) => (calls.push(c), c.split('\n').map((l) => `<span class="hljs-x">${l.replace(/</g, '&lt;')}</span>`).join('\n'))));
+    const rows = hlFile(
+      f,
+      'java',
+      fake(
+        (c) => (
+          calls.push(c),
+          c
+            .split('\n')
+            .map((l) => `<span class="hljs-x">${l.replace(/</g, '&lt;')}</span>`)
+            .join('\n')
+        ),
+      ),
+    );
     expect(calls).toEqual(['ctx\nold', 'ctx\nnew', '<t>']); // 두 번째 hunk 는 수정 전 쪽이 비어 칠하지 않는다
-    expect(rows).toEqual([null, '<span class="hljs-x">ctx</span>', '<span class="hljs-x">old</span>', '<span class="hljs-x">new</span>', null, '<span class="hljs-x">&lt;t></span>']);
+    expect(rows).toEqual([
+      null,
+      '<span class="hljs-x">ctx</span>',
+      '<span class="hljs-x">old</span>',
+      '<span class="hljs-x">new</span>',
+      null,
+      '<span class="hljs-x">&lt;t></span>',
+    ]);
     expect(fileBodyHtml(f, rows, false)).toContain('<div class="l del"><i>2</i><i></i>-<span class="hljs-x">old</span></div>');
   });
 
@@ -608,11 +709,23 @@ describe('Diff 줄 그리기 · 문법 강조', () => {
     expect(hlLang('a.xyz', hl)).toBeNull();
     expect(hlLang('a.py', hl)).toBeNull(); // 라이브러리에 없는 언어
     expect(hlLang('a.java', null)).toBeNull();
-    const big = parseDiff(`diff --git a/B.java b/B.java\n@@ -0,0 +1 @@\n${Array.from({ length: HL_MAX_LINES }, (_, i) => `+int v${i};`).join('\n')}`).files[0]!;
+    const big = parseDiff(
+      `diff --git a/B.java b/B.java\n@@ -0,0 +1 @@\n${Array.from({ length: HL_MAX_LINES }, (_, i) => `+int v${i};`).join('\n')}`,
+    ).files[0]!;
     expect(hlPrepare(big, hl)).toEqual({ rows: null, big: true, fail: null });
     const small = parseDiff('diff --git a/A.java b/A.java\n@@ -1,2 +1,2 @@\n c\n-a\n+b').files[0]!;
-    expect(hlPrepare(small, fake(() => '<img>\n<b>')).fail).toBe('unexpected markup');
-    expect(hlPrepare(small, fake(() => 'one line only')).fail).toBe('line count mismatch');
+    expect(
+      hlPrepare(
+        small,
+        fake(() => '<img>\n<b>'),
+      ).fail,
+    ).toBe('unexpected markup');
+    expect(
+      hlPrepare(
+        small,
+        fake(() => 'one line only'),
+      ).fail,
+    ).toBe('line count mismatch');
     expect(
       hlPrepare(small, {
         getLanguage: () => true,
@@ -626,7 +739,9 @@ describe('Diff 줄 그리기 · 문법 강조', () => {
 
   // 실제 highlight.js(서버에 고정해 둔 배포본)로: 여러 줄 주석이 줄마다 이어지고, 악성 글은 글자 그대로
   const VENDOR = join(import.meta.dir, '../../server/static/vendor/highlight');
-  const real = new Function(`${readFileSync(join(VENDOR, 'highlight.min.js'), 'utf8')}; return hljs;`)() as Highlighter & { registerLanguage(n: string, f: unknown): void };
+  const real = new Function(`${readFileSync(join(VENDOR, 'highlight.min.js'), 'utf8')}; return hljs;`)() as Highlighter & {
+    registerLanguage(n: string, f: unknown): void;
+  };
   new Function('hljs', readFileSync(join(VENDOR, 'groovy.min.js'), 'utf8'))(real);
 
   test('실제 highlight.js: 여러 줄 주석·JSX·script/style 이 줄로 나뉘고 줄마다 span 짝이 맞는다', () => {
@@ -699,12 +814,30 @@ describe('PR 뒤 자동화(3.5.0)', () => {
       ...over,
     });
   /** 자동 수정을 다 쓰고 CI 실패로 들어온 병합 대기 */
-  const failing = (over: Partial<IssueSessionView> = {}) => pr({ ciState: 'failure', ciFixRounds: 2, ciDetail: failedDetail(), waitReason: 'CI 실패 — 자동 수정 2회를 다 씀', ...over });
+  const failing = (over: Partial<IssueSessionView> = {}) =>
+    pr({ ciState: 'failure', ciFixRounds: 2, ciDetail: failedDetail(), waitReason: 'CI 실패 — 자동 수정 2회를 다 씀', ...over });
 
   test('스테퍼: 자동화 세션은 CI·리뷰·병합 확인 칸이 더 있고(열 칸), PR 수정은 CI 칸(n회차), 병합 중은 병합 확인 칸', () => {
-    const events = [st(1, 'PUSHING', T0), st(2, 'CI_WAIT', T0 + 60_000), st(3, 'PR_FIXING', T0 + 120_000), st(4, 'CI_WAIT', T0 + 180_000), st(5, 'PR_FIXING', T0 + 240_000)];
+    const events = [
+      st(1, 'PUSHING', T0),
+      st(2, 'CI_WAIT', T0 + 60_000),
+      st(3, 'PR_FIXING', T0 + 120_000),
+      st(4, 'CI_WAIT', T0 + 180_000),
+      st(5, 'PR_FIXING', T0 + 240_000),
+    ];
     const v = stepsView({ state: 'PR_FIXING', prAutomation: true, ciFixRounds: 2 }, events, T0 + 270_000);
-    expect(v.steps.map((x) => x.k)).toEqual(['ANALYZING', 'DESIGN_WAIT', 'FIXING', 'VERIFYING', 'REVIEW_WAIT', 'PUSHING', 'CI_WAIT', 'PR_REVIEWING', 'MERGE_WAIT', 'DONE']);
+    expect(v.steps.map((x) => x.k)).toEqual([
+      'ANALYZING',
+      'DESIGN_WAIT',
+      'FIXING',
+      'VERIFYING',
+      'REVIEW_WAIT',
+      'PUSHING',
+      'CI_WAIT',
+      'PR_REVIEWING',
+      'MERGE_WAIT',
+      'DONE',
+    ]);
     expect(v.steps.map((x) => x.n).slice(-4)).toEqual(['CI', '리뷰', '병합 확인', '완료']);
     expect(v.steps[6]).toMatchObject({ cls: 'cur', round: '2회차', du: '3m 30s' }); // CI_WAIT 2분 + PR_FIXING 1분 30초
     expect(v.steps[5]?.cls).toBe('done');
@@ -720,7 +853,11 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     expect(off.steps).toHaveLength(7);
     expect(off.steps.every((x) => x.round === '')).toBe(true);
     // 중단은 마지막으로 들어간 칸에 !(PR 수정 → CI 칸)
-    const aborted = stepsView({ state: 'ABORTED', prAutomation: true }, [st(1, 'CI_WAIT', T0), st(2, 'PR_FIXING', T0 + 1), st(3, 'ABORTED', T0 + 2)], T0 + 3);
+    const aborted = stepsView(
+      { state: 'ABORTED', prAutomation: true },
+      [st(1, 'CI_WAIT', T0), st(2, 'PR_FIXING', T0 + 1), st(3, 'ABORTED', T0 + 2)],
+      T0 + 3,
+    );
     expect(aborted.steps[6]?.cls).toBe('fail');
     expect(aborted.steps[5]?.cls).toBe('done');
   });
@@ -752,19 +889,34 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     expect(reviewRound([run(1, 'PR 리뷰 4회차 (다시)'), ev(2, 'INFO', '▶ PR 리뷰 9회차 시작')], [])).toBe(4); // 실행 줄(CLAUDE)만
     expect(reviewRound([], [])).toBe(0);
     // 리뷰 지적 수정 중: CI 칸이 지금 칸이고 리뷰 칸은 머문 시간만 남는다
-    const fixing = stepsView({ state: 'PR_FIXING', prAutomation: true, reviewFixRounds: 1 }, events.slice(0, 5), T0 + 100_000, [{ round: 1 }]);
+    const fixing = stepsView({ state: 'PR_FIXING', prAutomation: true, reviewFixRounds: 1 }, events.slice(0, 5), T0 + 100_000, [
+      { round: 1 },
+    ]);
     expect(fixing.steps[6]).toMatchObject({ cls: 'cur', round: '1회차' });
     expect(fixing.steps[7]).toMatchObject({ cls: '', round: '1회차', du: '30s' });
     // 리뷰 없이 병합 대기로 간 세션(리뷰 수준 끔·CI 실패): 리뷰 칸은 시간·회차 없이 지나간다
-    const skipped = stepsView({ state: 'MERGE_WAIT', prAutomation: true }, [st(1, 'CI_WAIT', T0), st(2, 'MERGE_WAIT', T0 + 60_000)], T0 + 70_000);
+    const skipped = stepsView(
+      { state: 'MERGE_WAIT', prAutomation: true },
+      [st(1, 'CI_WAIT', T0), st(2, 'MERGE_WAIT', T0 + 60_000)],
+      T0 + 70_000,
+    );
     expect(skipped.steps[7]).toMatchObject({ cls: 'done skip', mark: '–', title: '리뷰하지 않고 지나감', round: '', du: '' }); // ✓ 는 「리뷰 통과」로 읽힌다
     // 리뷰를 거쳐 온 병합 대기는 ✓
-    const passed = stepsView({ state: 'MERGE_WAIT', prAutomation: true }, [st(1, 'CI_WAIT', T0), st(2, 'PR_REVIEWING', T0 + 60_000), st(3, 'MERGE_WAIT', T0 + 90_000)], T0 + 95_000, [{ round: 1 }]);
+    const passed = stepsView(
+      { state: 'MERGE_WAIT', prAutomation: true },
+      [st(1, 'CI_WAIT', T0), st(2, 'PR_REVIEWING', T0 + 60_000), st(3, 'MERGE_WAIT', T0 + 90_000)],
+      T0 + 95_000,
+      [{ round: 1 }],
+    );
     expect(passed.steps[7]).toMatchObject({ cls: 'done', mark: '✓' });
     // 일곱 칸 세션에는 리뷰 회차가 붙지 않는다
     expect(stepsView({ state: 'DONE', prAutomation: false }, events, T0, [{ round: 1 }]).steps.every((x) => x.round === '')).toBe(true);
     // 리뷰 중 중단은 리뷰 칸에 !
-    const aborted = stepsView({ state: 'ABORTED', prAutomation: true }, [st(1, 'CI_WAIT', T0), st(2, 'PR_REVIEWING', T0 + 1), st(3, 'ABORTED', T0 + 2)], T0 + 3);
+    const aborted = stepsView(
+      { state: 'ABORTED', prAutomation: true },
+      [st(1, 'CI_WAIT', T0), st(2, 'PR_REVIEWING', T0 + 1), st(3, 'ABORTED', T0 + 2)],
+      T0 + 3,
+    );
     expect(aborted.steps[7]?.cls).toBe('fail');
     expect(aborted.steps[6]?.cls).toBe('done');
   });
@@ -782,15 +934,39 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     expect(stepOfLabel('리뷰 지적 반영 1회차')).toBe('CI_WAIT');
     expect(stepOfLabel('리뷰 지적 수정')).toBe('CI_WAIT');
     expect(stepOfLabel('독립 리뷰')).toBe('VERIFYING'); // PR 전의 독립 리뷰어는 검증 칸 그대로
-    const run = riderView({ state: 'PR_FIXING', prAutomation: true }, { model: 'sonnet', effort: 'high', stage: 'FIX', startedAt: T0 }, [], T0);
+    const run = riderView(
+      { state: 'PR_FIXING', prAutomation: true },
+      { model: 'sonnet', effort: 'high', stage: 'FIX', startedAt: T0 },
+      [],
+      T0,
+    );
     expect(run?.left).toBe(`calc(10px + (100% - 20px) * ${6.5 / 10})`);
     expect(riderView({ state: 'MERGE_WAIT', prAutomation: true }, null, [], T0)?.left).toBe(`calc(10px + (100% - 20px) * ${8.5 / 10})`);
     // PR 리뷰: 아바타는 리뷰 칸에(실행 단계 REVIEW), 실행 정보가 아직 없어도 상태의 칸에
-    const review = riderView({ state: 'PR_REVIEWING', prAutomation: true }, { model: 'opus', effort: 'medium', stage: 'REVIEW', startedAt: T0 }, [], T0);
-    expect(review).toMatchObject({ mode: 'run', model: 'opus', left: `calc(10px + (100% - 20px) * ${7.5 / 10})`, info: 'opus · medium · 리뷰 · PR 리뷰' });
-    expect(riderView({ state: 'PR_REVIEWING', prAutomation: true }, null, [], T0)).toMatchObject({ mode: 'idle', left: `calc(10px + (100% - 20px) * ${7.5 / 10})`, info: 'opus · PR 리뷰 중' });
+    const review = riderView(
+      { state: 'PR_REVIEWING', prAutomation: true },
+      { model: 'opus', effort: 'medium', stage: 'REVIEW', startedAt: T0 },
+      [],
+      T0,
+    );
+    expect(review).toMatchObject({
+      mode: 'run',
+      model: 'opus',
+      left: `calc(10px + (100% - 20px) * ${7.5 / 10})`,
+      info: 'opus · medium · 리뷰 · PR 리뷰',
+    });
+    expect(riderView({ state: 'PR_REVIEWING', prAutomation: true }, null, [], T0)).toMatchObject({
+      mode: 'idle',
+      left: `calc(10px + (100% - 20px) * ${7.5 / 10})`,
+      info: 'opus · PR 리뷰 중',
+    });
     // 실행 단계가 다른 이름으로 와도(모르는 단계·VERIFY) PR 리뷰 중의 아바타는 리뷰 칸이다 — 검증 칸으로 돌아가지 않는다
-    const other = riderView({ state: 'PR_REVIEWING', prAutomation: true }, { model: 'opus', effort: 'medium', stage: 'VERIFY', startedAt: T0 }, [], T0);
+    const other = riderView(
+      { state: 'PR_REVIEWING', prAutomation: true },
+      { model: 'opus', effort: 'medium', stage: 'VERIFY', startedAt: T0 },
+      [],
+      T0,
+    );
     expect(other?.left).toBe(`calc(10px + (100% - 20px) * ${7.5 / 10})`);
   });
 
@@ -825,14 +1001,29 @@ describe('PR 뒤 자동화(3.5.0)', () => {
 
     test('회차마다(최근 위) 엔진/수준·SHA·판정·지적 수, 지금 head 의 리뷰인지', () => {
       const NEXT = 'ddddddd' + '1'.repeat(33);
-      const v = reviewsView([review(), review({ id: 2, round: 2, headSha: NEXT, verdict: 'pass', findings: [], engine: 'builtin', level: 'medium', raw: '[]' })], { headSha: NEXT });
+      const v = reviewsView(
+        [
+          review(),
+          review({ id: 2, round: 2, headSha: NEXT, verdict: 'pass', findings: [], engine: 'builtin', level: 'medium', raw: '[]' }),
+        ],
+        { headSha: NEXT },
+      );
       expect(v.map((r) => [r.title, r.engine, r.sha7, r.current, r.verdict, r.verdictCls, r.counts])).toEqual([
         ['리뷰 2회차', '내장 리뷰어 · medium', 'ddddddd', true, '통과', 'ok', '지적 없음'],
         ['리뷰 1회차', '/code-review · low', 'abc1234', false, '지적 있음', 'err', '지적 1건 · 병합을 막는 지적 1건'],
       ]);
       expect(v[1]).toMatchObject({ incomplete: false, why: null, rebuttal: null, headSha: SHA });
       expect(v[1]?.findings).toEqual([
-        { severity: '중요', severityCls: 'err', where: 'src/stats.js:12', summary: '빈 배열이면 0 으로 나눈다', scenario: 'mean([]) 가 NaN 을 돌려준다', source: null, outOfRange: false, disposition: null },
+        {
+          severity: '중요',
+          severityCls: 'err',
+          where: 'src/stats.js:12',
+          summary: '빈 배열이면 0 으로 나눈다',
+          scenario: 'mean([]) 가 NaN 을 돌려준다',
+          source: null,
+          outOfRange: false,
+          disposition: null,
+        },
       ]);
       expect(reviewsView([], { headSha: SHA })).toEqual([]);
     });
@@ -866,23 +1057,46 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     });
 
     test('온전히 돌지 못한 회차: 판정 없음 + 까닭, 덧붙임만 있는 회차는 온전한 것', () => {
-      const broken = reviewsView([review({ ranOk: false, verdict: 'none', why: '리뷰가 이 PR 범위의 diff 를 읽지 않았습니다', findings: [], raw: null })], { headSha: SHA })[0]!;
-      expect(broken).toMatchObject({ incomplete: true, verdict: '판정 없음', verdictCls: 'wait', why: '리뷰가 이 PR 범위의 diff 를 읽지 않았습니다', raw: null, counts: '지적 없음' });
-      const note = reviewsView([review({ verdict: 'pass', level: 'medium', why: '시험 파일만 바뀌어 medium 으로', findings: [] })], { headSha: SHA })[0]!;
+      const broken = reviewsView(
+        [review({ ranOk: false, verdict: 'none', why: '리뷰가 이 PR 범위의 diff 를 읽지 않았습니다', findings: [], raw: null })],
+        { headSha: SHA },
+      )[0]!;
+      expect(broken).toMatchObject({
+        incomplete: true,
+        verdict: '판정 없음',
+        verdictCls: 'wait',
+        why: '리뷰가 이 PR 범위의 diff 를 읽지 않았습니다',
+        raw: null,
+        counts: '지적 없음',
+      });
+      const note = reviewsView([review({ verdict: 'pass', level: 'medium', why: '시험 파일만 바뀌어 medium 으로', findings: [] })], {
+        headSha: SHA,
+      })[0]!;
       expect(note).toMatchObject({ incomplete: false, why: '시험 파일만 바뀌어 medium 으로', engine: '/code-review · medium' });
     });
 
     test('모델이 쓴 글은 글자 그대로 넘긴다(HTML 을 만들지 않는다) — 태그·속성을 끼워 넣지 못한다', () => {
       const xss = '<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
       const v = reviewsView(
-        [review({ why: xss, raw: xss, rebuttal: xss, findings: [finding({ file: `"><svg onload=alert(1)>.js`, summary: xss, scenario: `[x](javascript:alert(1)) ${xss}` })] })],
+        [
+          review({
+            why: xss,
+            raw: xss,
+            rebuttal: xss,
+            findings: [finding({ file: `"><svg onload=alert(1)>.js`, summary: xss, scenario: `[x](javascript:alert(1)) ${xss}` })],
+          }),
+        ],
         { headSha: SHA },
       )[0]!;
       // 받은 글자와 한 글자도 다르지 않다 — 화면은 이것을 React 의 글 노드로만 그린다(PrPane.tsx 에 dangerouslySetInnerHTML 이 없다)
       expect(v.why).toBe(xss);
       expect(v.raw).toBe(xss);
       expect(v.rebuttal).toBe(xss);
-      expect(v.findings[0]).toMatchObject({ where: `"><svg onload=alert(1)>.js:12`, summary: xss, scenario: `[x](javascript:alert(1)) ${xss}` });
+      expect(v.findings[0]).toMatchObject({
+        where: `"><svg onload=alert(1)>.js:12`,
+        summary: xss,
+        scenario: `[x](javascript:alert(1)) ${xss}`,
+      });
       const src = readFileSync(join(import.meta.dir, '../src/screens/agent/PrPane.tsx'), 'utf8');
       expect(src.replace(/^\s*(\/?\*|\/\/).*$/gm, '')).not.toContain('dangerouslySetInnerHTML');
       expect(src).not.toContain('innerHTML =');
@@ -891,12 +1105,52 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     test('모양이 다른 값(옛 행·깨진 JSON)에 화면이 내려가지 않는다', () => {
       expect(reviewsView(null, { headSha: SHA })).toEqual([]);
       expect(reviewsView(undefined, { headSha: SHA })).toEqual([]);
-      const odd = { id: 9, round: 1, headSha: null, engine: 'other', level: 'high', ranOk: true, why: '', verdict: 'maybe', findings: 'x', rebuttal: 3, raw: '', createdAt: '' } as unknown as PrReviewView;
-      const withBad = review({ findings: [null, { severity: 'blocker', file: null, line: '3', summary: null, scenario: 7, inRange: true } as unknown as PrReviewFindingView] as PrReviewFindingView[] });
+      const odd = {
+        id: 9,
+        round: 1,
+        headSha: null,
+        engine: 'other',
+        level: 'high',
+        ranOk: true,
+        why: '',
+        verdict: 'maybe',
+        findings: 'x',
+        rebuttal: 3,
+        raw: '',
+        createdAt: '',
+      } as unknown as PrReviewView;
+      const withBad = review({
+        findings: [
+          null,
+          { severity: 'blocker', file: null, line: '3', summary: null, scenario: 7, inRange: true } as unknown as PrReviewFindingView,
+        ] as PrReviewFindingView[],
+      });
       const v = reviewsView([null as unknown as PrReviewView, odd, withBad], { headSha: null });
       expect(v).toHaveLength(2);
-      expect(v.find((r) => r.id === 9)).toMatchObject({ engine: 'other · high', sha7: '—', current: false, verdict: 'maybe', verdictCls: 'gray', why: null, findings: [], rebuttal: null, raw: null, counts: '지적 없음' });
-      expect(v.find((r) => r.id === 1)?.findings).toEqual([{ severity: 'blocker', severityCls: 'gray', where: '(파일 없음)', summary: '', scenario: null, source: null, outOfRange: false, disposition: null }]);
+      expect(v.find((r) => r.id === 9)).toMatchObject({
+        engine: 'other · high',
+        sha7: '—',
+        current: false,
+        verdict: 'maybe',
+        verdictCls: 'gray',
+        why: null,
+        findings: [],
+        rebuttal: null,
+        raw: null,
+        counts: '지적 없음',
+      });
+      expect(v.find((r) => r.id === 1)?.findings).toEqual([
+        {
+          severity: 'blocker',
+          severityCls: 'gray',
+          where: '(파일 없음)',
+          summary: '',
+          scenario: null,
+          source: null,
+          outOfRange: false,
+          disposition: null,
+        },
+      ]);
     });
   });
 
@@ -921,16 +1175,32 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     expect(v.logs).toEqual([]);
     // 필수 체크가 실패한 병합 대기: 배지·체크·병합 상태·로그 끝이 같은 말을 한다
     const f = prView(failing(), T0)!;
-    expect(f).toMatchObject({ ci: 'CI 실패 · CI 수정 2회', ciCls: 'err', mergeState: '보호 규칙에 막힘 (BLOCKED)', reason: 'CI 실패 — 자동 수정 2회를 다 씀' });
+    expect(f).toMatchObject({
+      ci: 'CI 실패 · CI 수정 2회',
+      ciCls: 'err',
+      mergeState: '보호 규칙에 막힘 (BLOCKED)',
+      reason: 'CI 실패 — 자동 수정 2회를 다 씀',
+    });
     expect(f.checks.map((c) => [c.name, c.cls, c.required])).toEqual([
       ['test', 'err', true],
       ['lint', 'ok', false],
     ]);
     expect(f.logs).toEqual([{ name: 'test', tail: 'Error: expected 1 got 2', url: JOB }]);
-    expect(prView(pr({ state: 'DONE', mergeKind: 'human_button', mergeSha: 'f'.repeat(40), mergedAt: null }), T0)).toMatchObject({ reason: null, merged: '사람이 병합(병합 버튼·메신저) · fffffff' });
+    expect(prView(pr({ state: 'DONE', mergeKind: 'human_button', mergeSha: 'f'.repeat(40), mergedAt: null }), T0)).toMatchObject({
+      reason: null,
+      merged: '사람이 병합(병합 버튼·메신저) · fffffff',
+    });
     // CI 를 기다리는 중: 까닭은 병합 대기에서만
-    const waitingCi = detail({ mergeState: 'UNKNOWN', checks: [{ name: 'test', outcome: 'pending', status: 'IN_PROGRESS', required: true, url: JOB }] });
-    expect(prView(pr({ state: 'CI_WAIT', ciState: 'pending', ciDetail: waitingCi, waitReason: null }), T0)).toMatchObject({ ci: 'CI 도는 중', ciCls: 'run', mergeState: 'GitHub 이 계산 중 (UNKNOWN)', reason: null });
+    const waitingCi = detail({
+      mergeState: 'UNKNOWN',
+      checks: [{ name: 'test', outcome: 'pending', status: 'IN_PROGRESS', required: true, url: JOB }],
+    });
+    expect(prView(pr({ state: 'CI_WAIT', ciState: 'pending', ciDetail: waitingCi, waitReason: null }), T0)).toMatchObject({
+      ci: 'CI 도는 중',
+      ciCls: 'run',
+      mergeState: 'GitHub 이 계산 중 (UNKNOWN)',
+      reason: null,
+    });
     expect(prView(session(), T0)).toBeNull(); // PR 전
     // 깨진 값·옛 행은 빈 자료로(화면이 내려가지 않게)
     expect(parseCiDetail('{')).toBeNull();
@@ -941,12 +1211,25 @@ describe('PR 뒤 자동화(3.5.0)', () => {
   test('PR 탭(고침 I2): 저장된 체크가 지금 head 의 것이 아니면 보여 주지 않고 「이 커밋의 CI 결과 없음」', () => {
     const NEXT = 'ddddddd' + '1'.repeat(33);
     const v = prView(pr({ headSha: NEXT, ciState: null, waitReason: '다른 커밋이 들어옴(ddddddd)' }), T0)!;
-    expect(v).toMatchObject({ head: 'ddddddd', ci: '이 커밋의 CI 결과 없음', ciCls: 'gray', checks: [], logs: [], local: null, presence: null });
+    expect(v).toMatchObject({
+      head: 'ddddddd',
+      ci: '이 커밋의 CI 결과 없음',
+      ciCls: 'gray',
+      checks: [],
+      logs: [],
+      local: null,
+      presence: null,
+    });
     expect(v.stale).toBe('head ddddddd 의 CI 결과가 아직 없습니다 — 저장된 체크는 앞 커밋(abc1234)의 것이라 보여 주지 않습니다.');
     expect(v.mergeState).toBeNull(); // 병합 상태도 앞 커밋 때 읽은 값이다 — 줄을 비운다
     // 로컬 검사 결과도 그 커밋의 것만
     const local = { command: './gradlew test', ok: true, output: 'BUILD SUCCESSFUL', elapsedMs: 42_000 };
-    expect(prView(pr({ ciState: 'local_success', ciDetail: detail({ local }) }), T0)?.local).toEqual({ command: './gradlew test', ok: true, output: 'BUILD SUCCESSFUL', elapsed: '42s' });
+    expect(prView(pr({ ciState: 'local_success', ciDetail: detail({ local }) }), T0)?.local).toEqual({
+      command: './gradlew test',
+      ok: true,
+      output: 'BUILD SUCCESSFUL',
+      elapsed: '42s',
+    });
     expect(prView(pr({ headSha: NEXT, ciState: 'local_success', ciDetail: detail({ local }) }), T0)?.local).toBeNull();
     // CI 상태 칸이 비었어도(낯선 커밋으로 다시 들어온 병합 대기) 지금 head 의 체크가 있으면 체크로 판정한다
     expect(prView(pr({ ciState: null, ciDetail: failedDetail() }), T0)).toMatchObject({ ci: 'CI 실패', ciCls: 'err' });
@@ -1045,10 +1328,16 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     // 병합 상태·막힘·충돌도 지금 head 의 결과에서만: 앞 커밋의 BLOCKED·DIRTY 로 「병합」 버튼을 바꾸지 않는다
     const NEXT = 'ddddddd' + '1'.repeat(33);
     expect(mergeCardView(pr({ headSha: NEXT })).ci).toBe('이 커밋(ddddddd)의 CI 결과 없음');
-    expect(mergeCardView(pr({ headSha: NEXT, ciDetail: detail({ mergeState: 'BLOCKED' }) }))).toMatchObject({ sha7: 'ddddddd', blocked: false, dirty: false });
+    expect(mergeCardView(pr({ headSha: NEXT, ciDetail: detail({ mergeState: 'BLOCKED' }) }))).toMatchObject({
+      sha7: 'ddddddd',
+      blocked: false,
+      dirty: false,
+    });
     expect(mergeCardView(pr({ headSha: NEXT, ciDetail: detail({ mergeState: 'DIRTY' }) })).dirty).toBe(false);
     expect(mergeCardView(pr({ ciDetail: null }))).toMatchObject({ blocked: false, dirty: false, ci: 'CI 통과' });
-    expect(mergeCardView(pr({ ciState: 'none', ciDetail: detail({ checks: [], failure: null, presence: { kind: 'none', names: [] } }) })).ci).toBe('CI 없음 · 기계로 확인할 수 없음');
+    expect(
+      mergeCardView(pr({ ciState: 'none', ciDetail: detail({ checks: [], failure: null, presence: { kind: 'none', names: [] } }) })).ci,
+    ).toBe('CI 없음 · 기계로 확인할 수 없음');
     expect(mergeCardView(pr({ ciDetail: detail({ mergeState: 'BLOCKED' }) })).blocked).toBe(true);
     expect(mergeCardView(pr({ ciDetail: detail({ mergeState: 'DIRTY' }) })).dirty).toBe(true);
     expect(mergeConfirm(pr())).toBe(
@@ -1088,13 +1377,30 @@ describe('PR 뒤 자동화(3.5.0)', () => {
     const held = (over: Partial<MergeGateView> = {}): string =>
       gate({
         wouldMerge: false,
-        items: passAll().map((x) => (x.key === 'risk' ? item('risk', false, '위험 경로: .github/workflows/ci.yml') : x.key === 'state' ? item('state', false, 'BEHIND') : x)),
+        items: passAll().map((x) =>
+          x.key === 'risk'
+            ? item('risk', false, '위험 경로: .github/workflows/ci.yml')
+            : x.key === 'state'
+              ? item('state', false, 'BEHIND')
+              : x,
+        ),
         ...over,
       });
 
     test('관찰 모드: 「자동이었다면 병합/보류」 머리, 항목마다 통과·걸림과 근거, 걸린 항목 이름', () => {
       const v = mergeGateView(pr({ mergeGate: gate() }))!;
-      expect(v).toMatchObject({ title: '관찰 모드 — 자동이었다면 병합', cls: 'ok', mode: 'observe', wouldMerge: true, sha7: 'abc1234', current: true, ciChanged: false, note: null, first: null, held: [] });
+      expect(v).toMatchObject({
+        title: '관찰 모드 — 자동이었다면 병합',
+        cls: 'ok',
+        mode: 'observe',
+        wouldMerge: true,
+        sha7: 'abc1234',
+        current: true,
+        ciChanged: false,
+        note: null,
+        first: null,
+        held: [],
+      });
       expect(v.rows.map((r) => [r.key, r.name, r.badge, r.cls, r.detail])).toEqual([
         ['target', '자동 병합 대상', '통과', 'ok', 'develop ← fix/12'],
         ['same', '같은 변경', '통과', 'ok', 'abc1234'],
@@ -1119,7 +1425,9 @@ describe('PR 뒤 자동화(3.5.0)', () => {
       expect(mergeGateView(done)?.title).toBe('자동 병합 조건 통과 · 자동 병합함');
       expect(prView(done, T0)?.merged).toBe('자동 병합 · fffffff');
       // 관찰 모드로 평가한 세션을 사람이 병합했으면 「자동 병합함」을 붙이지 않는다
-      expect(mergeGateView(pr({ state: 'DONE', mergeGate: gate(), mergeKind: 'human_button' }))?.title).toBe('관찰 모드 — 자동이었다면 병합');
+      expect(mergeGateView(pr({ state: 'DONE', mergeGate: gate(), mergeKind: 'human_button' }))?.title).toBe(
+        '관찰 모드 — 자동이었다면 병합',
+      );
     });
 
     test('앞 커밋의 평가, 평가 뒤 CI 가 바뀜, 첫 평가가 다르면 그 한 줄', () => {
@@ -1137,7 +1445,9 @@ describe('PR 뒤 자동화(3.5.0)', () => {
       expect(mergeGateView(pr({ mergeGate: gate({ first: { headSha: SHA, wouldMerge: true, at: iso(T0) } }) }))?.first).toBeNull();
       const first = mergeGateView(pr({ mergeGate: held({ first: { headSha: PREV, wouldMerge: true, at: iso(T0) } }) }))!;
       expect(first.first).toStartWith('처음 평가: bbbbbbb · 조건 모두 통과');
-      expect(mergeGateView(pr({ mergeGate: gate({ first: { headSha: SHA, wouldMerge: false, at: '' } }) }))?.first).toBe('처음 평가: abc1234 · 보류');
+      expect(mergeGateView(pr({ mergeGate: gate({ first: { headSha: SHA, wouldMerge: false, at: '' } }) }))?.first).toBe(
+        '처음 평가: abc1234 · 보류',
+      );
     });
 
     test('깨진 JSON·모양이 다른 값이면 절을 숨기고(null), 항목의 모르는 값은 걸린 것으로 읽는다', () => {
@@ -1180,7 +1490,9 @@ describe('PR 뒤 자동화(3.5.0)', () => {
       expect(mergeCardView(pr({ mergeGate: held() })).gate).toBe('병합 관문: 관찰 모드 — 자동이었다면 보류(위험 규칙, 병합 가능 상태)');
       expect(mergeCardView(pr({ mergeGate: held({ mode: 'on' }) })).gate).toBe('병합 관문: 자동 병합 보류(위험 규칙, 병합 가능 상태)');
       expect(mergeCardView(pr({ mergeGate: gate() })).gate).toBe('병합 관문: 관찰 모드 — 자동이었다면 병합');
-      expect(mergeCardView(pr({ headSha: NEXT, mergeGate: held() })).gate).toBe('병합 관문: 앞 커밋(abc1234) 평가 · 관찰 모드 — 자동이었다면 보류(위험 규칙, 병합 가능 상태)');
+      expect(mergeCardView(pr({ headSha: NEXT, mergeGate: held() })).gate).toBe(
+        '병합 관문: 앞 커밋(abc1234) 평가 · 관찰 모드 — 자동이었다면 보류(위험 규칙, 병합 가능 상태)',
+      );
       expect(mergeGateSummary(pr({ mergeGate: '{' }))).toBeNull();
     });
 

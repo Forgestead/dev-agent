@@ -12,8 +12,8 @@ import {
   hasDetail,
   hasDuplicate,
   hashId,
-  issueDraft,
   issuedMap,
+  issueDraft,
   issueProjects,
   keepEntries,
   logVisible,
@@ -23,15 +23,16 @@ import {
   savedEntries,
   threadTotals,
   toolParts,
-  workspaceDraft,
   WORKSPACE_DOC_MAX,
+  workspaceDraft,
 } from '../src/screens/research/view.ts';
 
 /**
  * 이 변환기가 만드는 태그의 모양 전부(속성은 링크의 href·target·rel 뿐, href 는 http(s) 주소이고 따옴표·꺾쇠·공백이 없다).
  * 결과에서 이것들을 지우고 나면 `<`·`>`·`"` 가 하나도 남지 않아야 한다 — 남는다면 글이 태그나 속성으로 읽힐 수 있다.
  */
-const OWN_TAGS = /<\/?(?:h[1-4]|p|b|em|code|pre|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|a)>|<br>|<hr>|<a href="https?:\/\/[^"<>\s]*" target="_blank" rel="noopener">/g;
+const OWN_TAGS =
+  /<\/?(?:h[1-4]|p|b|em|code|pre|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|a)>|<br>|<hr>|<a href="https?:\/\/[^"<>\s]*" target="_blank" rel="noopener">/g;
 const leftover = (html: string) => html.replace(OWN_TAGS, '');
 
 describe('리서치 문서 마크다운 — 넣을 수 있는 것', () => {
@@ -80,7 +81,9 @@ describe('리서치 문서 마크다운 — 넣을 수 있는 것', () => {
 
 describe('리서치 문서 마크다운 — 따옴표·꺾쇠로 감싼 주소', () => {
   test('닫는 따옴표·꺾쇠는 주소에 들어가지 않고, 질의 문자열의 & 는 들어간다', () => {
-    expect(inline('"https://a.com/x" 참고')).toBe('&quot;<a href="https://a.com/x" target="_blank" rel="noopener">https://a.com/x</a>&quot; 참고');
+    expect(inline('"https://a.com/x" 참고')).toBe(
+      '&quot;<a href="https://a.com/x" target="_blank" rel="noopener">https://a.com/x</a>&quot; 참고',
+    );
     expect(inline('<https://a.com>')).toBe('&lt;<a href="https://a.com" target="_blank" rel="noopener">https://a.com</a>&gt;');
     expect(inline('https://a.com/?x=1&y=2')).toContain('href="https://a.com/?x=1&amp;y=2"');
   });
@@ -97,7 +100,9 @@ describe('리서치 문서 마크다운 — 모양(옛 화면과 같은 결과)'
     expect(inline('`a**b**` **굵게** *기울임* 끝')).toBe('<code>a**b**</code> <b>굵게</b> <em>기울임</em> 끝');
     expect(inline('**[a](https://x.com)**')).toBe('<b><a href="https://x.com" target="_blank" rel="noopener">a</a></b>');
     expect(inline('[`f.ts`](https://x.com/f)')).toBe('<a href="https://x.com/f" target="_blank" rel="noopener"><code>f.ts</code></a>');
-    expect(inline('보기 https://x.com/a?b=1&c=2 끝')).toBe('보기 <a href="https://x.com/a?b=1&amp;c=2" target="_blank" rel="noopener">https://x.com/a?b=1&amp;c=2</a> 끝');
+    expect(inline('보기 https://x.com/a?b=1&c=2 끝')).toBe(
+      '보기 <a href="https://x.com/a?b=1&amp;c=2" target="_blank" rel="noopener">https://x.com/a?b=1&amp;c=2</a> 끝',
+    );
     // 굵게·코드 안의 주소, 작은따옴표 뒤의 주소는 링크로 바꾸지 않는다(옛 규칙)
     expect(inline('**https://x.com**')).toBe('<b>https://x.com</b>');
     expect(inline('`https://x.com`')).toBe('<code>https://x.com</code>');
@@ -152,8 +157,18 @@ describe('리서치 화면 계산', () => {
   test('칩 이름은 저장소 이름, 겹치면 전체 경로 · 같은 항목 두 번', () => {
     expect(projectLabel('a/shop', ['a/shop', 'b/api'])).toBe('shop');
     expect(projectLabel('a/shop', ['a/shop', 'b/shop'])).toBe('a/shop');
-    expect(hasDuplicate([{ p: 'a/x', b: null }, { p: 'a/x', b: 'dev' }])).toBe(false);
-    expect(hasDuplicate([{ p: 'a/x', b: 'dev' }, { p: 'a/x', b: 'dev' }])).toBe(true);
+    expect(
+      hasDuplicate([
+        { p: 'a/x', b: null },
+        { p: 'a/x', b: 'dev' },
+      ]),
+    ).toBe(false);
+    expect(
+      hasDuplicate([
+        { p: 'a/x', b: 'dev' },
+        { p: 'a/x', b: 'dev' },
+      ]),
+    ).toBe(true);
   });
 
   test('브랜치 칸: 기본 브랜치·고른 브랜치·비교 추가 항목', () => {
@@ -165,7 +180,10 @@ describe('리서치 화면 계산', () => {
     expect(branchChoices({ p: 'a/x', b: null }, c).cur).toBe('main');
     expect(branchChoices({ p: 'a/x', b: null }, undefined).cur).toBe('…');
     const failed = branchInfo({ error: '없음', branches: [] });
-    expect(branchChoices({ p: 'a/x', b: null }, failed)).toMatchObject({ cur: '기본', options: [{ value: '', label: '기본 브랜치' }, { value: ADD_BRANCH }] });
+    expect(branchChoices({ p: 'a/x', b: null }, failed)).toMatchObject({
+      cur: '기본',
+      options: [{ value: '', label: '기본 브랜치' }, { value: ADD_BRANCH }],
+    });
   });
 
   test('요일 이름', () => {
@@ -279,7 +297,10 @@ describe('스레드 · 활동 로그', () => {
 
   test('합계: 진행 중인 마지막 항목은 지금까지 걸린 시간을 더한다', () => {
     const start = Date.parse('2026-12-05T00:00:00Z');
-    const items = [job(), job({ id: 2, state: 'RUNNING', startedAt: '2026-12-05T00:00:00Z', elapsedMs: 0, inputTokens: 0, outputTokens: 0, turns: 0 })];
+    const items = [
+      job(),
+      job({ id: 2, state: 'RUNNING', startedAt: '2026-12-05T00:00:00Z', elapsedMs: 0, inputTokens: 0, outputTokens: 0, turns: 0 }),
+    ];
     expect(threadTotals(items, start + 7000)).toEqual({ tokIn: 1000, tokOut: 200, turns: 3, elapsed: 12000 });
   });
 

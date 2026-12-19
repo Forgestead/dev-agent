@@ -1,13 +1,32 @@
-import type { Options } from '@anthropic-ai/claude-agent-sdk';
-import { afterEach, describe, expect, test } from 'bun:test';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { AgentError, AgentTimeoutError, UsageLimitError } from '../src/agent/coding-agent.ts';
+import type { Options } from '@anthropic-ai/claude-agent-sdk';
+import { afterEach, describe, expect, test } from 'bun:test';
+
 import { expectedClaudeCodeVersion, isModelUnavailable, type McpSelection, SDK_VERSION } from '../src/agent/claude/sdk-agent.ts';
 import { dirRules } from '../src/agent/claude/tools.ts';
+import { AgentError, AgentTimeoutError, UsageLimitError } from '../src/agent/coding-agent.ts';
 import type { AgentConfig } from '../src/config/config.ts';
-import { ABORTED, CONFIG, closeEngines, engine, init, type Message, ok, rate, request, RESETS_AT, result, type Script, SESSION, text, toolResult, toolUse, wait } from './support/engine-harness.ts';
+import {
+  ABORTED,
+  closeEngines,
+  CONFIG,
+  engine,
+  init,
+  type Message,
+  ok,
+  rate,
+  request,
+  RESETS_AT,
+  result,
+  type Script,
+  SESSION,
+  text,
+  toolResult,
+  toolUse,
+  wait,
+} from './support/engine-harness.ts';
 
 /**
  * 엔진의 실행 흐름. 가짜 SDK(`support/engine-harness.ts`)로 돌린다.
@@ -119,7 +138,9 @@ describe('용도별 실행 구성', () => {
     expect(o.maxTurns).toBe(80);
     expect(o.permissionMode).toBe('dontAsk');
     const append = (o.systemPrompt as { append: string }).append;
-    expect(append).toBe('리뷰 지침\n\n스킬(verify:)\n\n당신은 수정 세션과 분리된 독립 리뷰어입니다. 파일을 수정하지 말고 읽기·실행·확인만 하세요.');
+    expect(append).toBe(
+      '리뷰 지침\n\n스킬(verify:)\n\n당신은 수정 세션과 분리된 독립 리뷰어입니다. 파일을 수정하지 말고 읽기·실행·확인만 하세요.',
+    );
     // 리뷰어 상한 30분 → Bash 상한 29분
     expect(o.env!.BASH_MAX_TIMEOUT_MS).toBe('1740000');
   });
@@ -140,7 +161,10 @@ describe('용도별 실행 구성', () => {
       },
     });
     await e.agent.run(
-      request({ allowedTools: ['Read'], overrides: { source: 'research', model: ' haiku ', effort: 'low', timeoutMs: 1_800_000, maxTurns: 60 } }),
+      request({
+        allowedTools: ['Read'],
+        overrides: { source: 'research', model: ' haiku ', effort: 'low', timeoutMs: 1_800_000, maxTurns: 60 },
+      }),
     );
     const o = e.calls[0]!.options;
     expect(picked).toEqual([null]);
@@ -230,7 +254,10 @@ describe('세션의 읽기 범위(3.8.2)', () => {
       { name: '검증 리뷰어', extra: { stage: 'VERIFY', allowedTools: configured } },
       { name: '질의', extra: { stage: 'ANALYZE', allowedTools: configured, overrides: { source: 'research' } } },
       { name: '플랫폼 관리', extra: { stage: 'FIX', allowedTools: configured, overrides: { source: 'maintain' } } },
-      { name: '작업 공간 바로 실행', extra: { stage: 'FIX', allowedTools: configured, overrides: { source: 'workspace', access: { permission: { mode: 'bypass' } } } } },
+      {
+        name: '작업 공간 바로 실행',
+        extra: { stage: 'FIX', allowedTools: configured, overrides: { source: 'workspace', access: { permission: { mode: 'bypass' } } } },
+      },
       { name: 'PR 리뷰 단계', extra: { stage: 'REVIEW', allowedTools: configured } },
     ];
     for (const kind of kinds) {
@@ -239,10 +266,15 @@ describe('세션의 읽기 범위(3.8.2)', () => {
     e.calls.forEach((call, i) => {
       const o = call.options;
       const name = kinds[i]!.name;
-      expect(o.allowedTools!.filter((t) => FILE_TOOLS.includes(t)), name).toEqual([]);
+      expect(
+        o.allowedTools!.filter((t) => FILE_TOOLS.includes(t)),
+        name,
+      ).toEqual([]);
       // core v0.1.3 의 SECRET_READS 와 같은 자리(리뷰와 리뷰 밖 세션 모두)
       const coreSecrets = ['Read(~/.gnupg/**)', 'Read(~/.pypirc)', 'Read(~/.config/git/credentials)', 'Read(~/.forgestead/**)'];
-      expect(o.disallowedTools, name).toEqual(expect.arrayContaining([...coreSecrets, `Read(${dirRules(RUN)[0]})`, 'Read(~/.ssh/**)', 'Bash(git diff --no-index:*)']));
+      expect(o.disallowedTools, name).toEqual(
+        expect.arrayContaining([...coreSecrets, `Read(${dirRules(RUN)[0]})`, 'Read(~/.ssh/**)', 'Bash(git diff --no-index:*)']),
+      );
     });
     // PR 리뷰 단계는 요청의 목록을 무시하고 작업트리 안만 읽는다(스킬 폴더도 열지 않는다)
     expect(e.calls[6]!.options.allowedTools!.filter((t) => t.startsWith('Read('))).toEqual(['Read(./**)']);
@@ -251,11 +283,21 @@ describe('세션의 읽기 범위(3.8.2)', () => {
   test('밖의 자리: 부르는 쪽이 준 읽을 자리·쓸 자리와 스킬 폴더만 연다', async () => {
     const e = engine([ok(), ok()], { skillsDir: SKILLS });
     await e.agent.run(request({ allowedTools: ['Read', 'Grep', 'Bash(git log:*)'], readDirs: ['/work/repos/shop__ref/main'] }));
-    await e.agent.run(request({ stage: 'FIX', allowedTools: ['Read', 'Write'], writeDirs: ['/work/maintain-tmp'], overrides: { source: 'maintain' } }));
+    await e.agent.run(
+      request({ stage: 'FIX', allowedTools: ['Read', 'Write'], writeDirs: ['/work/maintain-tmp'], overrides: { source: 'maintain' } }),
+    );
     // 이 OS 의 절대 경로 꼴(POSIX 는 //work/…, Windows 는 //c/work/…)
     const [ref, skills, tmp] = ['/work/repos/shop__ref/main', SKILLS, '/work/maintain-tmp'].map((d) => dirRules(d)[0]!);
     expect(ref).toEndWith('/work/repos/shop__ref/main/**');
-    expect(e.calls[0]!.options.allowedTools).toEqual(['Read(./**)', `Read(${ref})`, `Read(${skills})`, 'Grep(./**)', `Grep(${ref})`, `Grep(${skills})`, 'Bash(git log:*)']);
+    expect(e.calls[0]!.options.allowedTools).toEqual([
+      'Read(./**)',
+      `Read(${ref})`,
+      `Read(${skills})`,
+      'Grep(./**)',
+      `Grep(${ref})`,
+      `Grep(${skills})`,
+      'Bash(git log:*)',
+    ]);
     expect(e.calls[1]!.options.allowedTools).toEqual(['Read(./**)', `Read(${skills})`, `Read(${tmp})`, 'Write(./**)', `Write(${tmp})`]);
   });
 
@@ -267,7 +309,11 @@ describe('세션의 읽기 범위(3.8.2)', () => {
       { name: '검증 리뷰어', extra: { stage: 'VERIFY' }, guarded: true },
       { name: '질의', extra: { overrides: { source: 'research' } }, guarded: true },
       { name: '플랫폼 관리', extra: { stage: 'FIX', overrides: { source: 'maintain' } }, guarded: true },
-      { name: '바로 실행', extra: { stage: 'FIX', overrides: { source: 'workspace', access: { permission: { mode: 'bypass' } } } }, guarded: false },
+      {
+        name: '바로 실행',
+        extra: { stage: 'FIX', overrides: { source: 'workspace', access: { permission: { mode: 'bypass' } } } },
+        guarded: false,
+      },
       { name: 'PR 리뷰 단계', extra: { stage: 'REVIEW' }, guarded: false },
     ];
     for (const kind of kinds) {
@@ -281,11 +327,17 @@ describe('세션의 읽기 범위(3.8.2)', () => {
   test('범위 지킴 훅: 밖의 파일 도구 호출은 거부하고, 안·연 자리·설정에 적은 자리·같은 세션의 넘친 출력은 둔다', async () => {
     const e = engine(ok(), { skillsDir: SKILLS });
     await e.agent.run(
-      request({ stage: 'FIX', allowedTools: ['Read', 'Write', 'Read(//opt/docs/**)', 'Bash(npm test:*)'], readDirs: ['/work/repos/shop__ref/main'] }),
+      request({
+        stage: 'FIX',
+        allowedTools: ['Read', 'Write', 'Read(//opt/docs/**)', 'Bash(npm test:*)'],
+        readDirs: ['/work/repos/shop__ref/main'],
+      }),
     );
     const hook = e.calls[0]!.options.hooks!.PreToolUse![0]!.hooks[0]!;
     const ask = (tool: string, input: Message, sessionId: string = SESSION) =>
-      hook({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input, session_id: sessionId } as never, undefined, { signal: new AbortController().signal });
+      hook({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input, session_id: sessionId } as never, undefined, {
+        signal: new AbortController().signal,
+      });
     const denied = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny' } };
     for (const [tool, input] of [
       ['Read', { file_path: 'src/A.java' }],
@@ -309,7 +361,9 @@ describe('세션의 읽기 범위(3.8.2)', () => {
       expect(await ask(tool, input), `${tool} ${JSON.stringify(input)}`).toMatchObject(denied);
     }
     // 같은 세션(또는 훅이 알려 준 포크 세션)의 넘친 출력 파일은 둔다
-    const saved = (sid: string) => ({ file_path: join(homedir(), '.claude', 'projects', '-work-repos-shop', sid, 'tool-results', 'b1.txt') });
+    const saved = (sid: string) => ({
+      file_path: join(homedir(), '.claude', 'projects', '-work-repos-shop', sid, 'tool-results', 'b1.txt'),
+    });
     expect(await ask('Read', saved(SESSION))).toEqual({});
     const fork = '99999999-2222-4333-8444-555555555555';
     expect(await ask('Read', saved(fork), fork)).toEqual({});
@@ -321,15 +375,21 @@ describe('세션의 읽기 범위(3.8.2)', () => {
     await e.agent.run(request());
     const hook = e.calls[0]!.options.hooks!.PreToolUse![0]!.hooks[0]!;
     const ask = (file_path: string) =>
-      hook({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path }, session_id: SESSION } as never, undefined, { signal: new AbortController().signal });
+      hook({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path }, session_id: SESSION } as never, undefined, {
+        signal: new AbortController().signal,
+      });
     expect(await ask(`/home/session-user/.claude/projects/-x/${SESSION}/tool-results/a.txt`)).toEqual({});
     const withConfig = engine(ok(), { osEnv: { PATH: '/bin', HOME: '/home/session-user', CLAUDE_CONFIG_DIR: '/cfg/claude' } });
     await withConfig.agent.run(request());
     const hook2 = withConfig.calls[0]!.options.hooks!.PreToolUse![0]!.hooks[0]!;
     const ask2 = (file_path: string) =>
-      hook2({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path }, session_id: SESSION } as never, undefined, { signal: new AbortController().signal });
+      hook2({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path }, session_id: SESSION } as never, undefined, {
+        signal: new AbortController().signal,
+      });
     expect(await ask2(`/cfg/claude/projects/-x/${SESSION}/tool-results/a.txt`)).toEqual({});
-    expect(await ask2(`/home/session-user/.claude/projects/-x/${SESSION}/tool-results/a.txt`)).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } });
+    expect(await ask2(`/home/session-user/.claude/projects/-x/${SESSION}/tool-results/a.txt`)).toMatchObject({
+      hookSpecificOutput: { permissionDecision: 'deny' },
+    });
   });
 
   test('「확인 후 실행」: 밖의 자리 안의 읽기는 묻지 않고, 그 밖은 묻는다', async () => {
@@ -349,7 +409,10 @@ describe('세션의 읽기 범위(3.8.2)', () => {
       request({
         stage: 'FIX',
         allowedTools: ['Read', 'Grep'],
-        overrides: { source: 'workspace', access: { permission: { mode: 'ask', decide: async (tool) => (asked.push(tool), { allow: false }) } } },
+        overrides: {
+          source: 'workspace',
+          access: { permission: { mode: 'ask', decide: async (tool) => (asked.push(tool), { allow: false }) } },
+        },
       }),
     );
     const context = { signal: new AbortController().signal, toolUseID: 'toolu_1' };
@@ -407,7 +470,8 @@ describe('작업 공간 「확인 후 실행」', () => {
     return {
       options,
       can: (tool: string, input: Message) => options.canUseTool!(tool, input, context as never),
-      hook: (tool: string, input: Message = {}) => hook({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input } as never, undefined, { signal: context.signal }),
+      hook: (tool: string, input: Message = {}) =>
+        hook({ hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input } as never, undefined, { signal: context.signal }),
     };
   }
 
@@ -509,7 +573,10 @@ describe('작업 공간 「확인 후 실행」', () => {
     const g = await gate(async () => {
       throw new Error('창구가 닫혔습니다');
     });
-    expect(await g.can('Bash', { command: 'rm -rf x' })).toEqual({ behavior: 'deny', message: '확인을 받지 못해 실행하지 않았습니다: 창구가 닫혔습니다' });
+    expect(await g.can('Bash', { command: 'rm -rf x' })).toEqual({
+      behavior: 'deny',
+      message: '확인을 받지 못해 실행하지 않았습니다: 창구가 닫혔습니다',
+    });
   });
 });
 
@@ -529,7 +596,15 @@ describe('활동 이벤트', () => {
         toolResult('t3', ''),
         toolUse('t4', 'Edit', { file_path: 'src/B.java' }),
         toolResult('t4', '첫 줄\n둘째 줄\n셋째 줄', true),
-        { type: 'assistant', message: { content: [{ type: 'thinking', thinking: '생각' }, { type: 'text', text: '   ' }] } },
+        {
+          type: 'assistant',
+          message: {
+            content: [
+              { type: 'thinking', thinking: '생각' },
+              { type: 'text', text: '   ' },
+            ],
+          },
+        },
         { type: 'system', subtype: 'thinking_tokens' },
       ),
     );
@@ -582,7 +657,14 @@ describe('활동 이벤트', () => {
   });
 
   test('모르는 모양의 메시지는 건너뛴다', async () => {
-    const e = engine(ok({ type: 'assistant' }, { type: 'user', message: { content: 'plain' } }, { nothing: true }, { type: 'assistant', message: { content: [null, 3] } }));
+    const e = engine(
+      ok(
+        { type: 'assistant' },
+        { type: 'user', message: { content: 'plain' } },
+        { nothing: true },
+        { type: 'assistant', message: { content: [null, 3] } },
+      ),
+    );
     expect((await e.agent.run(request())).error).toBe(false);
   });
 });
@@ -619,7 +701,13 @@ describe('결과와 사용량 기록', () => {
     const e = engine(async function* (call) {
       const child = call.spawn();
       yield init();
-      yield result({ subtype: 'error_max_turns', is_error: true, result: undefined, errors: ['Reached maximum number of turns (80)'], num_turns: 80 });
+      yield result({
+        subtype: 'error_max_turns',
+        is_error: true,
+        result: undefined,
+        errors: ['Reached maximum number of turns (80)'],
+        num_turns: 80,
+      });
       child.exit(1);
       throw new Error('Claude Code returned an error result: Reached maximum number of turns (80)');
     });
@@ -627,7 +715,10 @@ describe('결과와 사용량 기록', () => {
     expect(r).toMatchObject({ error: true, turns: 80, text: '(오류) error_max_turns Reached maximum number of turns (80)' });
     // 오류 결과도 토큰은 기록한다
     expect(e.rows()).toHaveLength(1);
-    expect(e.agent.health()).toMatchObject({ status: 'down', summary: '최근 호출 실패: AgentError: (오류) error_max_turns Reached maximum number of turns (80)' });
+    expect(e.agent.health()).toMatchObject({
+      status: 'down',
+      summary: '최근 호출 실패: AgentError: (오류) error_max_turns Reached maximum number of turns (80)',
+    });
   });
 
   test('끝난 뒤 남은 자손을 정리한다(세션을 띄운 시각을 함께 넘긴다)', async () => {
@@ -665,7 +756,13 @@ describe('결과 없이 끝난 실행', () => {
     const e = engine(async function* (call) {
       const child = call.spawn();
       child.stderr.write(`No conversation found with session ID: ${SESSION}\n`);
-      yield result({ subtype: 'error_during_execution', is_error: true, result: undefined, num_turns: 0, errors: [`No conversation found with session ID: ${SESSION}`] });
+      yield result({
+        subtype: 'error_during_execution',
+        is_error: true,
+        result: undefined,
+        num_turns: 0,
+        errors: [`No conversation found with session ID: ${SESSION}`],
+      });
       child.exit(1);
       throw new Error(`Claude Code returned an error result: No conversation found with session ID: ${SESSION}`);
     });
@@ -681,13 +778,21 @@ describe('결과 없이 끝난 실행', () => {
     const e = engine(async function* (call) {
       const child = call.spawn();
       child.stderr.write('[hook] 사용자 훅의 경고\n');
-      yield result({ subtype: 'error_during_execution', is_error: true, result: undefined, num_turns: 0, errors: [`No conversation found with session ID: ${SESSION}`] });
+      yield result({
+        subtype: 'error_during_execution',
+        is_error: true,
+        result: undefined,
+        num_turns: 0,
+        errors: [`No conversation found with session ID: ${SESSION}`],
+      });
       child.exit(1);
       throw new Error('Claude Code returned an error result');
     });
     const error = (await e.agent.run(request({ resume: true })).catch((x: unknown) => x)) as Error;
     expect(error).toBeInstanceOf(AgentError);
-    expect(error.message).toStartWith(`claude(agent) 실패 (exit=1): No conversation found with session ID: ${SESSION} / [hook] 사용자 훅의 경고`);
+    expect(error.message).toStartWith(
+      `claude(agent) 실패 (exit=1): No conversation found with session ID: ${SESSION} / [hook] 사용자 훅의 경고`,
+    );
   });
 
   test('0 으로 끝났는데 결과가 없다', async () => {
@@ -777,14 +882,17 @@ describe('실행 시간·무응답 상한', () => {
   });
 
   test('결과를 받은 뒤에는 상한을 세지 않는다: 늦게 끝나는 프로세스 때문에 끝난 작업을 버리지 않는다', async () => {
-    const e = engine(async function* (call) {
-      const child = call.spawn();
-      yield init();
-      yield result();
-      // 종료 훅이나 남은 백그라운드 작업으로 프로세스가 상한을 넘겨 끝난다
-      await wait(60);
-      child.exit(0);
-    }, { timing: { tickMs: 5, killGraceMs: 40, stopGraceMs: 60, resultGraceMs: 5_000 } });
+    const e = engine(
+      async function* (call) {
+        const child = call.spawn();
+        yield init();
+        yield result();
+        // 종료 훅이나 남은 백그라운드 작업으로 프로세스가 상한을 넘겨 끝난다
+        await wait(60);
+        child.exit(0);
+      },
+      { timing: { tickMs: 5, killGraceMs: 40, stopGraceMs: 60, resultGraceMs: 5_000 } },
+    );
     const r = await e.agent.run(request({ overrides: { timeoutMs: 15 } }));
     expect(r).toMatchObject({ error: false, text: '끝났습니다.' });
     expect(e.rows()).toHaveLength(1);
@@ -970,7 +1078,10 @@ describe('사용량 한도', () => {
   test('추가 사용량으로 계속 쓰는 중의 거부 이벤트는 한도가 아니다', async () => {
     const e = engine(async function* (call) {
       const child = call.spawn();
-      yield { type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: RESETS_AT, isUsingOverage: true, overageStatus: 'allowed' } };
+      yield {
+        type: 'rate_limit_event',
+        rate_limit_info: { status: 'rejected', resetsAt: RESETS_AT, isUsingOverage: true, overageStatus: 'allowed' },
+      };
       yield text('계속 작업합니다.');
       yield result({ subtype: 'error_max_turns', is_error: true, result: undefined, errors: ['max turns'] });
       child.exit(1);
@@ -1038,7 +1149,9 @@ describe('모델을 쓸 수 없을 때', () => {
     const events: [string, string, string | null][] = [];
     const e = engine([refused, ok()]);
     e.settings.set('agent_dev_model', 'fable');
-    const r = await e.agent.run(request({ stage: 'FIX', listener: (kind, message, detail) => kind === 'ERROR' && events.push([kind, message, detail]) }));
+    const r = await e.agent.run(
+      request({ stage: 'FIX', listener: (kind, message, detail) => kind === 'ERROR' && events.push([kind, message, detail]) }),
+    );
     expect(r).toMatchObject({ error: false, text: '끝났습니다.' });
     expect(events).toEqual([['ERROR', "⚠ 모델 'fable' 사용 불가(권한 없음 또는 미지원) → 'opus' 로 대체 실행", MODEL_ERROR]]);
     expect(e.calls).toHaveLength(2);
@@ -1130,7 +1243,9 @@ describe('연동 상태', () => {
 
   test('SDK 버전은 정확한 번호로 고정하고, 짝이 되는 Claude Code 버전을 내놓는다', async () => {
     expect(SDK_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
-    const installed = (await Bun.file(new URL('../node_modules/@anthropic-ai/claude-agent-sdk/package.json', import.meta.url)).json()) as { version: string };
+    const installed = (await Bun.file(new URL('../node_modules/@anthropic-ai/claude-agent-sdk/package.json', import.meta.url)).json()) as {
+      version: string;
+    };
     expect(installed.version).toBe(SDK_VERSION);
     expect(expectedClaudeCodeVersion('0.3.336')).toBe('2.1.336');
     expect(expectedClaudeCodeVersion('1.0.0')).toBeNull();

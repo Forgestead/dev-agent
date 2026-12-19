@@ -1,8 +1,8 @@
 import { log } from '@forgestead/agent-core/log.ts';
 import { deadline } from '@forgestead/agent-core/platform/deadline.ts';
 
-import { type GitHubConfig, apiUrlPolicy, cloneUrl, repoUrl } from '../config/github.ts';
-import { MAX_CONTEXT_PAGES, PULL_STATUS_QUERY, type PullStatus, graphqlUrl, mergePages, parsePullStatusPage, tailLines } from './ci.ts';
+import { apiUrlPolicy, cloneUrl, type GitHubConfig, repoUrl } from '../config/github.ts';
+import { graphqlUrl, MAX_CONTEXT_PAGES, mergePages, parsePullStatusPage, PULL_STATUS_QUERY, type PullStatus, tailLines } from './ci.ts';
 import type { MergeMethod } from './project-settings.ts';
 
 /**
@@ -349,7 +349,9 @@ export class GitHubClient {
   /** 열린 이슈 최근 갱신 순(라벨 무관, PR 제외, 최대 `limit`≤100건) — 에이전트 화면 「이슈 목록」용. */
   async recentOpenIssues(repo: string, limit: number): Promise<Issue[]> {
     const [o, r] = ownerRepo(repo);
-    const arr = (await this.#send('GET', `/repos/${seg(o)}/${seg(r)}/issues?state=open&sort=updated&direction=desc&per_page=${MAX_PER_PAGE}`)).body;
+    const arr = (
+      await this.#send('GET', `/repos/${seg(o)}/${seg(r)}/issues?state=open&sort=updated&direction=desc&per_page=${MAX_PER_PAGE}`)
+    ).body;
     return issuesOnly(arr, Math.max(1, Math.min(limit, MAX_PER_PAGE)));
   }
 
@@ -366,7 +368,12 @@ export class GitHubClient {
   }
 
   /** 이슈 등록(화면의 「새 이슈」). `labels` 는 쉼표 구분, 비면 라벨 없이. */
-  async createIssue(repo: string, title: string, description: string | null | undefined, labels: string | null | undefined): Promise<Issue> {
+  async createIssue(
+    repo: string,
+    title: string,
+    description: string | null | undefined,
+    labels: string | null | undefined,
+  ): Promise<Issue> {
     const [o, r] = ownerRepo(repo);
     const body: Json = { title, body: description ?? '' };
     if (labels != null && labels.trim() !== '') {
@@ -410,7 +417,14 @@ export class GitHubClient {
    * PR 만들기(`head` = 작업 브랜치, `base` = 대상 브랜치). `draft`: PR 뒤 자동화를 켠 세션은 일반 PR(§1-2).
    * 돌려주는 값: 웹 주소와 번호.
    */
-  async openPullRequest(repo: string, head: string, base: string, title: string, description: string, draft: boolean): Promise<PullRequestRef> {
+  async openPullRequest(
+    repo: string,
+    head: string,
+    base: string,
+    title: string,
+    description: string,
+    draft: boolean,
+  ): Promise<PullRequestRef> {
     const [o, r] = ownerRepo(repo);
     const pr = (await this.#send('POST', `/repos/${seg(o)}/${seg(r)}/pulls`, { title, head, base, body: description, draft })).body;
     const url = text(pr, 'html_url', '');
@@ -537,14 +551,22 @@ export class GitHubClient {
         return null;
       }
       const url = new URL(location);
-      const local = apiUrlPolicy(this.#config) === 'LOCAL_HTTP' && url.protocol === 'http:' && (url.hostname === '127.0.0.1' || url.hostname === 'localhost');
+      const local =
+        apiUrlPolicy(this.#config) === 'LOCAL_HTTP' &&
+        url.protocol === 'http:' &&
+        (url.hostname === '127.0.0.1' || url.hostname === 'localhost');
       if (url.protocol !== 'https:' && !local) {
         return null;
       }
       const limit = deadline(this.#timeoutMs);
       try {
         // Authorization 을 넣지 않는다 — 넘겨받은 주소는 그 자체로 서명돼 있고, 토큰을 다른 호스트로 보내지 않는다
-        const response = await this.#fetch(url.href, { method: 'GET', headers: { 'User-Agent': 'dev-agent' }, redirect: 'manual', signal: limit.signal });
+        const response = await this.#fetch(url.href, {
+          method: 'GET',
+          headers: { 'User-Agent': 'dev-agent' },
+          redirect: 'manual',
+          signal: limit.signal,
+        });
         if (!isSuccess(response.status)) {
           await response.body?.cancel().catch(() => undefined);
           return null;
@@ -615,7 +637,12 @@ export class GitHubClient {
       const v = isRecord(p) ? p[k] : undefined;
       return typeof v === 'boolean' ? v : null;
     };
-    return { merge: flag('allow_merge_commit'), squash: flag('allow_squash_merge'), rebase: flag('allow_rebase_merge'), deleteBranchOnMerge: flag('delete_branch_on_merge') };
+    return {
+      merge: flag('allow_merge_commit'),
+      squash: flag('allow_squash_merge'),
+      rebase: flag('allow_rebase_merge'),
+      deleteBranchOnMerge: flag('delete_branch_on_merge'),
+    };
   }
 
   // ---------------------------------------------------------------- 설치 점검용
@@ -626,7 +653,14 @@ export class GitHubClient {
     try {
       parts = ownerRepo(repo);
     } catch {
-      return { ok: false, status: -1, kind: 'REJECTED', message: '저장소 형식 오류(owner/repo)', tokenExpiration: null, acceptedPermissions: null };
+      return {
+        ok: false,
+        status: -1,
+        kind: 'REJECTED',
+        message: '저장소 형식 오류(owner/repo)',
+        tokenExpiration: null,
+        acceptedPermissions: null,
+      };
     }
     return this.probe(`/repos/${seg(parts[0])}/${seg(parts[1])}`);
   }

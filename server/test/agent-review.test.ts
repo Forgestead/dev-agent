@@ -1,10 +1,27 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AgentError, AgentTimeoutError, type ReviewRequest, UsageLimitError } from '../src/agent/coding-agent.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
+
 import { REVIEW_TOOLS } from '../src/agent/claude/tools.ts';
-import { CONFIG, closeEngines, engine, type EngineExtra, init, type Message, rate, request, RESETS_AT, result, type Script, text, toolResult, toolUse, wait } from './support/engine-harness.ts';
+import { AgentError, AgentTimeoutError, type ReviewRequest, UsageLimitError } from '../src/agent/coding-agent.ts';
+import {
+  closeEngines,
+  CONFIG,
+  engine,
+  type EngineExtra,
+  init,
+  type Message,
+  rate,
+  request,
+  RESETS_AT,
+  result,
+  type Script,
+  text,
+  toolResult,
+  toolUse,
+  wait,
+} from './support/engine-harness.ts';
 
 /**
  * PR 리뷰(`review()`·`reviewSupport()`)의 엔진 흐름. 가짜 SDK 로 돌리고, `/code-review` 의 스트림은 실제로 뜬 고정 자료
@@ -23,23 +40,29 @@ interface Fixture {
   readonly base: string;
   readonly messages: Message[];
 }
-const fixture = (name: string): Fixture => JSON.parse(readFileSync(join(import.meta.dir, 'fixtures', 'review', `${name}.json`), 'utf8')) as Fixture;
+const fixture = (name: string): Fixture =>
+  JSON.parse(readFileSync(join(import.meta.dir, 'fixtures', 'review', `${name}.json`), 'utf8')) as Fixture;
 
 /** 고정 자료의 스트림을 그대로 내는 실행. */
-const replay =
-  (f: Fixture): Script =>
+const replay = (f: Fixture): Script =>
   async function* (call) {
     const child = call.spawn();
     yield* f.messages;
     child.exit(0);
   };
 
-const reviewOf = (f: Fixture, extra: Partial<ReviewRequest> = {}): ReviewRequest => ({ cwd: f.cwd, sessionId: REVIEW_ID, base: f.base, level: f.level, rules: null, ...extra });
+const reviewOf = (f: Fixture, extra: Partial<ReviewRequest> = {}): ReviewRequest => ({
+  cwd: f.cwd,
+  sessionId: REVIEW_ID,
+  base: f.base,
+  level: f.level,
+  rules: null,
+  ...extra,
+});
 
 /** 내장 리뷰어·규칙 차례의 정상 스트림: 범위 diff 를 읽고 JSON 으로 답한다. */
 const PATCH = 'diff --git a/stats.js b/stats.js\n--- a/stats.js\n+++ b/stats.js\n@@ -1 +1 @@\n-a\n+b';
-const answered =
-  (answer: string, base: string = BASE, extra: Message[] = []): Script =>
+const answered = (answer: string, base: string = BASE, extra: Message[] = []): Script =>
   async function* (call) {
     const child = call.spawn();
     yield init();
@@ -49,7 +72,8 @@ const answered =
     yield result({ result: answer });
     child.exit(0);
   };
-const FINDING = '```json\n[{"file":"stats.js","line":3,"severity":"important","summary":"규칙 위반","failure_scenario":"호출하면 NaN"}]\n```';
+const FINDING =
+  '```json\n[{"file":"stats.js","line":3,"severity":"important","summary":"규칙 위반","failure_scenario":"호출하면 NaN"}]\n```';
 
 /** `reviewSupport()` 의 세션: 입력을 받지 않으니 init 만 내고 끊길 때까지 기다린다. */
 const idle: Script = async function* (call) {
@@ -62,7 +86,10 @@ const idle: Script = async function* (call) {
     throw e;
   }
 };
-const builtinCommand = async () => [{ name: 'simplify', builtin: true }, { name: 'code-review', builtin: true }];
+const builtinCommand = async () => [
+  { name: 'simplify', builtin: true },
+  { name: 'code-review', builtin: true },
+];
 const noCommand = async () => [{ name: 'simplify', builtin: true }];
 
 /**
@@ -89,7 +116,9 @@ describe('리뷰 세션의 구성', () => {
 
     expect(e.sessions()).toHaveLength(1);
     const { prompt, options: o } = e.sessions()[0]!;
-    expect(prompt).toBe(`Skill 도구로 \`code-review\` 스킬을 args \`low ${f.base}...HEAD\` 로 한 번 부르세요. 다른 도구는 쓰지 마세요. 끝나면 그 출력만 그대로 답하세요.`);
+    expect(prompt).toBe(
+      `Skill 도구로 \`code-review\` 스킬을 args \`low ${f.base}...HEAD\` 로 한 번 부르세요. 다른 도구는 쓰지 마세요. 끝나면 그 출력만 그대로 답하세요.`,
+    );
     expect(o.cwd).toBe(f.cwd);
     expect(o.sessionId).toBe(REVIEW_ID);
     expect(o.resume).toBeUndefined();
@@ -105,7 +134,19 @@ describe('리뷰 세션의 구성', () => {
     expect(o.permissionMode).toBe('dontAsk');
     expect(o.allowedTools).toEqual([...REVIEW_TOOLS]);
     expect(o.disallowedTools).toEqual(
-      expect.arrayContaining(['Edit', 'Write', 'WebFetch', 'Bash(gh:*)', 'Bash(git push:*)', 'Bash(curl:*)', 'Agent', 'Task', 'Workflow', 'SendMessage', 'TeamCreate']),
+      expect.arrayContaining([
+        'Edit',
+        'Write',
+        'WebFetch',
+        'Bash(gh:*)',
+        'Bash(git push:*)',
+        'Bash(curl:*)',
+        'Agent',
+        'Task',
+        'Workflow',
+        'SendMessage',
+        'TeamCreate',
+      ]),
     );
     expect(o.canUseTool).toBeUndefined();
     expect(o.hooks).toBeUndefined();
@@ -167,7 +208,13 @@ describe('리뷰 세션의 구성', () => {
       },
       { mcpFor: () => ({ servers: { db: {} }, tools: ['mcp__db'], env: {}, usageHint: 'MCP' }) },
     );
-    await e.agent.run(request({ stage: 'REVIEW', allowedTools: ['Read', 'Bash(python3:*)'], overrides: { access: { permission: { mode: 'bypass' }, mcpServers: ['db'] } } }));
+    await e.agent.run(
+      request({
+        stage: 'REVIEW',
+        allowedTools: ['Read', 'Bash(python3:*)'],
+        overrides: { access: { permission: { mode: 'bypass' }, mcpServers: ['db'] } },
+      }),
+    );
     const o = e.calls[0]!.options;
     expect(o.settingSources).toEqual([]);
     expect(o.allowedTools).toEqual([...REVIEW_TOOLS]);
@@ -197,7 +244,9 @@ describe('주 차례: /code-review', () => {
     expect(run.result.outputTokens).toBe(984);
     expect(run.result.inputTokens).toBe(1257);
     expect(run.result.cacheReadTokens).toBe(22344);
-    expect(e.rows()).toEqual([expect.objectContaining({ source: 'agent', stage: 'REVIEW', model: 'haiku', ref: 'work', outputTokens: 984, limitHit: false })]);
+    expect(e.rows()).toEqual([
+      expect.objectContaining({ source: 'agent', stage: 'REVIEW', model: 'haiku', ref: 'work', outputTokens: 984, limitHit: false }),
+    ]);
     // 활동: Skill 호출과 포크 안의 명령이 보인다
     expect(events[0]).toStartWith('TOOL Skill ');
     expect(events.some((x) => x.startsWith('TOOL Bash git diff '))).toBe(true);
@@ -297,7 +346,9 @@ describe('주 차례: 내장 리뷰어로 대신', () => {
     expect(second).not.toBe(REVIEW_ID);
     expect(second).toMatch(/^[0-9a-f-]{36}$/);
     expect(e.sessions()[1]!.options.skills).toBeUndefined();
-    expect(events).toContain('TEXT 이 Claude Code 에서 /code-review 를 쓸 수 없어 내장 리뷰어로 대신합니다 (Skill 도구가 없습니다(슬래시 명령 꺼짐))');
+    expect(events).toContain(
+      'TEXT 이 Claude Code 에서 /code-review 를 쓸 수 없어 내장 리뷰어로 대신합니다 (Skill 도구가 없습니다(슬래시 명령 꺼짐))',
+    );
     // 두 세션의 토큰·도구 호출을 합친다. 사용량 기록은 세션마다 한 줄
     expect(run.result.turns).toBe(4);
     expect(run.result.toolCalls).toBe(2);
@@ -313,7 +364,9 @@ describe('주 차례: 내장 리뷰어로 대신', () => {
     const f = fixture('no-range-diff');
     const e = reviewing([replay(f), answered(FINDING, f.base)]);
     const events: string[] = [];
-    const run = await e.agent.review(reviewOf(f, { level: 'high' as never, listener: (kind, message) => events.push(`${kind} ${message}`) }));
+    const run = await e.agent.review(
+      reviewOf(f, { level: 'high' as never, listener: (kind, message) => events.push(`${kind} ${message}`) }),
+    );
 
     expect(run.passes).toHaveLength(1);
     expect(run.passes[0]).toMatchObject({ engine: 'builtin', ran: true, findings: [{ file: 'stats.js', line: 3, severity: 'important' }] });
@@ -321,7 +374,9 @@ describe('주 차례: 내장 리뷰어로 대신', () => {
     expect(e.sessions()[0]!.options.sessionId).toBe(REVIEW_ID);
     expect(e.sessions()[1]!.options.sessionId).not.toBe(REVIEW_ID);
     expect(e.sessions()[1]!.options.skills).toBeUndefined();
-    expect(events).toContain('TEXT /code-review 가 온전히 돌지 않아 내장 리뷰어로 한 번 더 봅니다 (리뷰가 이 PR 범위의 diff 를 읽지 않았습니다)');
+    expect(events).toContain(
+      'TEXT /code-review 가 온전히 돌지 않아 내장 리뷰어로 한 번 더 봅니다 (리뷰가 이 PR 범위의 diff 를 읽지 않았습니다)',
+    );
     // 두 세션의 토큰을 합친다
     expect(e.rows().map((r) => r.stage)).toEqual(['REVIEW', 'REVIEW']);
   });
@@ -351,7 +406,9 @@ describe('맞춤 규칙 차례', () => {
     const run = await e.agent.review(reviewOf(f, { rules: RULES, listener: (kind, message) => events.push(`${kind} ${message}`) }));
 
     expect(run.passes.map((p) => `${p.engine}:${p.ran}`)).toEqual(['code-review:true', 'rules:true']);
-    expect(run.passes[1]!.findings).toEqual([{ file: 'stats.js', line: 3, severity: 'important', summary: '규칙 위반', scenario: '호출하면 NaN' }]);
+    expect(run.passes[1]!.findings).toEqual([
+      { file: 'stats.js', line: 3, severity: 'important', summary: '규칙 위반', scenario: '호출하면 NaN' },
+    ]);
     expect(e.sessions()).toHaveLength(2);
     const { prompt, options: o } = e.sessions()[1]!;
     expect(prompt).toContain('아래 「규칙」에만 비추어');
@@ -435,8 +492,7 @@ describe('맞춤 규칙 차례', () => {
 
 describe('중단', () => {
   /** 끊길 때까지 돌다가, 끊기면 그때까지의 결과를 내고 끝나는 차례. */
-  const untilKilled =
-    (f: Fixture): Script =>
+  const untilKilled = (f: Fixture): Script =>
     async function* (call) {
       const child = call.spawn();
       yield f.messages[0]!;
@@ -526,7 +582,9 @@ describe('사용량 한도', () => {
 
   test('한도 신호를 봤고 주 차례가 온전하지 않으면 한도 오류로 던진다(연동의 실패가 아니다)', async () => {
     const e = reviewing(limited);
-    const error = await e.agent.review({ cwd: CWD, sessionId: REVIEW_ID, base: BASE, level: 'low', rules: '규칙' }).catch((x: unknown) => x);
+    const error = await e.agent
+      .review({ cwd: CWD, sessionId: REVIEW_ID, base: BASE, level: 'low', rules: '규칙' })
+      .catch((x: unknown) => x);
     expect(error).toBeInstanceOf(UsageLimitError);
     expect((error as UsageLimitError).until.getTime()).toBe(RESETS_AT * 1000);
     expect(e.sessions()).toHaveLength(1);
@@ -618,7 +676,9 @@ describe('사용량 한도', () => {
       child.exit(1);
     };
     const e = reviewing(textOnly, { commands: noCommand });
-    await expect(e.agent.review({ cwd: CWD, sessionId: REVIEW_ID, base: BASE, level: 'low', rules: null })).rejects.toBeInstanceOf(UsageLimitError);
+    await expect(e.agent.review({ cwd: CWD, sessionId: REVIEW_ID, base: BASE, level: 'low', rules: null })).rejects.toBeInstanceOf(
+      UsageLimitError,
+    );
     expect(e.usage.isLimited()).toBe(true);
   });
 });

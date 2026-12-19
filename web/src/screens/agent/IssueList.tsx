@@ -7,7 +7,17 @@ import { changed } from '../../lib/changes.ts';
 import { stateClass } from '../../lib/format.ts';
 import { KEYS, readText, writeText } from '../../lib/storage.ts';
 import { toast } from '../../ui/toast.tsx';
-import { findRepo, initialRepo, issueAction, type RepoEntry, repoEntries, repoEntryName, repoStatus, startConfirm, stateName } from './view.ts';
+import {
+  findRepo,
+  initialRepo,
+  issueAction,
+  repoEntries,
+  type RepoEntry,
+  repoEntryName,
+  repoStatus,
+  startConfirm,
+  stateName,
+} from './view.ts';
 
 /**
  * 「이슈 목록」 창(T-033): 왼쪽 저장소(대상 ★ 먼저 + 내 저장소) · 오른쪽 그 저장소의 열린 이슈. 767px 이하는 두 단계(저장소 → 이슈).
@@ -20,7 +30,11 @@ const NO_REPOS = '고를 저장소가 없습니다 — 설정 탭 「시스템�
 const AFTER_START_MS = 700;
 
 type IssueListOk = Extract<OpenIssueList, { ok: true }>;
-type Issues = { readonly status: 'idle' } | { readonly status: 'loading' } | { readonly status: 'error'; readonly text: string } | { readonly status: 'ok'; readonly d: IssueListOk };
+type Issues =
+  | { readonly status: 'idle' }
+  | { readonly status: 'loading' }
+  | { readonly status: 'error'; readonly text: string }
+  | { readonly status: 'ok'; readonly d: IssueListOk };
 
 interface Repos {
   readonly loading: boolean;
@@ -200,7 +214,11 @@ export function IssueListDialog({
       if (my !== reloadSeq.current) {
         return;
       }
-      setRepos((prev) => (d.ok ? { loading: false, ok: true, reason: '', truncated: d.truncated, list: d.repos } : { ...prev, loading: false, ok: false, reason: d.reason, truncated: false }));
+      setRepos((prev) =>
+        d.ok
+          ? { loading: false, ok: true, reason: '', truncated: d.truncated, list: d.repos }
+          : { ...prev, loading: false, ok: false, reason: d.reason, truncated: false },
+      );
     } catch (e) {
       if (my !== reloadSeq.current || isAbort(e)) {
         return;
@@ -232,7 +250,10 @@ export function IssueListDialog({
       added = r.added === true;
       text = String(r.result || (ok ? '큐에 넣었습니다.' : '시작하지 못했습니다.'));
     } catch (e) {
-      text = e instanceof ApiError && e.status !== 0 ? `시작하지 못했습니다(HTTP ${e.status}).` : '시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      text =
+        e instanceof ApiError && e.status !== 0
+          ? `시작하지 못했습니다(HTTP ${e.status}).`
+          : '시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
     }
     const line = text.split('\n')[0] ?? '';
     toast(line, ok ? 'ok' : 'err');
@@ -295,12 +316,25 @@ export function IssueListDialog({
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
-            <button className="btn" id="ilReload" type="button" disabled={reloading} title="GitHub 에서 저장소 목록을 다시 읽습니다" onClick={() => void reloadRepos()}>
+            <button
+              className="btn"
+              id="ilReload"
+              type="button"
+              disabled={reloading}
+              title="GitHub 에서 저장소 목록을 다시 읽습니다"
+              onClick={() => void reloadRepos()}
+            >
               새로고침
             </button>
           </div>
           <div className={`ilx-note${repos.loading || repos.ok ? '' : ' err'}`} id="ilNote" role="status">
-            {repos.loading ? '' : repos.ok ? (repos.truncated ? '일부만 표시합니다(저장소가 많아 목록이 잘렸습니다).' : '') : repos.reason || '저장소 목록을 불러오지 못했습니다.'}
+            {repos.loading
+              ? ''
+              : repos.ok
+                ? repos.truncated
+                  ? '일부만 표시합니다(저장소가 많아 목록이 잘렸습니다).'
+                  : ''
+                : repos.reason || '저장소 목록을 불러오지 못했습니다.'}
           </div>
           <div className="ilx-repos" id="ilRepos">
             {repos.loading ? (
@@ -314,7 +348,9 @@ export function IssueListDialog({
             ) : shown.length === 0 ? (
               <div className="md-empty">일치하는 저장소가 없습니다.</div>
             ) : (
-              shown.map(({ e, i }) => <RepoButton key={e.path} e={e} index={i} on={entry !== undefined && e.path === entry.path} onPick={pick} />)
+              shown.map(({ e, i }) => (
+                <RepoButton key={e.path} e={e} index={i} on={entry !== undefined && e.path === entry.path} onPick={pick} />
+              ))
             )}
           </div>
         </section>
@@ -373,9 +409,26 @@ export function IssueListDialog({
   );
 }
 
-function RepoButton({ e, index, on, onPick }: { readonly e: RepoEntry; readonly index: number; readonly on: boolean; readonly onPick: (path: string) => void }) {
+function RepoButton({
+  e,
+  index,
+  on,
+  onPick,
+}: {
+  readonly e: RepoEntry;
+  readonly index: number;
+  readonly on: boolean;
+  readonly onPick: (path: string) => void;
+}) {
   return (
-    <button type="button" className={`ilx-repo ${on ? 'on' : ''}`} data-i={index} title={e.path} aria-current={on ? 'true' : undefined} onClick={() => onPick(e.path)}>
+    <button
+      type="button"
+      className={`ilx-repo ${on ? 'on' : ''}`}
+      data-i={index}
+      title={e.path}
+      aria-current={on ? 'true' : undefined}
+      onClick={() => onPick(e.path)}
+    >
       <span className="mk">{on ? '▸' : ''}</span>
       <span className="star">{e.target ? '★' : ''}</span>
       <span className="nm">{repoEntryName(e)}</span>

@@ -207,7 +207,12 @@ export function automationStats(db: Db, days: number, now: Date): IssueAutomatio
   }
 
   // 지금 병합 대기인 세션 — 기간과 무관하게(지금 사람을 기다리는 까닭)
-  const waits = db.select({ reason: issueSession.waitReason }).from(issueSession).where(eq(issueSession.state, MERGE_WAIT)).limit(STATS_SESSION_MAX).all();
+  const waits = db
+    .select({ reason: issueSession.waitReason })
+    .from(issueSession)
+    .where(eq(issueSession.state, MERGE_WAIT))
+    .limit(STATS_SESSION_MAX)
+    .all();
   const reasons = new Map<string, number>();
   for (const w of waits) {
     const key = waitReasonGroup(w.reason);
@@ -215,7 +220,12 @@ export function automationStats(db: Db, days: number, now: Date): IssueAutomatio
   }
 
   // 리뷰 회차 — 위와 같은 세션들(하위 질의로 — 세션 수와 무관하게 SQL 모양이 하나다)
-  const ids = db.select({ id: issueSession.id }).from(issueSession).where(inPeriod).orderBy(...newest).limit(STATS_SESSION_MAX);
+  const ids = db
+    .select({ id: issueSession.id })
+    .from(issueSession)
+    .where(inPeriod)
+    .orderBy(...newest)
+    .limit(STATS_SESSION_MAX);
   const reviewRows = db.select({ findings: prReview.findings }).from(prReview).where(inArray(prReview.sessionId, ids)).all();
   const reviews = { rounds: reviewRows.length, important: 0, other: 0, fixed: 0, rebutted: 0 };
   for (const r of reviewRows) {

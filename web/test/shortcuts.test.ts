@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { altShortcutKey, isEditable, type ShortcutKey, shellShortcut } from '../src/shell/shortcuts.ts';
+import { altShortcutKey, isEditable, shellShortcut, type ShortcutKey } from '../src/shell/shortcuts.ts';
 
 /** 초점 자리(DOM 없이 요소의 모양만) */
 const BODY = { tagName: 'BODY', isContentEditable: false } as unknown as EventTarget;

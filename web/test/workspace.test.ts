@@ -12,8 +12,8 @@ import {
   diffRows,
   emptyConv,
   fileModes,
-  folderMoved,
   finderList,
+  folderMoved,
   followThread,
   hashOf,
   initialMode,
@@ -149,18 +149,26 @@ describe('작업 공간 문서 미리보기(mdDoc) — 스크립트를 끼워 �
     expect(doc('![그림](../fig/a.png)')).toBe('<p><img src="/api/workspaces/7/raw?path=fig%2Fa.png" alt="그림"></p>');
     expect(doc('![x](b.JPEG) ![y](c.webp) ![z](d.gif)')).toContain('raw?path=docs%2Fb.JPEG');
     expect(doc('![로고](logo.svg)')).toBe('<p><a href="#" data-open="docs/logo.svg">로고</a></p>');
-    expect(doc('![ext](https://tracker.example/p.png)')).toBe('<p><a href="https://tracker.example/p.png" target="_blank" rel="noopener noreferrer">ext</a></p>');
+    expect(doc('![ext](https://tracker.example/p.png)')).toBe(
+      '<p><a href="https://tracker.example/p.png" target="_blank" rel="noopener noreferrer">ext</a></p>',
+    );
     expect(doc('![](a.png "제목")')).toBe('<p><img src="/api/workspaces/7/raw?path=docs%2Fa.png" alt=""></p>');
   });
 
   test('링크: 바깥은 새 창, 작업 공간 안은 data-open(문서 폴더 기준, #·? 는 뗀다)', () => {
-    expect(doc('[b](https://x.com/a?b=1&c=2)')).toBe('<p><a href="https://x.com/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">b</a></p>');
+    expect(doc('[b](https://x.com/a?b=1&c=2)')).toBe(
+      '<p><a href="https://x.com/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">b</a></p>',
+    );
     expect(doc('[다음](../guide/next.md#절)')).toBe('<p><a href="#" data-open="guide/next.md">다음</a></p>');
     expect(doc('[루트](/README.md)')).toBe('<p><a href="#" data-open="README.md">루트</a></p>');
     expect(doc('[**굵게** `코드`](a.md)')).toBe('<p><a href="#" data-open="docs/a.md"><b>굵게</b> <code>코드</code></a></p>');
-    expect(doc('보기: https://x.com/a. 끝')).toBe('<p>보기: <a href="https://x.com/a" target="_blank" rel="noopener noreferrer">https://x.com/a</a>. 끝</p>');
+    expect(doc('보기: https://x.com/a. 끝')).toBe(
+      '<p>보기: <a href="https://x.com/a" target="_blank" rel="noopener noreferrer">https://x.com/a</a>. 끝</p>',
+    );
     // 링크 안의 주소를 다시 링크로 바꾸지 않는다
-    expect(doc('[https://a.com](https://b.com)')).toBe('<p><a href="https://b.com" target="_blank" rel="noopener noreferrer">https://a.com</a></p>');
+    expect(doc('[https://a.com](https://b.com)')).toBe(
+      '<p><a href="https://b.com" target="_blank" rel="noopener noreferrer">https://a.com</a></p>',
+    );
   });
 
   test('블록: 제목·문단 잇기·중첩 목록·체크 상자·인용·코드·수식·표·가로줄', () => {
@@ -171,7 +179,9 @@ describe('작업 공간 문서 미리보기(mdDoc) — 스크립트를 끼워 �
     expect(doc('> 인용\n>> 안쪽')).toBe('<blockquote><p>인용</p><blockquote><p>안쪽</p></blockquote></blockquote>');
     expect(doc('```js\nconst a = "<b>";\n```')).toBe('<pre><code>const a = &quot;&lt;b&gt;&quot;;</code></pre>');
     expect(doc('$$\na<b\n$$')).toBe('<pre class="math">$$\na&lt;b\n$$</pre>');
-    expect(doc('| a | b |\n|---|:-:|\n| 1 | *2* |')).toBe('<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td><i>2</i></td></tr></tbody></table>');
+    expect(doc('| a | b |\n|---|:-:|\n| 1 | *2* |')).toBe(
+      '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td><i>2</i></td></tr></tbody></table>',
+    );
     expect(doc('---')).toBe('<hr>');
   });
 
@@ -192,8 +202,12 @@ describe('작업 공간 문서 미리보기(mdDoc) — 스크립트를 끼워 �
     expect(doc('## 제목 ##  ')).toBe('<h2>제목</h2>');
     expect(doc('# C#')).toBe('<h1>C#</h1>'); // 닫는 # 는 앞이 공백일 때만
     expect(doc('# ###')).toBe('<h1></h1>');
-    expect(doc('보기 https://a.com/x. 끝')).toBe('<p>보기 <a href="https://a.com/x" target="_blank" rel="noopener noreferrer">https://a.com/x</a>. 끝</p>');
-    expect(doc('https://a.com/x?!.;')).toBe('<p><a href="https://a.com/x" target="_blank" rel="noopener noreferrer">https://a.com/x</a>?!.;</p>');
+    expect(doc('보기 https://a.com/x. 끝')).toBe(
+      '<p>보기 <a href="https://a.com/x" target="_blank" rel="noopener noreferrer">https://a.com/x</a>. 끝</p>',
+    );
+    expect(doc('https://a.com/x?!.;')).toBe(
+      '<p><a href="https://a.com/x" target="_blank" rel="noopener noreferrer">https://a.com/x</a>?!.;</p>',
+    );
     expect(doc('0. init\n1. run')).toBe('<ol start="0"><li>init</li><li>run</li></ol>');
   });
 
@@ -215,7 +229,13 @@ describe('작업 공간 문서 미리보기(mdDoc) — 스크립트를 끼워 �
   });
 
   test('isMarkdown', () => {
-    expect([isMarkdown('a.md'), isMarkdown('A.MARKDOWN'), isMarkdown('x.mdx'), isMarkdown('a.txt'), isMarkdown(null)]).toEqual([true, true, true, false, false]);
+    expect([isMarkdown('a.md'), isMarkdown('A.MARKDOWN'), isMarkdown('x.mdx'), isMarkdown('a.txt'), isMarkdown(null)]).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -270,7 +290,15 @@ function turn(id: number, over: Partial<WorkspaceTurnView> = {}): WorkspaceTurnV
   };
 }
 
-const ev = (id: number, kind = 'TOOL') => ({ id, sessionId: 3_000_000_001, kind, message: `m${id}`, detail: null, hasDetail: false, createdAt: '2026-12-01T00:00:00.000Z' });
+const ev = (id: number, kind = 'TOOL') => ({
+  id,
+  sessionId: 3_000_000_001,
+  kind,
+  message: `m${id}`,
+  detail: null,
+  hasDetail: false,
+  createdAt: '2026-12-01T00:00:00.000Z',
+});
 const pend = (id: number): WorkspacePending => ({ id, turnId: 1, tool: 'Bash', summary: 'ls', detail: 'ls -la', createdAt: 1 });
 function detail(over: Partial<WorkspaceThread> = {}): WorkspaceThread {
   return { threadId: 1, workspaceId: 1, turns: [turn(1, { state: 'RUNNING' })], liveId: 1, events: [], pending: [], ...over };
@@ -321,7 +349,12 @@ describe('바뀐 파일', () => {
   });
 
   test('가장 최근에 바꾼 차례(되돌린 것은 건너뜀)의 변경과 그 폴더', () => {
-    const turns = [turn(1, { changed: 'M old.md' }), turn(2, { changed: 'A x/y/new.md\nD gone.md' }), turn(3, { changed: 'M z.md', revertedAt: '2026-12-01T00:00:00.000Z' }), turn(4)];
+    const turns = [
+      turn(1, { changed: 'M old.md' }),
+      turn(2, { changed: 'A x/y/new.md\nD gone.md' }),
+      turn(3, { changed: 'M z.md', revertedAt: '2026-12-01T00:00:00.000Z' }),
+      turn(4),
+    ];
     const m = changedMap(turns);
     expect([...m]).toEqual([
       ['x/y/new.md', 'A'],
@@ -337,13 +370,13 @@ describe('파일 패널', () => {
     expect(fileModes('a.md', text, null).map((m) => m[0])).toEqual(['preview', 'source', 'diff']);
     expect(fileModes('a.ts', { ...text, path: 'a.ts' }, 4).map((m) => m[0])).toEqual(['turn', 'source', 'diff']);
     expect(fileModes('a.png', { path: 'a.png', name: 'a.png', size: 1, mtime: 1, image: true }, null)).toEqual([]);
-    expect([initialMode('a.md', null, null, null), initialMode('a.md', null, null, 'source'), initialMode('a.ts', null, null, 'preview'), initialMode('a.ts', null, 3, null), initialMode('a.ts', 'diff', null, null)]).toEqual([
-      'preview',
-      'source',
-      'source',
-      'turn',
-      'diff',
-    ]);
+    expect([
+      initialMode('a.md', null, null, null),
+      initialMode('a.md', null, null, 'source'),
+      initialMode('a.ts', null, null, 'preview'),
+      initialMode('a.ts', null, 3, null),
+      initialMode('a.ts', 'diff', null, null),
+    ]).toEqual(['preview', 'source', 'source', 'turn', 'diff']);
   });
 
   test('diff 는 첫 @@ 부터 줄 종류를 붙인다', () => {
@@ -385,8 +418,19 @@ describe('파일 찾기', () => {
       ['docs/guide.md', 'M' as const],
       ['gone.md', 'D' as const],
     ]);
-    expect(finderList(files, '', ['src/app/main.ts', 'missing.md'], changed).slice(0, 3)).toEqual(['src/app/main.ts', 'docs/guide.md', 'README.md']);
-    expect(finderList(Array.from({ length: 100 }, (_, i) => `f${i}`), '', [], new Map())).toHaveLength(40);
+    expect(finderList(files, '', ['src/app/main.ts', 'missing.md'], changed).slice(0, 3)).toEqual([
+      'src/app/main.ts',
+      'docs/guide.md',
+      'README.md',
+    ]);
+    expect(
+      finderList(
+        Array.from({ length: 100 }, (_, i) => `f${i}`),
+        '',
+        [],
+        new Map(),
+      ),
+    ).toHaveLength(40);
   });
 });
 
@@ -429,7 +473,12 @@ describe('넘겨받은 글 · 창 사이 신호', () => {
   });
 
   test('ws.popopen · ws.quote', () => {
-    expect(readPopOpen({ ws: 1, path: 'a.md', mode: 'preview', turn: 3, at: 1 })).toEqual({ ws: 1, path: 'a.md', mode: 'preview', turn: 3 });
+    expect(readPopOpen({ ws: 1, path: 'a.md', mode: 'preview', turn: 3, at: 1 })).toEqual({
+      ws: 1,
+      path: 'a.md',
+      mode: 'preview',
+      turn: 3,
+    });
     expect(readPopOpen({ ws: 1, path: 'a.md', mode: 'evil' })).toEqual({ ws: 1, path: 'a.md', mode: null, turn: null });
     expect(readPopOpen({ ws: '1', path: 'a.md' })).toBeNull();
     expect(readQuote({ ws: 2, text: 'q', inline: true })).toEqual({ ws: 2, text: 'q', inline: true });
@@ -462,7 +511,10 @@ describe('답변 → 이슈 · 등록 창', () => {
       title: '고칠 것',
       body: '앞\n본문\n\n---\n요청: 요청 글\n(작업 공간 「paper」 대화에서 정리)',
     });
-    expect(answerIssue({ answerMd: '본문만', question: '긴 요청' }, null)).toEqual({ title: '긴 요청', body: '본문만\n\n---\n요청: 긴 요청' });
+    expect(answerIssue({ answerMd: '본문만', question: '긴 요청' }, null)).toEqual({
+      title: '긴 요청',
+      body: '본문만\n\n---\n요청: 긴 요청',
+    });
   });
 
   test('찾아보기: 고치는 중인 작업 공간의 자기 폴더는 고를 수 있다', () => {

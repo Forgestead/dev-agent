@@ -10,8 +10,8 @@ import { forgetNames } from './Finder.tsx';
 import { isMarkdown, mdDocCached } from './md-doc.ts';
 import {
   ancestors,
-  type ChangeKind,
   changedDirs,
+  type ChangeKind,
   diffRows,
   dirOf,
   fileModes,
@@ -386,7 +386,15 @@ export function useFilePanel(ws: number | null, open: boolean, live: boolean, ro
 
 // ---------------------------------------------------------------- 그리기
 
-function Tree({ st, changed, onPick }: { readonly st: PanelState; readonly changed: ReadonlyMap<string, ChangeKind>; readonly onPick: (e: MouseEvent) => void }) {
+function Tree({
+  st,
+  changed,
+  onPick,
+}: {
+  readonly st: PanelState;
+  readonly changed: ReadonlyMap<string, ChangeKind>;
+  readonly onPick: (e: MouseEvent) => void;
+}) {
   const dirs = useMemo(() => changedDirs(changed), [changed]);
   const walk = (dir: string, depth: number): ReactNode => {
     const d = st.dirs.get(dir);
@@ -472,7 +480,13 @@ function DiffView({ d }: { readonly d: Loaded<GitDiffResult> | Loaded<TurnDiffRe
     );
   }
   if (!d.diff?.trim()) {
-    return <Empty>{'untracked' in d && d.untracked === true ? '새 파일입니다(아직 커밋된 적 없음) — 전체가 새 내용입니다. 「원문」에서 보세요.' : '마지막 커밋과 같습니다(변경 없음).'}</Empty>;
+    return (
+      <Empty>
+        {'untracked' in d && d.untracked === true
+          ? '새 파일입니다(아직 커밋된 적 없음) — 전체가 새 내용입니다. 「원문」에서 보세요.'
+          : '마지막 커밋과 같습니다(변경 없음).'}
+      </Empty>
+    );
   }
   const rows = diffRows(d.diff);
   return (
@@ -496,7 +510,14 @@ function TurnDiffView({ d }: { readonly d: Loaded<TurnDiffResult> | null }) {
   if (d !== null && !isErr(d) && !d.diff?.trim()) {
     return <Empty>내용은 그대로입니다(수정 시각만 바뀌었거나 글이 아닌 파일).</Empty>;
   }
-  const kind = d !== null && !isErr(d) ? (d.kind === 'A' ? '이 요청에서 새로 만든 파일입니다.' : d.kind === 'D' ? '이 요청에서 지운 파일입니다.' : '') : '';
+  const kind =
+    d !== null && !isErr(d)
+      ? d.kind === 'A'
+        ? '이 요청에서 새로 만든 파일입니다.'
+        : d.kind === 'D'
+          ? '이 요청에서 지운 파일입니다.'
+          : ''
+      : '';
   return (
     <>
       {kind !== '' ? (
@@ -567,7 +588,12 @@ function View({ ws, st }: { readonly ws: number; readonly st: PanelState }) {
   }
   if (st.mode === 'preview') {
     // mdDoc 은 모든 글을 이스케이프하고, 속성은 정해진 것만 만든다(md-doc.ts 의 설명·web/test/workspace.test.ts)
-    return <div className="doc" dangerouslySetInnerHTML={{ __html: mdDocCached(d.text, dirOf(p), ws, (path) => api.workspace.rawUrl(ws, path)) }} />;
+    return (
+      <div
+        className="doc"
+        dangerouslySetInnerHTML={{ __html: mdDocCached(d.text, dirOf(p), ws, (path) => api.workspace.rawUrl(ws, path)) }}
+      />
+    );
   }
   return <Source text={d.text} />;
 }
@@ -598,10 +624,16 @@ export function FilePanel({
   const p = st.file;
   const modes = p === null ? [] : fileModes(p, st.data, st.turn);
   // 고를 수 있는 탭에 지금 보기가 없으면 첫 탭으로 보인다(첫 탭은 「이 요청의 변경」·미리보기·원문 — 따로 읽을 것이 없다)
-  const mode = (st.data?.text !== undefined || st.err !== null) && modes.length > 0 && !modes.some((m) => m[0] === st.mode) ? (modes[0]?.[0] ?? st.mode) : st.mode;
+  const mode =
+    (st.data?.text !== undefined || st.err !== null) && modes.length > 0 && !modes.some((m) => m[0] === st.mode)
+      ? (modes[0]?.[0] ?? st.mode)
+      : st.mode;
   const [dir, name] = p === null ? ['', ''] : splitPath(p);
   const d = st.data;
-  const tip: Partial<Record<ViewMode, string>> = { diff: '마지막 커밋과 비교(git 저장소일 때)', turn: '이 요청이 이 파일을 바꾼 내용(요청 전 → 요청 후)' };
+  const tip: Partial<Record<ViewMode, string>> = {
+    diff: '마지막 커밋과 비교(git 저장소일 때)',
+    turn: '이 요청이 이 파일을 바꾼 내용(요청 전 → 요청 후)',
+  };
 
   const onTreeClick = (e: MouseEvent) => {
     const r = e.target instanceof Element ? e.target.closest('.fr') : null;
@@ -631,10 +663,19 @@ export function FilePanel({
   return (
     <aside className={`wfiles${st.treePin ? ' pin' : st.treeOpen ? ' treeopen' : ''}`}>
       <div className="fbar">
-        <button type="button" className={`icon-btn${st.treePin || st.treeOpen ? ' on' : ''}`} onClick={() => panel.toggleTree()} title="폴더 트리 — 파일을 고르면 닫힙니다(트리 안의 핀으로 옆에 고정)">
+        <button
+          type="button"
+          className={`icon-btn${st.treePin || st.treeOpen ? ' on' : ''}`}
+          onClick={() => panel.toggleTree()}
+          title="폴더 트리 — 파일을 고르면 닫힙니다(트리 안의 핀으로 옆에 고정)"
+        >
           <ListTree />
         </button>
-        <div className="fp" onClick={() => panel.toggleTree(true)} title={p === null ? '' : p + (d !== null ? `\n${(d.size / 1024).toFixed(1)} KB · ${fmt(d.mtime)} 수정` : '')}>
+        <div
+          className="fp"
+          onClick={() => panel.toggleTree(true)}
+          title={p === null ? '' : p + (d !== null ? `\n${(d.size / 1024).toFixed(1)} KB · ${fmt(d.mtime)} 수정` : '')}
+        >
           {p === null ? null : (
             <>
               {dir}
@@ -653,10 +694,20 @@ export function FilePanel({
         ) : null}
         {pop ? null : (
           <>
-            <button type="button" className={`icon-btn${fmax ? ' on' : ''}`} onClick={onMax} title="파일만 크게 보기 / 대화와 나란히 (Alt+Shift+P)">
+            <button
+              type="button"
+              className={`icon-btn${fmax ? ' on' : ''}`}
+              onClick={onMax}
+              title="파일만 크게 보기 / 대화와 나란히 (Alt+Shift+P)"
+            >
               <Maximize />
             </button>
-            <button type="button" className="icon-btn" onClick={onPop} title="파일 보기를 별도 창으로 떼기(다른 모니터에 두고 대화와 나란히)">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onPop}
+              title="파일 보기를 별도 창으로 떼기(다른 모니터에 두고 대화와 나란히)"
+            >
               <Ext size={15} />
             </button>
             <button type="button" className="icon-btn" onClick={onClose} title="파일 패널 닫기 (Alt+P)">
@@ -676,7 +727,12 @@ export function FilePanel({
             <button type="button" className="icon-btn" onClick={panel.reload} title="새로 읽기">
               <Refresh />
             </button>
-            <button type="button" className={`icon-btn${st.treePin ? ' on' : ''}`} onClick={panel.togglePin} title="트리를 옆에 고정 / 고정 풀기">
+            <button
+              type="button"
+              className={`icon-btn${st.treePin ? ' on' : ''}`}
+              onClick={panel.togglePin}
+              title="트리를 옆에 고정 / 고정 풀기"
+            >
               <Pin />
             </button>
           </div>

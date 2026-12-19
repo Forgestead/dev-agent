@@ -2,7 +2,6 @@ import { log } from '@forgestead/agent-core/log.ts';
 import { asc, gte } from 'drizzle-orm';
 
 import type { LimitInfo } from '../api/usage.ts';
-
 import type { Db } from '../db/open.ts';
 import { claudeUsage } from '../db/schema.ts';
 
@@ -38,7 +37,6 @@ export interface LimitState {
   readonly hitAt: Date;
   readonly text: string;
 }
-
 
 /** 엔진이 사용량을 알리는 곳. 엔진은 이 모양만 안다. */
 export interface UsageSink {

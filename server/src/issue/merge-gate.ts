@@ -321,7 +321,8 @@ export function parseRangeShape(raw: string, numstat: string, bytes: number | nu
       continue;
     }
     const [src = NO_MODE, dst = NO_MODE] = meta.slice(1).split(' ');
-    const kind: RangeFile['kind'] = src === '160000' || dst === '160000' ? 'gitlink' : src === '120000' || dst === '120000' ? 'symlink' : 'file';
+    const kind: RangeFile['kind'] =
+      src === '160000' || dst === '160000' ? 'gitlink' : src === '120000' || dst === '120000' ? 'symlink' : 'file';
     const modeChanged = (src !== NO_MODE && dst !== NO_MODE && src !== dst) || (src === NO_MODE && dst === '100755');
     if (!modes.has(path)) {
       order.push(path);
@@ -391,7 +392,8 @@ export interface GateFacts {
   readonly prOpenedAt: number | null;
   /** 자동 병합 정책 시각(`policyAt()` — 이상한 값은 Infinity) */
   readonly policyAt: number | null;
-  readonly basis: { readonly dev: string; readonly devSaved: boolean; readonly deploy: string; readonly deployGuessed: boolean } | GateReadError;
+  readonly basis:
+    { readonly dev: string; readonly devSaved: boolean; readonly deploy: string; readonly deployGuessed: boolean } | GateReadError;
   readonly autoMergeDeploy: boolean;
   /** 이 저장소가 아직 대상 프로젝트인가(빠진 저장소의 진행 중인 PR 은 자동 병합하지 않는다 — PR #33 리뷰) */
   readonly targetProject: boolean;
@@ -522,7 +524,11 @@ function ciItem(f: GateFacts): MergeGateItemView {
         return item('ci', ['체크를 다 읽지 못함'], null); // 체크가 너무 많아 잘린 응답
       }
       const running = `도는 중: ${firstFive(verdict.waiting)}`;
-      return item('ci', [f.ciState === 'local_success' && st.checks.length > 0 ? `검사 명령 통과 뒤 체크가 생김(${running})` : running], null);
+      return item(
+        'ci',
+        [f.ciState === 'local_success' && st.checks.length > 0 ? `검사 명령 통과 뒤 체크가 생김(${running})` : running],
+        null,
+      );
     }
     case 'failure':
       return item('ci', [`실패: ${firstFive(verdict.failed.map((c) => c.name))}`], null);
@@ -653,7 +659,11 @@ export function heldNames(view: MergeGateView): string[] {
  */
 export function gateWaitReason(view: MergeGateView, local: boolean): string {
   if (view.mode === 'observe') {
-    return view.wouldMerge ? (local ? REASON_LOCAL_OBSERVE_WOULD_MERGE : REASON_OBSERVE_WOULD_MERGE) : reasonObserveHold(heldNames(view), local);
+    return view.wouldMerge
+      ? local
+        ? REASON_LOCAL_OBSERVE_WOULD_MERGE
+        : REASON_OBSERVE_WOULD_MERGE
+      : reasonObserveHold(heldNames(view), local);
   }
   return reasonGateHeld(view.wouldMerge ? [GATE_PASSED_NOT_MERGED] : heldNames(view), local);
 }
@@ -693,7 +703,13 @@ export function parseMergeGate(text: string | null | undefined): MergeGateView |
       const x = i as Record<string, unknown> | null;
       return typeof x === 'object' && x !== null && typeof x.key === 'string' && GATE_KEYS.has(x.key) && typeof x.ok === 'boolean';
     });
-  if (typeof g.headSha !== 'string' || (g.mode !== 'observe' && g.mode !== 'on') || typeof g.wouldMerge !== 'boolean' || typeof g.at !== 'string' || !itemsOk) {
+  if (
+    typeof g.headSha !== 'string' ||
+    (g.mode !== 'observe' && g.mode !== 'on') ||
+    typeof g.wouldMerge !== 'boolean' ||
+    typeof g.at !== 'string' ||
+    !itemsOk
+  ) {
     return null;
   }
   return v as MergeGateView;

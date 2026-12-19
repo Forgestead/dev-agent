@@ -59,7 +59,17 @@ describe('검증: 이름·유형·주소', () => {
   });
 
   test('정리: 공백을 걷고 빈 글은 null, 유형은 소문자, 사용 여부 기본은 켜짐', () => {
-    expect(validate({ name: ' jira ', type: ' SSE ', url: ' https://x/mcp ', headers: '  ', tools: '', description: ' 이슈 조회 ', command: null })).toEqual({
+    expect(
+      validate({
+        name: ' jira ',
+        type: ' SSE ',
+        url: ' https://x/mcp ',
+        headers: '  ',
+        tools: '',
+        description: ' 이슈 조회 ',
+        command: null,
+      }),
+    ).toEqual({
       name: 'jira',
       type: 'sse',
       url: 'https://x/mcp',
@@ -178,7 +188,12 @@ describe('허용 도구·인자·세션 설정', () => {
   });
 
   test('모델 안내: 서버 이름과 설명(없으면 기본 문구)', () => {
-    expect(usageHint([{ name: 'jira', description: '이슈\n조회' }, { name: 'wiki', description: null }])).toBe(
+    expect(
+      usageHint([
+        { name: 'jira', description: '이슈\n조회' },
+        { name: 'wiki', description: null },
+      ]),
+    ).toBe(
       '관리자가 등록한 MCP 도구를 쓸 수 있습니다: jira, wiki.\n' +
         '- jira: 이슈 조회\n' +
         '- wiki: 관리자가 등록한 MCP 서버\n' +

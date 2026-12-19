@@ -1,10 +1,11 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { fileId, newestMtime, type RunningProgram, SOURCE_EXTENSIONS } from '@forgestead/agent-core/platform/running-build.ts';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
 
 import { AgentError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
 import { createServices } from '../src/boot/services.ts';
@@ -14,10 +15,10 @@ import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { createHandler } from '../src/http/app.ts';
 import { maintainRoutes } from '../src/http/maintain-routes.ts';
 import { IssueEventBus } from '../src/issue/event-bus.ts';
-import { ABORTED, DONE, FAILED, NEW, RUNNING, eventId, isSourceRepo, parseStatus } from '../src/maintain/maintain.ts';
+import { ABORTED, DONE, eventId, FAILED, isSourceRepo, NEW, parseStatus, RUNNING } from '../src/maintain/maintain.ts';
 import { sourceDirs } from '../src/maintain/program.ts';
 import { systemPrompt } from '../src/maintain/prompts.ts';
-import { type GitFn, MaintainService, locateRepo, runCommand, runGit } from '../src/maintain/service.ts';
+import { type GitFn, locateRepo, MaintainService, runCommand, runGit } from '../src/maintain/service.ts';
 import { MaintainStore } from '../src/maintain/store.ts';
 import { Notifications } from '../src/notify/notifications.ts';
 import { FakeAgent, result } from './support/issue-harness.ts';
@@ -123,7 +124,16 @@ function harness(env: Record<string, string> = {}, repoDir?: string, gitFn?: Git
     agent,
     events,
     notifications,
-    models: () => ({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'medium', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'low' }),
+    models: () => ({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'sonnet',
+      devEffort: 'medium',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'haiku',
+      reviewEffort: 'low',
+    }),
     usage: { isLimited: () => usage.limited, limitUntilText: () => '14:20' },
     newId: () => `sid-${++ids}`,
     now,
@@ -161,11 +171,28 @@ describe('플랫폼 관리: 순수 함수', () => {
   });
 
   test('깨끗한 브랜치, upstream 없는 브랜치, 앞선 것만', () => {
-    expect(parseStatus('## main...origin/main\n')).toEqual({ branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, gone: false, files: [] });
+    expect(parseStatus('## main...origin/main\n')).toEqual({
+      branch: 'main',
+      upstream: 'origin/main',
+      ahead: 0,
+      behind: 0,
+      gone: false,
+      files: [],
+    });
     // 병합 뒤 원격 브랜치를 지웠다: upstream 은 남고 ahead 는 0 으로 나온다
-    expect(parseStatus('## feat/1...origin/feat/1 [gone]\n')).toMatchObject({ branch: 'feat/1', upstream: 'origin/feat/1', ahead: 0, gone: true });
+    expect(parseStatus('## feat/1...origin/feat/1 [gone]\n')).toMatchObject({
+      branch: 'feat/1',
+      upstream: 'origin/feat/1',
+      ahead: 0,
+      gone: true,
+    });
     expect(parseStatus('## feature/1234\n')).toMatchObject({ branch: 'feature/1234', upstream: null });
-    expect(parseStatus('## fix/7...origin/fix/7 [ahead 3]')).toMatchObject({ branch: 'fix/7', upstream: 'origin/fix/7', ahead: 3, behind: 0 });
+    expect(parseStatus('## fix/7...origin/fix/7 [ahead 3]')).toMatchObject({
+      branch: 'fix/7',
+      upstream: 'origin/fix/7',
+      ahead: 3,
+      behind: 0,
+    });
     expect(parseStatus('## No commits yet on main\n')).toMatchObject({ branch: 'main' });
   });
 
@@ -190,7 +217,9 @@ describe('플랫폼 관리: 순수 함수', () => {
     const off = { enabled: false, repoDir: null };
     expect(locateRepo(off, repo)).toEqual({ repo: null, reason: '꺼져 있습니다(MAINTAIN_ENABLED=false).' });
     expect(locateRepo({ enabled: true, repoDir: repo }, base)).toEqual({ repo, reason: null });
-    expect(locateRepo({ enabled: true, repoDir: base }, base).reason).toBe(`MAINTAIN_REPO_DIR(${base}) 가 플랫폼 소스 저장소가 아닙니다(.git · server/src/main.ts 필요).`);
+    expect(locateRepo({ enabled: true, repoDir: base }, base).reason).toBe(
+      `MAINTAIN_REPO_DIR(${base}) 가 플랫폼 소스 저장소가 아닙니다(.git · server/src/main.ts 필요).`,
+    );
     expect(locateRepo({ enabled: true, repoDir: null }, repo)).toEqual({ repo, reason: null });
     expect(locateRepo({ enabled: true, repoDir: null }, join(repo, 'server'))).toEqual({ repo, reason: null });
     expect(locateRepo({ enabled: true, repoDir: null }, base).reason).toStartWith('실행 위치에 플랫폼 소스 저장소가 없습니다.');
@@ -242,13 +271,25 @@ describe('플랫폼 관리: 접수·실행', () => {
     expect(existsSync(h.scratch)).toBe(true);
     expect(req.systemAppend).toContain(`임시 파일은 ${h.scratch.replaceAll('\\', '/')} 에 두세요`);
     expect(h.log(t.id)).toEqual(
-      expect.arrayContaining(['STATE 플랫폼 관리 요청 접수 → NEW', 'STATE NEW → RUNNING', 'CLAUDE ▶ 플랫폼 관리 세션 시작 (상한 120분/300턴)', 'STATE → DONE']),
+      expect.arrayContaining([
+        'STATE 플랫폼 관리 요청 접수 → NEW',
+        'STATE NEW → RUNNING',
+        'CLAUDE ▶ 플랫폼 관리 세션 시작 (상한 120분/300턴)',
+        'STATE → DONE',
+      ]),
     );
-    expect(h.notifications.recent().map((n) => [n.kind, n.level, n.title, n.link])).toEqual([['maintain', 'ok', '플랫폼 관리 완료: 버그 고쳐 줘', '#maintain']]);
+    expect(h.notifications.recent().map((n) => [n.kind, n.level, n.title, n.link])).toEqual([
+      ['maintain', 'ok', '플랫폼 관리 완료: 버그 고쳐 줘', '#maintain'],
+    ]);
 
     const next = h.service.submit('이어서', t.id, null);
     await h.service.idle();
-    expect([next.threadId, h.agent.requests[1]!.sessionId, h.agent.requests[1]!.resume, h.agent.requests[1]!.overrides?.model]).toEqual([t.id, 'sid-1', true, null]);
+    expect([next.threadId, h.agent.requests[1]!.sessionId, h.agent.requests[1]!.resume, h.agent.requests[1]!.overrides?.model]).toEqual([
+      t.id,
+      'sid-1',
+      true,
+      null,
+    ]);
     const thread = h.service.thread(t.id, 0)!;
     expect(thread.turns.map((x) => x.answerMd)).toEqual(['고쳤습니다', '이어서 했습니다']);
     expect(thread.liveId).toBe(next.id);
@@ -291,7 +332,11 @@ describe('플랫폼 관리: 접수·실행', () => {
 
   test('이어 쓸 세션이 없으면 새 세션으로 한 번 더', async () => {
     const h = harness();
-    h.agent.script.push(result('처음'), new AgentError('claude(agent) 실패 (exit=1): No conversation found with session ID: sid-1'), result('새로'));
+    h.agent.script.push(
+      result('처음'),
+      new AgentError('claude(agent) 실패 (exit=1): No conversation found with session ID: sid-1'),
+      result('새로'),
+    );
     const t = h.service.submit('처음', null, null);
     await h.service.idle();
     const next = h.service.submit('이어서', t.id, null);
@@ -329,7 +374,11 @@ describe('플랫폼 관리: 중단·기동 정리', () => {
     expect(h.agent.killed).toEqual(['sid-1']);
     run.finish(result('여기까지'));
     await h.service.idle();
-    expect([h.store.find(t.id)!.state, h.store.find(t.id)!.answerMd, h.store.find(t.id)!.lastError]).toEqual([ABORTED, '여기까지', '사용자 중단']);
+    expect([h.store.find(t.id)!.state, h.store.find(t.id)!.answerMd, h.store.find(t.id)!.lastError]).toEqual([
+      ABORTED,
+      '여기까지',
+      '사용자 중단',
+    ]);
     expect(h.service.abort(t.id)).toBe('이미 끝난 요청입니다 (ABORTED).');
 
     // 시작 전(접수 직후): 바로 닫혀 다음 요청을 받는다
@@ -374,7 +423,16 @@ describe('플랫폼 관리: 현황·저장소 상태·푸시', () => {
     const live = h.service.submit('둘째 대화', null, null);
     await run.started;
     const ov = on(h.service.overview(30));
-    expect(ov).toMatchObject({ enabled: true, runningId: live.id, runningThread: live.id, models: ['fable', 'opus', 'sonnet', 'haiku'], defaultModel: 'sonnet', repo: h.repo, limited: false, limitUntil: null });
+    expect(ov).toMatchObject({
+      enabled: true,
+      runningId: live.id,
+      runningThread: live.id,
+      models: ['fable', 'opus', 'sonnet', 'haiku'],
+      defaultModel: 'sonnet',
+      repo: h.repo,
+      limited: false,
+      limitUntil: null,
+    });
     expect(ov.threads.map((r) => [r.id, r.title, r.state, r.turns])).toEqual([
       [live.id, '둘째 대화', RUNNING, 1],
       [first.id, '첫 요청', DONE, 1],
@@ -415,7 +473,13 @@ describe('플랫폼 관리: 현황·저장소 상태·푸시', () => {
   });
 
   test('「재시작 적용」: 감시자가 있고 띄운 뒤 프로그램이 바뀌었으면 restartNeeded', async () => {
-    const program = { startedAt: 1_000, built: 900 as number | null, moved: false, builtAt: () => program.built, changed: () => program.moved };
+    const program = {
+      startedAt: 1_000,
+      built: 900 as number | null,
+      moved: false,
+      builtAt: () => program.built,
+      changed: () => program.moved,
+    };
     const h = harness({}, undefined, undefined, program);
     expect(await h.service.status()).toMatchObject({ builtAt: 900, restartNeeded: false });
     program.moved = true; // 플랫폼 관리 세션이 새 실행 파일을 만들어 넣었다(옛 시각으로 넣어도 바뀐 것은 안다)
@@ -517,9 +581,12 @@ describe('플랫폼 관리: 현황·저장소 상태·푸시', () => {
 
   test('명령이 상한을 넘기면 자손까지 죽이고, 자손이 출력을 붙잡고 있어도 기다리지 않고 끝낸다', async () => {
     // 자손(손자)이 부모의 출력 파이프를 물려받아 붙잡는다 — git 이 띄운 ssh 가 그런다
-    const script = "Bun.spawn([process.execPath, '--no-env-file', '-e', 'setTimeout(() => {}, 20000)'], { stdout: 'inherit', stderr: 'inherit' }); setTimeout(() => {}, 20000);";
+    const script =
+      "Bun.spawn([process.execPath, '--no-env-file', '-e', 'setTimeout(() => {}, 20000)'], { stdout: 'inherit', stderr: 'inherit' }); setTimeout(() => {}, 20000);";
     const started = Date.now();
-    await expect(runCommand([process.execPath, '--no-env-file', '-e', script], tmp(), cleanEnv(), 500, '시험 명령')).rejects.toThrow('시험 명령 타임아웃(0초)');
+    await expect(runCommand([process.execPath, '--no-env-file', '-e', script], tmp(), cleanEnv(), 500, '시험 명령')).rejects.toThrow(
+      '시험 명령 타임아웃(0초)',
+    );
     expect(Date.now() - started).toBeLessThan(10_000);
   }, 20_000);
 
@@ -550,8 +617,17 @@ describe('플랫폼 관리 화면 API', () => {
     await h.service.idle();
     expect((await call('POST', '/api/maintain', { question: ' ' })).body).toEqual({ ok: false, result: '요청을 입력하세요.' });
     expect((await call('POST', '/api/maintain', {})).status).toBe(400);
-    expect((await call('GET', '/api/maintain?limit=5')).body).toMatchObject({ enabled: true, runningId: null, threads: [{ id: 1, title: '고쳐 줘', state: DONE }] });
-    expect((await call('GET', '/api/maintain/threads/1?afterId=0')).body.turns[0]).toMatchObject({ id: 1, answerMd: '끝', model: 'haiku', active: false });
+    expect((await call('GET', '/api/maintain?limit=5')).body).toMatchObject({
+      enabled: true,
+      runningId: null,
+      threads: [{ id: 1, title: '고쳐 줘', state: DONE }],
+    });
+    expect((await call('GET', '/api/maintain/threads/1?afterId=0')).body.turns[0]).toMatchObject({
+      id: 1,
+      answerMd: '끝',
+      model: 'haiku',
+      active: false,
+    });
     expect((await call('GET', '/api/maintain/threads/9')).status).toBe(404);
     expect((await call('POST', '/api/maintain/1/abort')).body).toEqual({ ok: true, result: '이미 끝난 요청입니다 (DONE).' });
     expect((await call('GET', '/api/maintain/status')).body).toMatchObject({ enabled: true, branch: 'main' });

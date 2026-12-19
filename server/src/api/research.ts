@@ -95,5 +95,4 @@ export type AttachResult = { readonly ok: true; readonly name: string } | { read
 
 /** `POST /api/routines/run` — 루틴을 지금 한 번 실행. 접수된 질의 id. */
 export type RoutineRunResult =
-  | { readonly ok: true; readonly result: string; readonly jobId: number }
-  | { readonly ok: false; readonly result: string };
+  { readonly ok: true; readonly result: string; readonly jobId: number } | { readonly ok: false; readonly result: string };

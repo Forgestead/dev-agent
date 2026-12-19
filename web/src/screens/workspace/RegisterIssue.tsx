@@ -88,7 +88,9 @@ export function RegisterIssue({
   return (
     <dialog className="wdlg" id="wsRiDlg" ref={dlg} onClose={onClose}>
       <h3>이슈로 등록</h3>
-      <p className="sub">이 답변을 GitHub 이슈로 올립니다. 「바로 시작」을 켜 두면 이슈 에이전트가 분석부터 시작하고, 진행은 에이전트 탭에서 봅니다.</p>
+      <p className="sub">
+        이 답변을 GitHub 이슈로 올립니다. 「바로 시작」을 켜 두면 이슈 에이전트가 분석부터 시작하고, 진행은 에이전트 탭에서 봅니다.
+      </p>
       <label className="l" htmlFor="wsRiProj">
         프로젝트
       </label>
@@ -102,7 +104,15 @@ export function RegisterIssue({
       <label className="l" htmlFor="wsRiTitle">
         제목
       </label>
-      <input className="in" id="wsRiTitle" ref={titleRef} maxLength={255} autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input
+        className="in"
+        id="wsRiTitle"
+        ref={titleRef}
+        maxLength={255}
+        autoComplete="off"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
       <label className="l" htmlFor="wsRiBody">
         내용 (마크다운 — 등록 전에 고칠 수 있습니다)
       </label>

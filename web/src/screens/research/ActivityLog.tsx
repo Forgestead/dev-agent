@@ -24,13 +24,16 @@ export function LogBar({
   return (
     <div className="logbar">
       <label>
-        <input type="checkbox" id="fTool" checked={filter.tool} onChange={(e) => setFilter({ ...filter, tool: e.target.checked })} /> 도구 호출
+        <input type="checkbox" id="fTool" checked={filter.tool} onChange={(e) => setFilter({ ...filter, tool: e.target.checked })} /> 도구
+        호출
       </label>
       <label>
-        <input type="checkbox" id="fRes" checked={filter.result} onChange={(e) => setFilter({ ...filter, result: e.target.checked })} /> 도구 결과
+        <input type="checkbox" id="fRes" checked={filter.result} onChange={(e) => setFilter({ ...filter, result: e.target.checked })} />{' '}
+        도구 결과
       </label>
       <label>
-        <input type="checkbox" id="fText" checked={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.checked })} /> 모델 발화
+        <input type="checkbox" id="fText" checked={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.checked })} /> 모델
+        발화
       </label>
       <span className="sp" />
       <label>
@@ -105,7 +108,14 @@ export const ActivityLog = memo(function ActivityLog({
         <div className="none">{emptyText}</div>
       ) : (
         visible.map((e) => (
-          <LogLine key={e.id || `${e.sessionId}:${e.createdAt}:${e.message}`} e={e} icon={icons[e.kind] ?? '·'} open={open.has(e.id)} detail={details.get(e.id)} onToggle={onToggle} />
+          <LogLine
+            key={e.id || `${e.sessionId}:${e.createdAt}:${e.message}`}
+            e={e}
+            icon={icons[e.kind] ?? '·'}
+            open={open.has(e.id)}
+            detail={details.get(e.id)}
+            onToggle={onToggle}
+          />
         ))
       )}
     </div>

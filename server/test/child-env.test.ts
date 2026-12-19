@@ -1,7 +1,8 @@
-import { SECRET_KEYS } from '@forgestead/agent-core/platform/child-env.ts';
-import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+
+import { SECRET_KEYS } from '@forgestead/agent-core/platform/child-env.ts';
+import { expect, test } from 'bun:test';
 
 // cleanEnv 자체(지우기·대소문자·남기는 토큰·등록)는 core 의 시험이 본다. 여기서는 dev 의 키와 소스를 본다.
 
@@ -45,7 +46,15 @@ test('앱과 개발 도구를 실행하는 스크립트는 Bun 의 자동 .env �
   // `.ts` 파일을 바로 실행하는 스크립트(앱·개발 도구·빌드)는 모두 꺼야 한다
   const running = Object.entries(pkg.scripts).filter(([, c]) => /\.ts(\s|$)/.test(c));
   expect(running.map(([name]) => name).sort()).toEqual([
-    'build', 'check', 'db:generate', 'dev', 'engine:smoke', 'issue:smoke', 'maintain:smoke', 'research:smoke', 'workspace:smoke',
+    'build',
+    'check',
+    'db:generate',
+    'dev',
+    'engine:smoke',
+    'issue:smoke',
+    'maintain:smoke',
+    'research:smoke',
+    'workspace:smoke',
   ]);
   for (const [name, command] of running) {
     expect(command, name).toContain('--no-env-file');

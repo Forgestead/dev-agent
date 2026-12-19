@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, notInArray } from 'drizzle-orm';
 import type { IssueSessionView } from '../api/agent.ts';
 import type { Db } from '../db/open.ts';
 import { issueSession, prReview } from '../db/schema.ts';
-import { FINISHED, type IssueSession, isActive, isPending, isWaiting, NEW, NOT_ACTIVE, PREPARING, READY, WAITING } from './session.ts';
+import { FINISHED, isActive, isPending, type IssueSession, isWaiting, NEW, NOT_ACTIVE, PREPARING, READY, WAITING } from './session.ts';
 
 /**
  * 이슈 세션 저장소(`issue_session`). Java `IssueSessionMapper` 의 질의와 같은 뜻이다.

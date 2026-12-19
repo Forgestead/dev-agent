@@ -1,14 +1,15 @@
-import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
-import { DB_FILE } from '@forgestead/agent-core/db/database.ts';
-import { type Listener, PortInUseError, listen } from '@forgestead/agent-core/http/listen.ts';
-import { sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
+import { DB_FILE } from '@forgestead/agent-core/db/database.ts';
+import { listen, type Listener, PortInUseError } from '@forgestead/agent-core/http/listen.ts';
+import { sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 
 import { ENV_FILE } from '../boot/env-template.ts';
 import { loadConfig } from '../config/config.ts';
 import { type AppDatabase, openDatabase } from '../db/open.ts';
-import { type ImportReport, ImportError, importInto } from './importer.ts';
+import { ImportError, importInto, type ImportReport } from './importer.ts';
 import { type LegacySource, portOpen, resolveSource, withEmbeddedServer } from './legacy-home.ts';
 import { withPostgres } from './postgres.ts';
 
@@ -75,12 +76,16 @@ export async function runImport(argv: readonly string[], home: string, out: (lin
       listener = listen(config.port);
     } catch (e) {
       if (e instanceof PortInUseError) {
-        throw new ImportError(`포트 ${config.port} 을 쓰는 프로그램이 있습니다. 이 홈의 Dev Agent(또는 옛 Java 판)가 실행 중이면 끄고 다시 하세요.`);
+        throw new ImportError(
+          `포트 ${config.port} 을 쓰는 프로그램이 있습니다. 이 홈의 Dev Agent(또는 옛 Java 판)가 실행 중이면 끄고 다시 하세요.`,
+        );
       }
       throw e;
     }
     if (resolved.adminPort !== null && resolved.adminPort !== config.port && (await portOpen(resolved.adminPort))) {
-      throw new ImportError(`옛 Dev Agent 가 아직 실행 중입니다(포트 ${resolved.adminPort}). 끄고 다시 하세요 — 실행 중인 DB 를 옮기면 그 뒤의 기록이 빠집니다.`);
+      throw new ImportError(
+        `옛 Dev Agent 가 아직 실행 중입니다(포트 ${resolved.adminPort}). 끄고 다시 하세요 — 실행 중인 DB 를 옮기면 그 뒤의 기록이 빠집니다.`,
+      );
     }
 
     out(`원본: ${resolved.label}`);
@@ -103,7 +108,10 @@ export async function runImport(argv: readonly string[], home: string, out: (lin
         },
         check === undefined ? undefined : { dataDir: check.dataDir, sameDir: sameFile },
       );
-    const report = resolved.kind === 'url' ? await run(resolved.url) : await withEmbeddedServer(resolved, (url) => run(url, { dataDir: resolved.dataDir }), out);
+    const report =
+      resolved.kind === 'url'
+        ? await run(resolved.url)
+        : await withEmbeddedServer(resolved, (url) => run(url, { dataDir: resolved.dataDir }), out);
     printReport(report, resolved, home, out);
     return 0;
   } catch (e) {
@@ -148,7 +156,9 @@ function printReport(report: ImportReport, source: LegacySource, home: string, o
   out('');
   out('다음:');
   out('- 설정(.env)은 옮기지 않았습니다. 키 이름이 같으니 옛 홈의 .env 를 이 홈에 두면 됩니다(DB_* 줄은 더 쓰지 않습니다).');
-  out('- 작업 디렉터리(ISSUE_WORK_DIR)를 옛 판과 같은 곳으로 두어야 질의 첨부·작업 공간 되돌리기·세션 이어 쓰기가 그대로 됩니다(상대 경로면 홈 기준입니다).');
+  out(
+    '- 작업 디렉터리(ISSUE_WORK_DIR)를 옛 판과 같은 곳으로 두어야 질의 첨부·작업 공간 되돌리기·세션 이어 쓰기가 그대로 됩니다(상대 경로면 홈 기준입니다).',
+  );
   if (source.kind === 'embedded') {
     out(`- 옛 DB 폴더(${source.dataDir}, ${source.binDir})는 그대로 두었습니다. 새 판에서 확인한 뒤 지우세요.`);
   }

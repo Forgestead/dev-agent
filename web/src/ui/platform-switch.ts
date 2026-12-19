@@ -1,4 +1,4 @@
-import { PLATFORMS, type PlatformId, type PlatformStatus, type PlatformsResponse } from '@api/peers.ts';
+import { type PlatformId, PLATFORMS, type PlatformsResponse, type PlatformStatus } from '@api/peers.ts';
 
 /**
  * 상단바 「플랫폼 전환」 메뉴의 보이는 모양(순수 함수 — 시험한다). 그리기는 `PlatformSwitcher.tsx`.

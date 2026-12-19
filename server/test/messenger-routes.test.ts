@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';

@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import {
   coreSourceDir,
   isCompiled,
@@ -6,7 +8,6 @@ import {
   SOURCE_EXTENSIONS,
   thisProgram,
 } from '@forgestead/agent-core/platform/running-build.ts';
-import { resolve } from 'node:path';
 
 /**
  * 플랫폼 관리 창의 「재시작 적용」이 보는 이 프로세스.

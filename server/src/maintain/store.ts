@@ -28,7 +28,11 @@ export class MaintainStore {
   /** 넣고 넣은 행을 돌려준다. `threadId` 가 0 이면 새 대화 — 자기 id 로 맞춘다. */
   insert(question: string, threadId: number, model: string | null): MaintainTurn {
     const at = new Date(this.#now());
-    const row = this.#db.insert(maintainTurn).values({ question, threadId, model, state: NEW, createdAt: at, updatedAt: at }).returning().get();
+    const row = this.#db
+      .insert(maintainTurn)
+      .values({ question, threadId, model, state: NEW, createdAt: at, updatedAt: at })
+      .returning()
+      .get();
     if (threadId !== 0) {
       return row;
     }

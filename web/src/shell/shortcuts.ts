@@ -6,9 +6,7 @@ import { screenByKey } from './routes.ts';
 export type ShortcutKey = Pick<KeyboardEvent, 'key' | 'code' | 'altKey' | 'ctrlKey' | 'metaKey' | 'isComposing' | 'target'>;
 
 /** 셸 단축키가 할 일 */
-export type ShellShortcut =
-  | { readonly kind: 'screen'; readonly screen: Screen }
-  | { readonly kind: 'theme' | 'notices' | 'maintain' };
+export type ShellShortcut = { readonly kind: 'screen'; readonly screen: Screen } | { readonly kind: 'theme' | 'notices' | 'maintain' };
 
 /** 글자를 치지 않는 `<input>` */
 const NON_TEXT_INPUTS: ReadonlySet<string> = new Set([

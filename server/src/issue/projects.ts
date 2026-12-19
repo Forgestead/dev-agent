@@ -13,7 +13,7 @@ import type {
 } from '../api/settings.ts';
 import type { IssueConfig } from '../config/issue.ts';
 import type { Settings } from '../setting/settings.ts';
-import { type GitHubClient, GitHubError, type Project, type RepoList, ownerRepo } from './github-client.ts';
+import { type GitHubClient, GitHubError, ownerRepo, type Project, type RepoList } from './github-client.ts';
 import {
   type MergeMethod,
   projectSettingsOf,
@@ -25,8 +25,8 @@ import {
   validVerifyCommand,
   writeProjectSettings,
 } from './project-settings.ts';
-import type { IssueSessionStore } from './session-store.ts';
 import { sessionRef } from './session.ts';
+import type { IssueSessionStore } from './session-store.ts';
 
 /**
  * 이슈 에이전트 대상 프로젝트: 목록(`bot_setting.projects`)·추가·삭제, 경로 해석(마지막 세그먼트 허용),
@@ -149,7 +149,13 @@ export function projectPolicyChanges(before: ProjectSettingsValues, after: Proje
     out.push(`배포 브랜치 ${before.deployBranch ?? '(자동)'} → ${after.deployBranch ?? '(자동)'}`);
   }
   if (before.verifyCommand !== after.verifyCommand) {
-    out.push(before.verifyCommand === undefined ? '검사 명령 정함' : after.verifyCommand === undefined ? '검사 명령 지움(.env·자동 감지로)' : '검사 명령 바뀜');
+    out.push(
+      before.verifyCommand === undefined
+        ? '검사 명령 정함'
+        : after.verifyCommand === undefined
+          ? '검사 명령 지움(.env·자동 감지로)'
+          : '검사 명령 바뀜',
+    );
   }
   if (before.autoMergeDeploy !== true && after.autoMergeDeploy === true) {
     out.push('배포 브랜치로도 자동 병합 꺼짐 → 켬');
@@ -176,7 +182,6 @@ export type OwnRepo =
   | { readonly found: false; readonly path: null; readonly archived: false; readonly failure: string };
 
 export type { RejectedPath, RepoListItem, RepoListResult, SetProjectsResult } from '../api/settings.ts';
-
 
 /** 새로고침 간격 제한에 걸렸고 돌려줄 캐시도 없을 때. */
 class RefreshTooSoon extends Error {
@@ -485,7 +490,13 @@ export class IssueProjects {
   setProjects(wanted: readonly (string | null | undefined)[] | null | undefined): Promise<SetProjectsResult> {
     return this.#changes(async () => {
       if (wanted != null && wanted.length > MAX_REQUEST_PATHS) {
-        return setResult(false, `한 번에 보낼 수 있는 저장소는 최대 ${MAX_REQUEST_PATHS}개입니다(${wanted.length}개 받음). 저장하지 않았습니다.`, [], [], []);
+        return setResult(
+          false,
+          `한 번에 보낼 수 있는 저장소는 최대 ${MAX_REQUEST_PATHS}개입니다(${wanted.length}개 받음). 저장하지 않았습니다.`,
+          [],
+          [],
+          [],
+        );
       }
       const rejected: RejectedPath[] = [];
       const valid: string[] = [];
@@ -497,7 +508,13 @@ export class IssueProjects {
         }
       }
       if (valid.length > MAX_PROJECTS) {
-        return setResult(false, `대상 프로젝트는 최대 ${MAX_PROJECTS}개입니다(${valid.length}개 선택). 저장하지 않았습니다.`, [], [], rejected);
+        return setResult(
+          false,
+          `대상 프로젝트는 최대 ${MAX_PROJECTS}개입니다(${valid.length}개 선택). 저장하지 않았습니다.`,
+          [],
+          [],
+          rejected,
+        );
       }
       const before = this.projects();
       const after: string[] = [];
@@ -516,7 +533,9 @@ export class IssueProjects {
         for (const r of removed) {
           this.#projectCache.delete(r);
         }
-        log.info(`이슈 에이전트 대상 프로젝트 일괄 저장: 추가 ${added.length}개, 삭제 ${removed.length}개, 거부 ${rejected.length}개 (현재 ${after.length}개)`);
+        log.info(
+          `이슈 에이전트 대상 프로젝트 일괄 저장: 추가 ${added.length}개, 삭제 ${removed.length}개, 거부 ${rejected.length}개 (현재 ${after.length}개)`,
+        );
       }
       if (added.length > 0) {
         for (const a of added) {
@@ -790,7 +809,10 @@ export class IssueProjects {
       if (policy.length > 0) {
         this.#onPolicyChange([{ project: target, changes: policy }], 'settings');
       }
-      return { ok: true, result: `${target} 설정을 저장했습니다. 다음에 시작하는 세션부터 적용됩니다(진행 중인 세션은 시작할 때의 기준 브랜치를 씁니다).` };
+      return {
+        ok: true,
+        result: `${target} 설정을 저장했습니다. 다음에 시작하는 세션부터 적용됩니다(진행 중인 세션은 시작할 때의 기준 브랜치를 씁니다).`,
+      };
     });
   }
 
@@ -1020,7 +1042,6 @@ function validPath(p: string): boolean {
     return false;
   }
 }
-
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);

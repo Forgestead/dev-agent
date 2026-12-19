@@ -3,18 +3,18 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { researchChannel, systemSender, waitRows, workspaceChannel } from '../src/command/channels.ts';
 import {
   ChoiceRegistry,
+  MENU_TTL_MS,
   WAIT_ABORT,
   WAIT_APPROVE,
   WAIT_DIFF,
   WAIT_FEEDBACK,
-  MENU_TTL_MS,
   WAIT_MERGE,
   WAIT_MERGE_CANCEL,
   WAIT_MERGE_CONFIRM,
   WAIT_TTL_MS,
   WAIT_VERIFY,
 } from '../src/messenger/choices.ts';
-import { NOTIFY_OFF_KEY, NOTICE_ISSUE, NOTICE_RESEARCH, NOTICE_SYSTEM, NOTICE_WORKSPACE } from '../src/messenger/messenger-service.ts';
+import { NOTICE_ISSUE, NOTICE_RESEARCH, NOTICE_SYSTEM, NOTICE_WORKSPACE, NOTIFY_OFF_KEY } from '../src/messenger/messenger-service.ts';
 import type { Choice } from '../src/messenger/port.ts';
 import { ChoiceFakePort, FakeMessengerPort, type MessengerHarness, messengerHarness } from './support/messenger-harness.ts';
 
@@ -28,7 +28,15 @@ const DESIGN = 'DESIGN_WAIT';
 const REVIEW = 'REVIEW_WAIT';
 const WAIT = { sessionId: 7, ref: 'acme/shop#7', state: DESIGN, generation: 3 };
 /** 메신저 글 「병합」의 확인 카드(N1). */
-const CARD = { sessionId: 1, ref: 'acme/shop#1', state: 'MERGE_WAIT', generation: 3, sha: 'c'.repeat(40), base: 'develop', confirmMerge: true };
+const CARD = {
+  sessionId: 1,
+  ref: 'acme/shop#1',
+  state: 'MERGE_WAIT',
+  generation: 3,
+  sha: 'c'.repeat(40),
+  base: 'develop',
+  confirmMerge: true,
+};
 
 let h: MessengerHarness;
 afterEach(() => h?.close());
@@ -77,7 +85,14 @@ describe('확인 대기 버튼 줄(waitRows)', () => {
     expect(labels(rows)).toEqual([['병합', '피드백', '중단']]);
     const entries = rows.flat().map((c) => registry.peek(c.id).entry!);
     expect(entries.map((e) => e.kind)).toEqual([WAIT_MERGE, WAIT_FEEDBACK, WAIT_ABORT]);
-    expect(entries[0]!.args).toEqual({ session: '1', state: 'MERGE_WAIT', generation: '3', ref: 'acme/shop#1', sha: 'c'.repeat(40), base: 'develop' });
+    expect(entries[0]!.args).toEqual({
+      session: '1',
+      state: 'MERGE_WAIT',
+      generation: '3',
+      ref: 'acme/shop#1',
+      sha: 'c'.repeat(40),
+      base: 'develop',
+    });
     expect(entries[0]!.once).toBe(false); // 확인 글에서 한 번 더 묻는다
     expect(entries[1]!.args).toEqual({ session: '1', state: 'MERGE_WAIT', generation: '3', ref: 'acme/shop#1' });
     expect(registry.size()).toBe(3); // [진행] 을 등록하지 않는다
@@ -97,7 +112,14 @@ describe('확인 대기 버튼 줄(waitRows)', () => {
     const entries = sent.rows.flat().map((c) => h.registry.peek(c.id).entry!);
     expect(entries.map((e) => e.kind)).toEqual([WAIT_MERGE_CONFIRM, WAIT_MERGE_CANCEL]);
     for (const e of entries) {
-      expect(e.args).toEqual({ session: '1', state: 'MERGE_WAIT', generation: '3', ref: 'acme/shop#1', sha: 'c'.repeat(40), base: 'develop' });
+      expect(e.args).toEqual({
+        session: '1',
+        state: 'MERGE_WAIT',
+        generation: '3',
+        ref: 'acme/shop#1',
+        sha: 'c'.repeat(40),
+        base: 'develop',
+      });
       expect(e.once).toBe(true);
       expect(e.expiresAt).toBe(h.now + MENU_TTL_MS);
     }

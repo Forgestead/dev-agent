@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { AgentError, AgentTimeoutError, type ReviewFinding, type ReviewPass, type ReviewRequest, type ReviewRun, UsageLimitError } from '../src/agent/coding-agent.ts';
+import {
+  AgentError,
+  AgentTimeoutError,
+  type ReviewFinding,
+  type ReviewPass,
+  type ReviewRequest,
+  type ReviewRun,
+  UsageLimitError,
+} from '../src/agent/coding-agent.ts';
 import { findingsOf } from '../src/issue/review-store.ts';
 import {
   REASON_AUTOMATION_OFF,
@@ -18,7 +26,20 @@ import {
   reasonReviewedBroken,
   reasonTriedFailed,
 } from '../src/issue/texts.ts';
-import { type AgentStep, ciRun, DESIGN, editing, fakeSha, type Harness, harness, type HarnessOptions, issue, result, SHA1, SUMMARY } from './support/issue-harness.ts';
+import {
+  type AgentStep,
+  ciRun,
+  DESIGN,
+  editing,
+  fakeSha,
+  type Harness,
+  harness,
+  type HarnessOptions,
+  issue,
+  result,
+  SHA1,
+  SUMMARY,
+} from './support/issue-harness.ts';
 
 /**
  * PR 리뷰(3.6.0) 상태 기계 시험: CI 통과 → PR_REVIEWING → 병합 대기 / 리뷰 지적 수정(PR_FIXING) → CI → 리뷰.
@@ -108,7 +129,12 @@ const pass = (findings: readonly ReviewFinding[] | null, over: Partial<ReviewPas
   engine: 'code-review',
   ran: true,
   why: null,
-  raw: findings === null ? null : findings.length === 0 ? '(none)' : findings.map((f) => `${f.file}:${f.line} — ${f.severity} — ${f.summary}`).join('\n'),
+  raw:
+    findings === null
+      ? null
+      : findings.length === 0
+        ? '(none)'
+        : findings.map((f) => `${f.file}:${f.line} — ${f.severity} — ${f.summary}`).join('\n'),
   findings,
   capped: false,
   denials: 0,
@@ -134,7 +160,13 @@ describe('PR 리뷰: CI 통과 뒤', () => {
     h.agent.reviewScript.push(CLEAN());
     await passCi(h);
     const s = h.session(1);
-    expect(s).toMatchObject({ state: 'MERGE_WAIT', ciState: 'success', waitReason: REASON_REVIEW_PASSED, reviewFixRounds: 0, mergeManual: true });
+    expect(s).toMatchObject({
+      state: 'MERGE_WAIT',
+      ciState: 'success',
+      waitReason: REASON_REVIEW_PASSED,
+      reviewFixRounds: 0,
+      mergeManual: true,
+    });
     expect(states(h).slice(-2)).toEqual(['CI_WAIT → PR_REVIEWING', 'PR_REVIEWING → MERGE_WAIT']);
     // 리뷰 요청: PR 작업트리·merge-base·수준 low·규칙 없음, 새 세션 id
     expect(h.agent.reviewRequests).toHaveLength(1);
@@ -146,8 +178,22 @@ describe('PR 리뷰: CI 통과 뒤', () => {
     // 기록 한 행
     const rows = h.reviews.listFor(1);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ round: 1, headSha: SHA1, baseSha: BASE, patchId: 'f00d'.padEnd(40, '0'), engine: 'code-review', level: 'low', ranOk: true, why: null, raw: '(none)', verdict: 'pass', rebuttal: null });
-    expect(h.service.reviewsOf(1)).toMatchObject([{ round: 1, headSha: SHA1, verdict: 'pass', findings: [], engine: 'code-review', level: 'low' }]);
+    expect(rows[0]).toMatchObject({
+      round: 1,
+      headSha: SHA1,
+      baseSha: BASE,
+      patchId: 'f00d'.padEnd(40, '0'),
+      engine: 'code-review',
+      level: 'low',
+      ranOk: true,
+      why: null,
+      raw: '(none)',
+      verdict: 'pass',
+      rebuttal: null,
+    });
+    expect(h.service.reviewsOf(1)).toMatchObject([
+      { round: 1, headSha: SHA1, verdict: 'pass', findings: [], engine: 'code-review', level: 'low' },
+    ]);
     // PR 코멘트 하나
     expect(reviewComments(h)).toHaveLength(1);
     expect(h.github.comments.at(-1)).toMatchObject({ repo: 'acme/shop', number: 1 });
@@ -169,25 +215,47 @@ describe('PR 리뷰: CI 통과 뒤', () => {
   test('지적 → 리뷰 지적 반영 → CI → 리뷰 통과', async () => {
     const h = setup();
     await toCiWait(h);
-    h.agent.reviewScript.push(reviewed([finding(), finding({ line: 40, severity: 'nit', summary: '변수 이름이 모호하다', scenario: null }), finding({ file: 'B.java', summary: '범위 밖' })]));
+    h.agent.reviewScript.push(
+      reviewed([
+        finding(),
+        finding({ line: 40, severity: 'nit', summary: '변수 이름이 모호하다', scenario: null }),
+        finding({ file: 'B.java', summary: '범위 밖' }),
+      ]),
+    );
     h.agent.script.push(editing(h.git, ['A.java'], FIXED));
     await passCi(h);
     // 리뷰가 지적 → 같은 수정 세션이 고쳐 새 head 로 CI 확인
     let s = h.session(1);
-    expect(s).toMatchObject({ state: 'CI_WAIT', headSha: fakeSha(2), ciState: 'pending', reviewFixRounds: 1, ciFixRounds: 0, waitReason: null });
+    expect(s).toMatchObject({
+      state: 'CI_WAIT',
+      headSha: fakeSha(2),
+      ciState: 'pending',
+      reviewFixRounds: 1,
+      ciFixRounds: 0,
+      waitReason: null,
+    });
     expect(states(h).slice(-3)).toEqual(['CI_WAIT → PR_REVIEWING', 'PR_REVIEWING → PR_FIXING', 'PR_FIXING → CI_WAIT']);
     const req = h.agent.requests.at(-1)!;
     expect(req).toMatchObject({ stage: 'FIX', resume: true, sessionId: 'agent-session-1' });
     expect(req.prompt).toStartWith('PR #1(fix/1 → develop)을 리뷰한 결과 고쳐야 할 지적이 있습니다. 자동 수정 1/2회차입니다.');
-    expect(req.prompt).toContain('--- 고칠 지적(1건) ---\n- A.java:10 — 널 확인이 빠져 로그인 요청이 500 으로 끝난다 — 실패하는 경우: user 가 null 인 요청\n');
+    expect(req.prompt).toContain(
+      '--- 고칠 지적(1건) ---\n- A.java:10 — 널 확인이 빠져 로그인 요청이 500 으로 끝난다 — 실패하는 경우: user 가 null 인 요청\n',
+    );
     expect(req.prompt).toContain('--- 참고(고치지 않아도 됩니다) ---\n- A.java:40 — 변수 이름이 모호하다\n');
     expect(req.prompt).not.toContain('범위 밖');
     expect(req.prompt).toContain('## 반박');
     expect(h.git.calls).toContain('syncToRemote fix/1');
     expect(h.git.pushed.at(-1)).toEqual({ branch: 'fix/1', message: 'fix: 리뷰 지적 반영 (#1, 1회차)' });
     expect(h.sent.some((m) => m.text.startsWith('[이슈] 리뷰 지적 반영 시작 acme/shop#1 (1/2회차)\n지적 1건'))).toBe(true);
-    expect(lastSent(h)).toStartWith('[이슈] 리뷰 지적 반영 푸시 acme/shop#1 (1회차) — head abc1235\nPR: https://github.com/acme/shop/pull/1');
-    expect(h.notifications.recent().slice(0, 2).map((n) => n.level)).toEqual(['info', 'info']);
+    expect(lastSent(h)).toStartWith(
+      '[이슈] 리뷰 지적 반영 푸시 acme/shop#1 (1회차) — head abc1235\nPR: https://github.com/acme/shop/pull/1',
+    );
+    expect(
+      h.notifications
+        .recent()
+        .slice(0, 2)
+        .map((n) => n.level),
+    ).toEqual(['info', 'info']);
     // 실행 이름은 화면 스테퍼가 CI 칸 묶음으로 보는 「리뷰 지적 반영」으로 시작한다(화면 계약)
     expect(h.log(1)).toContain('CLAUDE ▶ 리뷰 지적 반영 1회차 시작 (sonnet/medium, 세션 이어서)');
     // 그 리뷰 행: 판정 fail, 수정으로 넘긴 지적에 「고침」
@@ -220,7 +288,12 @@ describe('PR 리뷰: CI 통과 뒤', () => {
     h.agent.reviewScript.push(reviewed([finding()]));
     h.agent.script.push(result('## 변경 요약\n없음\n## 반박\nuser 는 필터에서 이미 확인한다(AuthFilter.java:22)'));
     await passCi(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', headSha: SHA1, reviewFixRounds: 1, waitReason: '리뷰 지적에 반박 — 사람 판단: user 는 필터에서 이미 확인한다(AuthFilter.java:22)' });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      headSha: SHA1,
+      reviewFixRounds: 1,
+      waitReason: '리뷰 지적에 반박 — 사람 판단: user 는 필터에서 이미 확인한다(AuthFilter.java:22)',
+    });
     expect(h.git.pushed).toHaveLength(1);
     const row = h.reviews.listFor(1)[0]!;
     expect(row.rebuttal).toBe('user 는 필터에서 이미 확인한다(AuthFilter.java:22)');
@@ -281,7 +354,9 @@ describe('PR 리뷰: CI 통과 뒤', () => {
     const h = setup();
     await toCiWait(h);
     h.agent.reviewScript.push(reviewed([finding(), finding({ line: 90, summary: '세션을 닫지 않는다' })]));
-    h.agent.script.push(editing(h.git, ['A.java'], result('## 변경 요약\n- A.java: 널 확인\n## 반박\n90줄은 try-with-resources 가 닫습니다')));
+    h.agent.script.push(
+      editing(h.git, ['A.java'], result('## 변경 요약\n- A.java: 널 확인\n## 반박\n90줄은 try-with-resources 가 닫습니다')),
+    );
     await passCi(h);
     expect(h.session(1)).toMatchObject({ state: 'CI_WAIT', headSha: fakeSha(2) });
     const row = h.reviews.listFor(1)[0]!;
@@ -446,7 +521,10 @@ describe('PR 리뷰: 온전하지 않은 리뷰·범위 밖 지적', () => {
     await toCiWait(h2);
     h2.agent.reviewScript.push(reviewed([], {}, [pass(null, { engine: 'rules', ran: false, why: '결과를 읽지 못했습니다' })]));
     await passCi(h2);
-    expect(h2.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: reasonReviewBroken('규칙 검토가 온전하지 않음: 결과를 읽지 못했습니다') });
+    expect(h2.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: reasonReviewBroken('규칙 검토가 온전하지 않음: 결과를 읽지 못했습니다'),
+    });
     expect(h2.agent.reviewRequests).toHaveLength(1); // 주 차례는 온전했다 — 다시 돌리지 않는다
     // 규칙을 줬는데 규칙 차례가 아예 돌아오지 않아도 통과로 치지 않는다
     const h3 = setup();
@@ -513,7 +591,10 @@ describe('PR 리뷰: 리뷰하지 않는 경우', () => {
       await toCiWait(h);
       h.git.rangeFiles = [...files];
       await passCi(h);
-      expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: `리뷰 설정 파일이 바뀜(${shown}) — 자동 리뷰를 건너뜀, 사람 확인` });
+      expect(h.session(1)).toMatchObject({
+        state: 'MERGE_WAIT',
+        waitReason: `리뷰 설정 파일이 바뀜(${shown}) — 자동 리뷰를 건너뜀, 사람 확인`,
+      });
       expect(h.agent.reviewRequests).toHaveLength(0);
       expect(h.reviews.countFor(1)).toBe(0);
       expect(reviewComments(h)).toHaveLength(0);
@@ -583,7 +664,10 @@ describe('PR 리뷰: 리뷰하지 않는 경우', () => {
     await toCiWait(h2);
     h2.git.setWork(['A.java', 'B.java']); // 끊긴 수정이 남긴 변경
     await passCi(h2);
-    expect(h2.session(1)).toMatchObject({ state: 'MERGE_WAIT', waitReason: '리뷰하지 않음 — 작업트리에 안 올린 변경이 남음: A.java, B.java' });
+    expect(h2.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      waitReason: '리뷰하지 않음 — 작업트리에 안 올린 변경이 남음: A.java, B.java',
+    });
     expect(h2.agent.reviewRequests).toHaveLength(0);
     expect(h2.reviews.countFor(1)).toBe(0);
   });
@@ -605,7 +689,11 @@ describe('PR 리뷰: 리뷰하지 않는 경우', () => {
     await toCiWait(h2);
     h2.git.failing.set('fetchBase', new Error('fatal: unable to access origin'));
     await passCi(h2);
-    expect(h2.session(1)).toMatchObject({ state: 'MERGE_WAIT', ciState: 'success', waitReason: reasonReviewBroken('기준 브랜치 develop 받기 실패: fatal: unable to access origin') });
+    expect(h2.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      ciState: 'success',
+      waitReason: reasonReviewBroken('기준 브랜치 develop 받기 실패: fatal: unable to access origin'),
+    });
     expect(states(h2).slice(-2)).toEqual(['CI_WAIT → PR_REVIEWING', 'PR_REVIEWING → MERGE_WAIT']);
     expect(h2.git.calls).not.toContain('mergeBase origin/develop');
     expect(h2.agent.reviewRequests).toHaveLength(0);
@@ -754,7 +842,14 @@ describe('PR 리뷰: 사람이 병합을 시도한 커밋은 리뷰·자동 수�
     h.agent.reviewScript.push(reviewed([finding()])); // 돌았다면 지적 → 자동 수정 → 푸시
     h.agent.script.push(editing(h.git, ['A.java'], FIXED));
     await check(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', headSha: SHA1, ciState: 'success', waitReason: REASON_TRIED_PASSED, reviewFixRounds: 0, ciFixRounds: 0 });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      headSha: SHA1,
+      ciState: 'success',
+      waitReason: REASON_TRIED_PASSED,
+      reviewFixRounds: 0,
+      ciFixRounds: 0,
+    });
     expect(states(h).slice(-2)).toEqual(['MERGING → CI_WAIT', 'CI_WAIT → MERGE_WAIT']);
     expect(h.agent.reviewRequests).toHaveLength(1);
     expect(fixRuns(h)).toBe(fixes);
@@ -779,7 +874,13 @@ describe('PR 리뷰: 사람이 병합을 시도한 커밋은 리뷰·자동 수�
     h.agent.script.push(editing(h.git, ['A.java'], FIXED));
     const fixes = fixRuns(h);
     await passCi(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', headSha: SHA1, ciState: 'success', waitReason: REASON_TRIED_PASSED, reviewFixRounds: 0 });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      headSha: SHA1,
+      ciState: 'success',
+      waitReason: REASON_TRIED_PASSED,
+      reviewFixRounds: 0,
+    });
     expect(h.agent.reviewRequests).toHaveLength(0);
     expect(h.reviews.countFor(1)).toBe(0);
     expect(fixRuns(h)).toBe(fixes);
@@ -895,7 +996,11 @@ describe('PR 리뷰: 사람이 병합을 시도한 커밋은 리뷰·자동 수�
     const fixes = fixRuns(h2);
     await h2.service.scan();
     await h2.settle();
-    expect(h2.session(1)).toMatchObject({ state: 'MERGE_WAIT', ciFixRounds: 0, waitReason: 'CI 실패 — 병합을 시도한 커밋이라 자동 수정 안 함, 사람 확인' });
+    expect(h2.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      ciFixRounds: 0,
+      waitReason: 'CI 실패 — 병합을 시도한 커밋이라 자동 수정 안 함, 사람 확인',
+    });
     expect(fixRuns(h2)).toBe(fixes);
     expect(states(h2).at(-1)).toBe('CI_WAIT → MERGE_WAIT');
   });
@@ -1028,7 +1133,12 @@ describe('PR 리뷰: 리뷰 중의 중단·GitHub 쪽 끝맺음(P4)', () => {
       return reviewed([finding()]); // 앞 head 의 지적 — 수정으로 넘기지 않는다
     });
     await passCi(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', headSha: other, waitReason: '다른 커밋이 들어옴(bbbbbbb) — 받아들일지 정해 주세요', reviewFixRounds: 0 });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      headSha: other,
+      waitReason: '다른 커밋이 들어옴(bbbbbbb) — 받아들일지 정해 주세요',
+      reviewFixRounds: 0,
+    });
     expect(h.agent.killed).toContain(reviewSession);
     expect(h.log(1)).toContain('INFO 다른 커밋이 들어와 돌던 리뷰 세션을 종료');
     expect(h.reviews.countFor(1)).toBe(0);
@@ -1211,7 +1321,11 @@ describe('PR 리뷰: 병합 대기의 CI 재확인(P5)', () => {
     await check(h);
     h.clock.now += 31 * 60_000;
     await check(h);
-    expect(h.session(1)).toMatchObject({ state: 'MERGE_WAIT', ciState: 'success', waitReason: 'GitHub 에서 PR 상태를 읽지 못했습니다: GitHub API 401: Bad credentials' });
+    expect(h.session(1)).toMatchObject({
+      state: 'MERGE_WAIT',
+      ciState: 'success',
+      waitReason: 'GitHub 에서 PR 상태를 읽지 못했습니다: GitHub API 401: Bad credentials',
+    });
     const sent = h.sent.length;
     h.github.failing.delete('pullStatus');
     h.clock.now += 11 * 60_000;
@@ -1245,7 +1359,9 @@ describe('PR 리뷰: 병합 대기의 CI 재확인(P5)', () => {
     ]);
     expect(lastSent(h)).toContain('CI: 실패 1');
     expect(h.notifications.recent()[0]!.level).toBe('wait');
-    expect(h.log(1)).toContain('REMOTE 병합 대기 중 CI 가 실패로 바뀜(success → failure) — 까닭은 그대로 두고 다시 알림: 리뷰 지적 — 자동 수정 0회를 다 씀');
+    expect(h.log(1)).toContain(
+      'REMOTE 병합 대기 중 CI 가 실패로 바뀜(success → failure) — 까닭은 그대로 두고 다시 알림: 리뷰 지적 — 자동 수정 0회를 다 씀',
+    );
     // 앞 알림의 [병합] 버튼·확인 카드는 먹지 않는다
     expect(h.service.staleWaitState(before.sessionId, before.state, before.generation)).toBe('MERGE_WAIT(새 결과)');
     expect(h.service.replyFromChoice(before.sessionId, before.state, before.generation, '병합', before.sha ?? '')).not.toBeNull();
@@ -1471,7 +1587,10 @@ describe('PR 리뷰: PR 코멘트', () => {
     h.agent.reviewScript.push(
       reviewed(
         [
-          finding({ summary: `@octocat 참고 ![x](https://evil.example/p?d=1) | ${dir}/A.java 의 버그 <b>굵게</b>. 둘째 문장은 싣지 않는다.`, scenario: '시나리오의 비밀 값 hunter2' }),
+          finding({
+            summary: `@octocat 참고 ![x](https://evil.example/p?d=1) | ${dir}/A.java 의 버그 <b>굵게</b>. 둘째 문장은 싣지 않는다.`,
+            scenario: '시나리오의 비밀 값 hunter2',
+          }),
           finding({ file: `${dir}/B.java`, line: 3, severity: 'nit', summary: '절대 경로로 온 범위 밖 파일' }),
         ],
         { raw: '원문에만 있는 글 RAW-ONLY' },

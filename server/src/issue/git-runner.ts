@@ -1,10 +1,11 @@
-import { log } from '@forgestead/agent-core/log.ts';
-import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
-import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
-import { type GitHubConfig, apiUrlPolicy, webBase } from '../config/github.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
+
+import { apiUrlPolicy, type GitHubConfig, webBase } from '../config/github.ts';
 import type { IssueConfig } from '../config/issue.ts';
 import { parseRangeShape, RANGE_BYTES_MAX, type RangeShape } from './merge-gate.ts';
 
@@ -493,7 +494,9 @@ export class GitRunner {
   /** PR 이 바꾼 파일(`origin/<base>...HEAD`, 저장소 기준 상대 경로) — 워크플로 paths 거르기용. */
   async changedSince(dir: string, base: string): Promise<string[]> {
     this.verifyWorktree(dir);
-    return (await this.#run(dir, 'diff', ...DIFF_SAFE, '--name-only', '-z', `origin/${base}...HEAD`, '--')).split('\0').filter((f) => f !== '');
+    return (await this.#run(dir, 'diff', ...DIFF_SAFE, '--name-only', '-z', `origin/${base}...HEAD`, '--'))
+      .split('\0')
+      .filter((f) => f !== '');
   }
 
   // ---- PR 리뷰의 범위(3.6.0): 기준은 merge-base 의 SHA 로 고정한다 — 리뷰 세션에 넘기는 `<base>...HEAD` 와 같은 범위를 본다.
@@ -668,7 +671,17 @@ export class GitRunner {
       await this.#run(root, 'worktree', 'add', '--force', '--detach', '--quiet', path, head);
       let conflicted = false;
       try {
-        const args = ['-c', 'user.name=dev-agent', '-c', 'user.email=dev-agent@localhost', 'merge', '--no-commit', '--no-ff', '--quiet', `origin/${base}`];
+        const args = [
+          '-c',
+          'user.name=dev-agent',
+          '-c',
+          'user.email=dev-agent@localhost',
+          'merge',
+          '--no-commit',
+          '--no-ff',
+          '--quiet',
+          `origin/${base}`,
+        ];
         const merged = await this.#spawn(path, false, args);
         if (merged.code !== 0) {
           // 충돌은 종료 코드 1 + 합치지 못한 경로가 남는 것뿐이다. 없는 ref·잠금·디스크 같은 다른 실패도 1 로 끝나므로 경로를 함께 본다
@@ -866,11 +879,22 @@ export class GitRunner {
   }
 
   /** `input` 을 주면 표준 입력으로 넣는다(`patch-id` 처럼 입력을 읽는 명령). */
-  async #spawn(cwd: string, remote: boolean, args: readonly string[], input: string | null = null): Promise<{ code: number; out: string; err: string }> {
+  async #spawn(
+    cwd: string,
+    remote: boolean,
+    args: readonly string[],
+    input: string | null = null,
+  ): Promise<{ code: number; out: string; err: string }> {
     const { cmd, env } = this.command(remote, args);
     let child: Bun.Subprocess<'ignore' | Uint8Array, 'pipe', 'pipe'>;
     try {
-      child = Bun.spawn(cmd, { cwd, env, stdin: input === null ? 'ignore' : new TextEncoder().encode(input), stdout: 'pipe', stderr: 'pipe' });
+      child = Bun.spawn(cmd, {
+        cwd,
+        env,
+        stdin: input === null ? 'ignore' : new TextEncoder().encode(input),
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
     } catch (e) {
       throw new Error(`git 실행 실패: ${(e as Error).message}`);
     }

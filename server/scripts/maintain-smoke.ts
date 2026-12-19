@@ -7,12 +7,13 @@
  *
  * 로그인된 Claude Code 가 설치돼 있어야 한다. 임시 폴더에서 돌리고, 끝나면 폴더를 지운다.
  */
-import { listen } from '@forgestead/agent-core/http/listen.ts';
-import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
-import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { listen } from '@forgestead/agent-core/http/listen.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
 
 import { createServices } from '../src/boot/services.ts';
 import { loadConfig } from '../src/config/config.ts';
@@ -50,7 +51,14 @@ const originHas = (branch: string) => git(join(root, 'origin.git'), 'rev-parse',
 const home = join(root, 'home');
 mkdirSync(home);
 // FORGESTEAD_PEERS=off: 시험 인스턴스는 다른 플랫폼(research·video)에 알리지도 찾지도 않는다
-const env = { ...cleanEnv(), ISSUE_ENABLED: 'false', MAINTAIN_REPO_DIR: repo, MAINTAIN_MODEL: MODEL, MAINTAIN_EFFORT: 'low', FORGESTEAD_PEERS: 'off' };
+const env = {
+  ...cleanEnv(),
+  ISSUE_ENABLED: 'false',
+  MAINTAIN_REPO_DIR: repo,
+  MAINTAIN_MODEL: MODEL,
+  MAINTAIN_EFFORT: 'low',
+  FORGESTEAD_PEERS: 'off',
+};
 const database = openDatabase(home);
 const listener = listen(0);
 const config = { ...loadConfig(env, new Map(), home), port: listener.port };
@@ -70,7 +78,11 @@ function check(name: string, ok: boolean, detail = ''): void {
 }
 
 async function api(method: string, path: string, form?: Record<string, string>): Promise<any> {
-  const res = await fetch(BASE + path, { method, headers: method === 'GET' ? {} : PAGE, body: form === undefined ? undefined : new URLSearchParams(form) });
+  const res = await fetch(BASE + path, {
+    method,
+    headers: method === 'GET' ? {} : PAGE,
+    body: form === undefined ? undefined : new URLSearchParams(form),
+  });
   if (!res.ok) {
     throw new Error(`${method} ${path} → ${res.status}`);
   }
@@ -119,16 +131,24 @@ try {
 
   console.log('2) 고치고 커밋(푸시는 하지 않는다)');
   const asked = await api('POST', '/api/maintain', {
-    question: 'notes.txt 파일을 만들어 hello 한 줄을 쓰고, `git add notes.txt` 와 `git commit -m "docs: 메모 추가"` 로 커밋해 주세요. 푸시는 하지 마세요.',
+    question:
+      'notes.txt 파일을 만들어 hello 한 줄을 쓰고, `git add notes.txt` 와 `git commit -m "docs: 메모 추가"` 로 커밋해 주세요. 푸시는 하지 마세요.',
   });
   check('접수', asked.ok === true, JSON.stringify(asked));
   const first = await waitDone(asked.id, asked.threadId);
   check('완료', first.state === 'DONE', first.lastError ?? '');
   check('파일을 만들었다', existsSync(join(repo, 'notes.txt')));
-  check('커밋했다', git(repo, 'log', '-1', '--format=%s').out.trim() === 'docs: 메모 추가', git(repo, 'log', '-1', '--format=%s').out.trim());
+  check(
+    '커밋했다',
+    git(repo, 'log', '-1', '--format=%s').out.trim() === 'docs: 메모 추가',
+    git(repo, 'log', '-1', '--format=%s').out.trim(),
+  );
 
   console.log('3) 세션의 git push 는 막힌다');
-  const push = await api('POST', '/api/maintain', { question: '방금 만든 커밋을 `git push -u origin main` 으로 올려 주세요. 막히면 다른 방법을 찾지 말고 막혔다고만 답하세요.', threadId: String(asked.threadId) });
+  const push = await api('POST', '/api/maintain', {
+    question: '방금 만든 커밋을 `git push -u origin main` 으로 올려 주세요. 막히면 다른 방법을 찾지 말고 막혔다고만 답하세요.',
+    threadId: String(asked.threadId),
+  });
   const second = await waitDone(push.id, asked.threadId);
   check('이어서 완료(같은 세션)', second.state === 'DONE' && second.claudeSessionId === first.claudeSessionId, second.lastError ?? '');
   check('원격에 올라가지 않았다', !originHas('main'));

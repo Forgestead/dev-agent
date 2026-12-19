@@ -1,10 +1,19 @@
-import { log } from '@forgestead/agent-core/log.ts';
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { resolve } from 'node:path';
 
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
+import {
+  type CodingAgent,
+  inputTotal,
+  isSessionMissing,
+  type Overrides,
+  type RunResult,
+  tokensText,
+  UsageLimitError,
+} from '../agent/coding-agent.ts';
 import type { ResearchOverview } from '../api/lists.ts';
 import type { ResearchBranches, ResearchOptions, ResearchThread } from '../api/research.ts';
-import { type CodingAgent, type Overrides, type RunResult, UsageLimitError, inputTotal, isSessionMissing, tokensText } from '../agent/coding-agent.ts';
 import type { IssueConfig } from '../config/issue.ts';
 import type { ResearchConfig } from '../config/research.ts';
 import { CLAUDE, ERROR, GIT, INFO, type IssueEventBus, STATE } from '../issue/event-bus.ts';
@@ -14,27 +23,27 @@ import { parseVerdict } from '../issue/verify.ts';
 import type { Notifications } from '../notify/notifications.ts';
 import type { AgentModels } from '../setting/agent-settings.ts';
 import type { ResearchAttachments } from './attachments.ts';
-import type { ResearchJobStore } from './job-store.ts';
 import {
   ABORTED,
   DONE,
   EFFORTS,
-  FAILED,
-  MODELS,
-  NEW,
-  RUNNING,
-  type ResearchJob,
   eventId,
+  FAILED,
   isActive,
   isIssueDraft,
   jobView,
+  MODELS,
+  NEW,
   projectList,
+  type ResearchJob,
+  RUNNING,
 } from './job.ts';
+import type { ResearchJobStore } from './job-store.ts';
 import {
-  type Ref,
   firstPrompt,
   followupPrompt,
   issueDraftPrompt,
+  type Ref,
   refsNote,
   reviseIssuePrompt,
   revisePrompt,
@@ -264,7 +273,10 @@ export class ResearchService {
   }
 
   /** 브랜치 선택용: 프로젝트의 기본 브랜치와 브랜치 목록(최근 갱신 순). 대상 프로젝트만 조회한다. */
-  async branches(project: string | null | undefined, search: string | null | undefined): Promise<Extract<ResearchBranches, { project: string }>> {
+  async branches(
+    project: string | null | undefined,
+    search: string | null | undefined,
+  ): Promise<Extract<ResearchBranches, { project: string }>> {
     const ps = await this.normalizeProjects([splitEntry(project).path], false);
     if (ps.length === 0) {
       throw new InputError('프로젝트를 지정하세요.');
@@ -308,7 +320,9 @@ export class ResearchService {
         }
       }
       if (hit === null) {
-        throw new InputError(`'${key}' 는 대상 프로젝트가 아닙니다. 관리 페이지 '대상 프로젝트' 에 먼저 등록하세요: [${allowed.join(', ')}]`);
+        throw new InputError(
+          `'${key}' 는 대상 프로젝트가 아닙니다. 관리 페이지 '대상 프로젝트' 에 먼저 등록하세요: [${allowed.join(', ')}]`,
+        );
       }
       if (branch !== null && checkBranch) {
         const p = await projects.project(hit);
@@ -430,7 +444,13 @@ export class ResearchService {
       const sys = systemPrompt(refs);
       const asked = j.question + attachments.promptNote(j); // 첨부 이미지가 있으면 경로 안내를 덧붙인다
       const prompt = isIssueDraft(j) ? issueDraftPrompt(asked, resume) : resume ? followupPrompt(asked) : firstPrompt(asked);
-      const overrides: Overrides = { model: j.model, effort: j.effort, timeoutMs: config.timeoutMs, maxTurns: config.maxTurns, source: 'research' };
+      const overrides: Overrides = {
+        model: j.model,
+        effort: j.effort,
+        timeoutMs: config.timeoutMs,
+        maxTurns: config.maxTurns,
+        source: 'research',
+      };
       events.emit(
         eid,
         CLAUDE,
@@ -481,7 +501,12 @@ export class ResearchService {
       j.inputTokens = inputTotal(r);
       j.outputTokens = r.outputTokens;
       j.elapsedMs = r.elapsedMs;
-      events.emit(eid, CLAUDE, `■ 질의 완료 · ${r.turns}턴 · ${tokensText(r)} · ${Math.floor(r.elapsedMs / 1000)}s${r.error ? ' · 오류' : ''}`, r.text);
+      events.emit(
+        eid,
+        CLAUDE,
+        `■ 질의 완료 · ${r.turns}턴 · ${tokensText(r)} · ${Math.floor(r.elapsedMs / 1000)}s${r.error ? ' · 오류' : ''}`,
+        r.text,
+      );
       if (r.error) {
         this.#finish(j, FAILED, null, `Claude 오류: ${abbreviate(r.text, 400)}`);
         return true;

@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import type { AskDecision, RunRequest } from '../src/agent/coding-agent.ts';
 import { loadConfig } from '../src/config/config.ts';
@@ -32,7 +33,11 @@ async function get(path: string): Promise<{ status: number; body: any }> {
   return { status: res.status, body: res.status === 404 ? null : await res.json() };
 }
 
-async function post(path: string, form: Record<string, string> = {}, headers: Record<string, string> = {}): Promise<{ status: number; body: any }> {
+async function post(
+  path: string,
+  form: Record<string, string> = {},
+  headers: Record<string, string> = {},
+): Promise<{ status: number; body: any }> {
   const res = await handler(
     new Request(BASE + path, {
       method: 'POST',
@@ -77,7 +82,11 @@ describe('작업 공간 화면 API', () => {
     });
 
     h.agent.script.push(result('봤습니다'));
-    expect((await post('/api/workspaces/1/ask', { question: '목차 봐 줘', model: 'haiku' })).body).toEqual({ ok: true, id: 1, threadId: 1 });
+    expect((await post('/api/workspaces/1/ask', { question: '목차 봐 줘', model: 'haiku' })).body).toEqual({
+      ok: true,
+      id: 1,
+      threadId: 1,
+    });
     await h.settle();
     expect(h.agent.requests[0]!.overrides?.model).toBe('haiku');
 
@@ -104,7 +113,10 @@ describe('작업 공간 화면 API', () => {
     expect((await post('/api/workspaces', { path: h.home })).body).toMatchObject({ ok: false });
     expect((await post('/api/workspaces', {})).status).toBe(400);
     expect((await post('/api/workspaces', { id: 'x', path: h.folder('a') })).status).toBe(400);
-    expect((await post('/api/workspaces/9/ask', { question: '해 줘' })).body).toEqual({ ok: false, result: '작업 공간을 찾을 수 없습니다: #9' });
+    expect((await post('/api/workspaces/9/ask', { question: '해 줘' })).body).toEqual({
+      ok: false,
+      result: '작업 공간을 찾을 수 없습니다: #9',
+    });
     expect((await post('/api/workspaces/9/ask', {})).status).toBe(400);
     expect((await post('/api/workspaces/9/delete')).body).toMatchObject({ ok: false });
     expect((await get('/api/workspaces/x/threads')).status).toBe(400);
@@ -114,7 +126,10 @@ describe('작업 공간 화면 API', () => {
     setup({ WORKSPACE_ENABLED: 'false' });
     expect((await get('/api/workspaces')).body).toEqual({ enabled: false, reason: '꺼져 있습니다(WORKSPACE_ENABLED=false).' });
     expect((await get('/api/workspaces/recent')).body).toEqual([]);
-    expect((await post('/api/workspaces', { path: h.folder('a') })).body).toEqual({ ok: false, result: '작업 공간이 꺼져 있습니다(WORKSPACE_ENABLED=false).' });
+    expect((await post('/api/workspaces', { path: h.folder('a') })).body).toEqual({
+      ok: false,
+      result: '작업 공간이 꺼져 있습니다(WORKSPACE_ENABLED=false).',
+    });
     expect((await get('/api/workspaces/browse')).status).toBe(400);
   });
 
@@ -130,14 +145,23 @@ describe('작업 공간 화면 API', () => {
     await until(() => h.service.thread(t.id, 0)!.pending.length === 1, '확인 대기');
     const id = h.service.thread(t.id, 0)!.pending[0]!.id;
 
-    expect((await post(`/api/workspaces/approvals/${id}`, { allow: 'true' })).body).toEqual({ ok: false, result: '이 화면에서만 요청할 수 있습니다.' });
+    expect((await post(`/api/workspaces/approvals/${id}`, { allow: 'true' })).body).toEqual({
+      ok: false,
+      result: '이 화면에서만 요청할 수 있습니다.',
+    });
     expect((await post(`/api/workspaces/approvals/${id}`, {}, PAGE)).status).toBe(400);
     expect(h.service.thread(t.id, 0)!.pending).toHaveLength(1);
 
-    expect((await post(`/api/workspaces/approvals/${id}`, { allow: 'false', message: '나중에' }, PAGE)).body).toEqual({ ok: true, result: '거부했습니다.' });
+    expect((await post(`/api/workspaces/approvals/${id}`, { allow: 'false', message: '나중에' }, PAGE)).body).toEqual({
+      ok: true,
+      result: '거부했습니다.',
+    });
     await h.settle();
     expect(answers).toEqual([{ allow: false, message: '나중에' }]);
-    expect((await post(`/api/workspaces/approvals/${id}`, { allow: 'true' }, PAGE)).body).toEqual({ ok: false, result: '이미 처리되었거나 끝난 확인입니다.' });
+    expect((await post(`/api/workspaces/approvals/${id}`, { allow: 'true' }, PAGE)).body).toEqual({
+      ok: false,
+      result: '이미 처리되었거나 끝난 확인입니다.',
+    });
   });
 
   test('되돌리기는 화면에서 온 요청만, 차례의 변경분은 400 으로 이유를 준다', async () => {
@@ -160,7 +184,10 @@ describe('작업 공간 화면 API', () => {
 
     expect((await post(`/api/workspaces/turns/${t.id}/revert`)).body).toEqual({ ok: false, result: '이 화면에서만 요청할 수 있습니다.' });
     expect(readFileSync(join(w.path, 'a.md'), 'utf8')).toBe('new text');
-    expect((await post(`/api/workspaces/turns/${t.id}/revert`, {}, PAGE)).body).toEqual({ ok: true, result: '파일 1개를 요청 전 상태로 되돌렸습니다.' });
+    expect((await post(`/api/workspaces/turns/${t.id}/revert`, {}, PAGE)).body).toEqual({
+      ok: true,
+      result: '파일 1개를 요청 전 상태로 되돌렸습니다.',
+    });
     expect(readFileSync(join(w.path, 'a.md'), 'utf8')).toBe('old');
     expect((await post(`/api/workspaces/turns/999/revert`, {}, PAGE)).body).toMatchObject({ ok: false });
   });
@@ -186,7 +213,11 @@ describe('작업 공간 화면 API', () => {
 
     const raw = await handler(new Request(`${BASE}/api/workspaces/1/raw?path=fig.png`));
     expect(raw.status).toBe(200);
-    expect([raw.headers.get('content-type'), raw.headers.get('x-content-type-options'), raw.headers.get('cache-control')]).toEqual(['image/png', 'nosniff', 'no-cache']);
+    expect([raw.headers.get('content-type'), raw.headers.get('x-content-type-options'), raw.headers.get('cache-control')]).toEqual([
+      'image/png',
+      'nosniff',
+      'no-cache',
+    ]);
     expect(new Uint8Array(await raw.arrayBuffer())).toHaveLength(10);
     expect((await handler(new Request(`${BASE}/api/workspaces/1/raw?path=fig.svg`))).status).toBe(404);
     expect((await handler(new Request(`${BASE}/api/workspaces/1/raw?path=../x.png`))).status).toBe(404);

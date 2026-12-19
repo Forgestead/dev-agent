@@ -1,10 +1,11 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { parseVersion, probeVersion } from '@forgestead/agent-core/claude/probe.ts';
 import { sessionEnv } from '@forgestead/agent-core/claude/session-env.ts';
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { credentialBlock } from '@forgestead/agent-core/platform/credential-block.ts';
 import { describe, expect, test } from 'bun:test';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { AgentTimeoutError, inputTotal, type RunResult, tokensText, UsageLimitError } from '../src/agent/coding-agent.ts';
 
@@ -100,7 +101,12 @@ describe('세션 환경', () => {
       { PATH: '/bin', GIT_ASKPASS: '/askpass', SSH_AUTH_SOCK: '/tmp/agent.sock', GH_TOKEN: 'os-token' },
       { port: 1, teams: true, timeoutMs: 600_000, blockCredentials: null, mcpEnv: { GITHUB_ENTERPRISE_TOKEN: 'mcp-ent' } },
     );
-    expect(env).toMatchObject({ GIT_ASKPASS: '/askpass', SSH_AUTH_SOCK: '/tmp/agent.sock', GH_TOKEN: 'os-token', GITHUB_ENTERPRISE_TOKEN: 'mcp-ent' });
+    expect(env).toMatchObject({
+      GIT_ASKPASS: '/askpass',
+      SSH_AUTH_SOCK: '/tmp/agent.sock',
+      GH_TOKEN: 'os-token',
+      GITHUB_ENTERPRISE_TOKEN: 'mcp-ent',
+    });
     expect(env.GIT_CONFIG_COUNT).toBeUndefined();
     expect(env.GH_CONFIG_DIR).toBeUndefined();
   });

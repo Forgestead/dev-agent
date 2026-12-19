@@ -3,8 +3,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { MessengerReceiver } from '../src/command/receiver.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { botSetting } from '../src/db/schema.ts';
-import type { IncomingMessage } from '../src/messenger/port.ts';
 import { MessengerService } from '../src/messenger/messenger-service.ts';
+import type { IncomingMessage } from '../src/messenger/port.ts';
 import { Settings } from '../src/setting/settings.ts';
 import { captureLogs, FakeMessengerPort, incoming } from './support/messenger-harness.ts';
 
@@ -114,7 +114,13 @@ describe('한 번 받기: 커서', () => {
     const t = rig();
     t.port.userSays('x');
     await t.receiver().pollOnce(WAIT_MS);
-    expect(t.db.db.select().from(botSetting).all().map((row) => row.key)).toEqual([CURSOR_KEY]);
+    expect(
+      t.db.db
+        .select()
+        .from(botSetting)
+        .all()
+        .map((row) => row.key),
+    ).toEqual([CURSOR_KEY]);
   });
 
   test('같은 커서로 다시 받으면 처리하지 않는다', async () => {

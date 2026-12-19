@@ -1,10 +1,11 @@
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { MAX_FILES, ResearchAttachments, contentType, imageType } from '../src/research/attachments.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+
+import { contentType, imageType, MAX_FILES, ResearchAttachments } from '../src/research/attachments.ts';
 
 /** Java `ResearchAttachmentsTest` 를 옮긴 것 + 임시 파일 정리. */
 const bytes = (text: string) => new TextEncoder().encode(text);

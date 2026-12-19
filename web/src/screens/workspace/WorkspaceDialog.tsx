@@ -177,7 +177,10 @@ export function WorkspaceDialog({
   return (
     <dialog className="wdlg" id="wsDlg" ref={dlg}>
       <h3>{editId === null ? '작업 공간 추가' : '작업 공간 설정'}</h3>
-      <p className="sub">이 PC 의 폴더를 고르면, 그 폴더를 작업 디렉터리로 한 Claude 세션과 대화하며 일할 수 있습니다. 코드 저장소가 아니어도 됩니다(논문·문서·실험 폴더).</p>
+      <p className="sub">
+        이 PC 의 폴더를 고르면, 그 폴더를 작업 디렉터리로 한 Claude 세션과 대화하며 일할 수 있습니다. 코드 저장소가 아니어도
+        됩니다(논문·문서·실험 폴더).
+      </p>
       <label className="l" htmlFor="wsDlgPath">
         폴더
       </label>
@@ -344,11 +347,20 @@ export function WorkspaceDialog({
         ) : (
           skills.map((s) =>
             s.auto ? (
-              <span key={s.name} className="sk on auto" title={`${s.description ?? ''}\n적용 단계가 「작업 공간」이라 모든 작업 공간에 실립니다`}>
+              <span
+                key={s.name}
+                className="sk on auto"
+                title={`${s.description ?? ''}\n적용 단계가 「작업 공간」이라 모든 작업 공간에 실립니다`}
+              >
                 {s.name} <small>항상</small>
               </span>
             ) : (
-              <span key={s.name} className={`sk${sk.has(s.name) ? ' on' : ''}`} title={s.description ?? ''} onClick={() => setSk(toggled(sk, s.name))}>
+              <span
+                key={s.name}
+                className={`sk${sk.has(s.name) ? ' on' : ''}`}
+                title={s.description ?? ''}
+                onClick={() => setSk(toggled(sk, s.name))}
+              >
                 {s.name}
               </span>
             ),
@@ -358,7 +370,8 @@ export function WorkspaceDialog({
       {mcpServers.length > 0 ? (
         <>
           <label className="l">
-            MCP <span style={{ fontWeight: 400 }}>— 이 작업 공간의 세션에 실을 MCP 서버(설정 탭에서 등록). 고르지 않으면 싣지 않습니다</span>
+            MCP{' '}
+            <span style={{ fontWeight: 400 }}>— 이 작업 공간의 세션에 실을 MCP 서버(설정 탭에서 등록). 고르지 않으면 싣지 않습니다</span>
           </label>
           <div className="wskills">
             {mcpServers.map((m) => (
@@ -378,7 +391,13 @@ export function WorkspaceDialog({
       {err !== '' ? <div className="derr">{err}</div> : null}
       <div className="btns">
         {editId !== null ? (
-          <button type="button" className="btn danger" disabled={busy} onClick={() => void remove()} title="등록만 해제합니다 — 폴더와 파일은 그대로 둡니다">
+          <button
+            type="button"
+            className="btn danger"
+            disabled={busy}
+            onClick={() => void remove()}
+            title="등록만 해제합니다 — 폴더와 파일은 그대로 둡니다"
+          >
             등록 해제
           </button>
         ) : null}

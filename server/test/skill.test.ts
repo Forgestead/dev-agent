@@ -1,8 +1,9 @@
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -10,7 +11,7 @@ import { createHandler } from '../src/http/app.ts';
 import { skillRoutes } from '../src/http/skill-routes.ts';
 import { Settings } from '../src/setting/settings.ts';
 import { DEFAULT_SKILLS } from '../src/skill/default-skills.ts';
-import { appliesTo, DEFAULT_STAGES, INLINE_MAX, NOTE_MAX, STAGES, stageList, validate } from '../src/skill/skill.ts';
+import { appliesTo, DEFAULT_STAGES, INLINE_MAX, NOTE_MAX, stageList, STAGES, validate } from '../src/skill/skill.ts';
 import { REVIEW_RULES_MAX, SEEDED_KEY, SkillService } from '../src/skill/skill-service.ts';
 import { SkillStore } from '../src/skill/skill-store.ts';
 
@@ -51,7 +52,9 @@ describe('스킬', () => {
     expect(() => validate({ name: 'ok-name', description: 'd', body: ' ' })).toThrow('본문(지침)을 입력하세요.');
     expect(() => validate({ name: 'ok-name', description: 'd'.repeat(301), body: 'b' })).toThrow('설명은 300자 이내로 쓰세요.');
     expect(() => validate({ name: 'ok-name', description: 'd', body: 'b'.repeat(40_001) })).toThrow('본문이 너무 깁니다(40000자 이내).');
-    expect(validate({ name: ' commit-convention ', description: '커밋 메시지를  쓸 때', body: '  본문  ', stages: 'fix, nope ,verify' })).toEqual({
+    expect(
+      validate({ name: ' commit-convention ', description: '커밋 메시지를  쓸 때', body: '  본문  ', stages: 'fix, nope ,verify' }),
+    ).toEqual({
       name: 'commit-convention',
       description: '커밋 메시지를 쓸 때',
       body: '본문',
@@ -70,7 +73,9 @@ describe('스킬', () => {
 
     const fix = svc.promptNote('fix');
     expect(fix).toContain('### 스킬: short-fix\n언제: 수정할 때\n짧은 지침');
-    expect(fix).toContain(`### 스킬: long-all\n언제: 항상\n지침 전문은 길어서 파일에 있습니다. 이 스킬이 필요하면 먼저 Read 로 읽으세요: ${svc.file('long-all').replaceAll('\\', '/')}`);
+    expect(fix).toContain(
+      `### 스킬: long-all\n언제: 항상\n지침 전문은 길어서 파일에 있습니다. 이 스킬이 필요하면 먼저 Read 로 읽으세요: ${svc.file('long-all').replaceAll('\\', '/')}`,
+    );
     expect(fix).not.toContain('가'.repeat(50));
     expect(fix).not.toContain('스킬: off');
 
@@ -291,7 +296,10 @@ describe('스킬 화면 API', () => {
 
   test('목록·저장·삭제·기본 스킬 다시 넣기(Java 와 같은 응답)', async () => {
     svc = bare();
-    expect((await call('POST', '/api/skills', { name: ' my-skill ', description: '설명', body: '본문', stages: 'fix,verify', enabled: 'false' })).body).toEqual({
+    expect(
+      (await call('POST', '/api/skills', { name: ' my-skill ', description: '설명', body: '본문', stages: 'fix,verify', enabled: 'false' }))
+        .body,
+    ).toEqual({
       ok: true,
       result: "스킬 'my-skill' 저장 — 다음 실행부터 반영",
     });
@@ -299,7 +307,15 @@ describe('스킬 화면 API', () => {
     // 고를 수 있는 단계에는 PR 리뷰 규칙(review)도 있다. 단계를 비운 저장은 review 를 뺀 여섯으로 풀린다
     expect(list.stages).toEqual(['analyze', 'fix', 'verify', 'research', 'maintain', 'workspace', 'review']);
     expect(list.skills).toEqual([
-      { name: 'my-skill', description: '설명', body: '본문', stages: ['fix', 'verify'], enabled: false, chars: 2, updatedAt: expect.any(String) },
+      {
+        name: 'my-skill',
+        description: '설명',
+        body: '본문',
+        stages: ['fix', 'verify'],
+        enabled: false,
+        chars: 2,
+        updatedAt: expect.any(String),
+      },
     ]);
     expect((await call('POST', '/api/skills', { name: 'Bad', description: 'd', body: 'b' })).body).toEqual({
       ok: false,
@@ -307,8 +323,14 @@ describe('스킬 화면 API', () => {
     });
     expect((await call('POST', '/api/skills', { name: 'x-y', description: 'd' })).status).toBe(400);
     expect((await call('POST', '/api/skills/defaults')).body).toEqual({ ok: true, result: '기본 스킬 2개를 다시 넣었습니다' });
-    expect((await call('POST', '/api/skills/defaults')).body).toEqual({ ok: true, result: '기본 스킬이 이미 모두 있습니다(고친 내용은 그대로 둡니다)' });
+    expect((await call('POST', '/api/skills/defaults')).body).toEqual({
+      ok: true,
+      result: '기본 스킬이 이미 모두 있습니다(고친 내용은 그대로 둡니다)',
+    });
     expect((await call('POST', '/api/skills/delete', { name: 'my-skill' })).body).toEqual({ ok: true, result: "스킬 'my-skill' 삭제" });
-    expect((await call('POST', '/api/skills/delete', { name: 'my-skill' })).body).toEqual({ ok: false, result: "'my-skill' 스킬이 없습니다" });
+    expect((await call('POST', '/api/skills/delete', { name: 'my-skill' })).body).toEqual({
+      ok: false,
+      result: "'my-skill' 스킬이 없습니다",
+    });
   });
 });

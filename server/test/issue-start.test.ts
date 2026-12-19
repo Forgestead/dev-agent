@@ -4,7 +4,7 @@ import type { OpenIssueList, StartIssueResult } from '../src/issue/agent-service
 import { GitHubError, type Issue, type Project, type Repo } from '../src/issue/github-client.ts';
 import { MAX_PROJECTS, REPO_FAILURE_CACHE_MS } from '../src/issue/projects.ts';
 import { isActive, type IssueSession } from '../src/issue/session.ts';
-import { DESIGN, harness, issue, result, type Harness } from './support/issue-harness.ts';
+import { DESIGN, type Harness, harness, issue, result } from './support/issue-harness.ts';
 
 /**
  * 대상이 아닌 내 저장소의 이슈 목록 조회와 「시작 = 검사 → 대상 추가 → 시작」. Java `IssueStartTest`(TC-030)의 사례를 옮겼다.
@@ -40,7 +40,15 @@ function holdQueue(h: Harness): void {
 }
 
 function repo(path: string, archived = false): Repo {
-  return { path, defaultBranch: 'main', isPrivate: true, archived, fork: false, updatedAt: '2026-11-20T01:02:03Z', webUrl: `https://github.com/${path}` };
+  return {
+    path,
+    defaultBranch: 'main',
+    isPrivate: true,
+    archived,
+    fork: false,
+    updatedAt: '2026-11-20T01:02:03Z',
+    webUrl: `https://github.com/${path}`,
+  };
 }
 
 /** 내 저장소 목록(`GET /user/repos`)의 답. */
@@ -63,7 +71,14 @@ function allSessions(h: Harness): IssueSession[] {
 }
 
 function insert(h: Harness, path: string, number: number, state: string): IssueSession {
-  const s = h.sessions.insertIgnore({ projectPath: path, issueNumber: number, issueTitle: `제목 ${number}`, issueUrl: '', defaultBranch: 'main', state });
+  const s = h.sessions.insertIgnore({
+    projectPath: path,
+    issueNumber: number,
+    issueTitle: `제목 ${number}`,
+    issueUrl: '',
+    defaultBranch: 'main',
+    state,
+  });
   if (s === null) {
     throw new Error(`세션 ${path}#${number} 을 넣지 못했다`);
   }

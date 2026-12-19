@@ -1,8 +1,9 @@
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
+
 import { WORK_DIR_RULE } from '@forgestead/agent-core/claude/path-rules.ts';
 import { log } from '@forgestead/agent-core/log.ts';
 import { realPath, realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
-import { homedir } from 'node:os';
-import { basename, dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path';
 
 import type { Permission, Stage } from '../coding-agent.ts';
 
@@ -142,7 +143,8 @@ export function dirRules(dir: string, windows: boolean = process.platform === 'w
 export function denyDirRules(dir: string, windows: boolean = process.platform === 'win32'): string[] {
   const out: string[] = [];
   for (const p of posixPathsOf(dir, windows)) {
-    const forms = p.match(GITIGNORE_SPECIAL) === null ? [p] : [p.replace(GITIGNORE_SPECIAL, (c) => `\\${c}`), p.replace(GITIGNORE_SPECIAL, '?')];
+    const forms =
+      p.match(GITIGNORE_SPECIAL) === null ? [p] : [p.replace(GITIGNORE_SPECIAL, (c) => `\\${c}`), p.replace(GITIGNORE_SPECIAL, '?')];
     for (const form of forms) {
       const rule = `/${form}/**`;
       if (!out.includes(rule)) {
@@ -151,7 +153,10 @@ export function denyDirRules(dir: string, windows: boolean = process.platform ==
     }
   }
   if (out.length === 0) {
-    warnOnce(`deny:${dir}`, `이 자리의 읽기 금지 규칙을 만들지 못했습니다(절대 경로가 아니거나 네트워크 경로) — 세션이 읽을 수 있습니다: ${dir}`);
+    warnOnce(
+      `deny:${dir}`,
+      `이 자리의 읽기 금지 규칙을 만들지 못했습니다(절대 경로가 아니거나 네트워크 경로) — 세션이 읽을 수 있습니다: ${dir}`,
+    );
   }
   return out;
 }
@@ -313,7 +318,14 @@ const GIT_FILE_ESCAPES: readonly string[] = [
 const LOCAL_SETTINGS_WRITES: readonly string[] = ['Edit(**/.claude/settings.local.json)', 'Write(**/.claude/settings.local.json)'];
 
 /** PR 리뷰 세션에만 더 금지하는 것: 밖으로 나가는 길(웹·gh·원격 git). 리뷰는 이 PC 의 작업트리만 읽는다. */
-const REVIEW_DENIED: readonly string[] = ['WebFetch', 'WebSearch', 'Bash(gh:*)', 'Bash(git push:*)', 'Bash(git fetch:*)', 'Bash(git pull:*)'];
+const REVIEW_DENIED: readonly string[] = [
+  'WebFetch',
+  'WebSearch',
+  'Bash(gh:*)',
+  'Bash(git push:*)',
+  'Bash(git fetch:*)',
+  'Bash(git pull:*)',
+];
 
 /** 세션마다 더 막을 자리. */
 export interface DenyPaths {
@@ -362,7 +374,11 @@ export function disallowedTools(stage: Stage, maintain: boolean, subagents: bool
  * 허용 목록. 「확인 후 실행」이면 MCP 도구를 넣지 않는다 — 허용 목록의 도구는 확인을 거치지 않고 바로 돈다
  * (DB 쓰기 같은 MCP 호출도 화면에서 묻게).
  */
-export function allowList(base: readonly string[] | null | undefined, mcpTools: readonly string[] | null | undefined, ask: boolean): string[] {
+export function allowList(
+  base: readonly string[] | null | undefined,
+  mcpTools: readonly string[] | null | undefined,
+  ask: boolean,
+): string[] {
   const out = [...(base ?? [])];
   if (!ask && mcpTools != null) {
     out.push(...mcpTools);
@@ -396,7 +412,9 @@ export function permissionMode(permission: Permission | null | undefined, stage:
  * 파일 도구(`Read` …)는 여기 넣지 않는다 — {@link askFreeFileTools} 가 경로를 보고 정한다.
  */
 export function askFreeNames(allowed: readonly string[] | null | undefined): Set<string> {
-  return new Set((allowed ?? []).filter((t) => /^[A-Za-z][A-Za-z0-9_]*$/.test(t) && !READ_FILE_TOOLS.includes(t) && !WRITE_FILE_TOOLS.includes(t)));
+  return new Set(
+    (allowed ?? []).filter((t) => /^[A-Za-z][A-Za-z0-9_]*$/.test(t) && !READ_FILE_TOOLS.includes(t) && !WRITE_FILE_TOOLS.includes(t)),
+  );
 }
 
 /** 「확인 후 실행」에서 작업 폴더(와 밖의 자리) 안일 때만 묻지 않는 파일 도구: 허용 목록에 이름만 적은 파일 도구. */
@@ -489,7 +507,10 @@ export function isFileTool(tool: string): boolean {
  * (첫 글롭 조각 전까지). 범위 지킴 훅({@link scopeGuardDecision})이 사람이 연 자리를 막지 않게 범위에 더한다. 작업 폴더 기준 규칙
  * (`./…`·`/…`·이름만)은 작업 폴더 안이라 따로 더하지 않는다. `!` 로 시작하는 규칙은 빼는 규칙이라 보지 않는다.
  */
-export function explicitRuleRoots(allowed: readonly string[] | null | undefined, windows: boolean = process.platform === 'win32'): PathScope {
+export function explicitRuleRoots(
+  allowed: readonly string[] | null | undefined,
+  windows: boolean = process.platform === 'win32',
+): PathScope {
   const readDirs: string[] = [];
   const writeDirs: string[] = [];
   for (const entry of allowed ?? []) {

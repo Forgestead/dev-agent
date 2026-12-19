@@ -42,7 +42,9 @@ export function maintainRoutes(maintain: MaintainService): (app: Hono) => void {
       }
     });
 
-    app.post('/api/maintain/:id/abort', (c) => c.json({ ok: true, result: maintain.abort(pathId(c.req.param('id'))) } satisfies ActionResult));
+    app.post('/api/maintain/:id/abort', (c) =>
+      c.json({ ok: true, result: maintain.abort(pathId(c.req.param('id'))) } satisfies ActionResult),
+    );
 
     /** 현재 브랜치의 커밋을 origin 으로 올린다(강제 푸시 없음). */
     app.post('/api/maintain/push', async (c) => c.json((await maintain.push()) satisfies ActionResult));

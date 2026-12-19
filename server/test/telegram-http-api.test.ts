@@ -1,4 +1,4 @@
-import { type Listener, listen } from '@forgestead/agent-core/http/listen.ts';
+import { listen, type Listener } from '@forgestead/agent-core/http/listen.ts';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 import { TelegramApiError } from '../src/messenger/telegram/api.ts';

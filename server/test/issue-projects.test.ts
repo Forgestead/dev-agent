@@ -3,23 +3,23 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { githubConfig } from '../src/config/github.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { GitHubClient } from '../src/issue/github-client.ts';
+import { projectSettingsOf, readProjectSettings, writeProjectSettings } from '../src/issue/project-settings.ts';
 import {
   IssueProjects,
   MAX_PROJECTS,
   MAX_REQUEST_PATHS,
   PROJECT_CACHE_MS,
   projectPolicyChanges,
-  REPO_FAILURE_CACHE_MS,
   type ProjectsGitHub,
-  type RepoListResult,
   readIssueProjects,
+  REPO_FAILURE_CACHE_MS,
+  type RepoListResult,
   writeIssueProjects,
 } from '../src/issue/projects.ts';
-import { projectSettingsOf, readProjectSettings, writeProjectSettings } from '../src/issue/project-settings.ts';
-import { IssueSessionStore } from '../src/issue/session-store.ts';
 import { DONE, FIXING, REVIEW_WAIT } from '../src/issue/session.ts';
+import { IssueSessionStore } from '../src/issue/session-store.ts';
 import { Settings } from '../src/setting/settings.ts';
-import { FakeGitHubServer, type Reply, json } from './support/fake-github.ts';
+import { FakeGitHubServer, json, type Reply } from './support/fake-github.ts';
 
 /**
  * 대상 프로젝트 목록과 「GitHub에서 고르기」. Java `RepoPickerTest`(TC-026)의 사례 + 설정 저장 규칙(`SettingServiceLegacyKeyTest`).
@@ -51,7 +51,11 @@ afterEach(() => {
   database.close();
 });
 
-function newProjects(token: string | undefined, config: { projects: string[]; label: string } = CONFIG, github?: ProjectsGitHub): IssueProjects {
+function newProjects(
+  token: string | undefined,
+  config: { projects: string[]; label: string } = CONFIG,
+  github?: ProjectsGitHub,
+): IssueProjects {
   const client = github ?? new GitHubClient(githubConfig(token, server.url));
   const p = new IssueProjects(config, client, settings, sessions, () => now);
   p.setOnAdded(() => {
@@ -88,12 +92,18 @@ function page(prefix: string, count: number): string {
 
 const withNext = (reply: Reply): Reply => ({
   ...reply,
-  headers: { ...reply.headers, Link: '<https://api.github.com/user/repos?page=2>; rel="next", <https://api.github.com/user/repos?page=9>; rel="last"' },
+  headers: {
+    ...reply.headers,
+    Link: '<https://api.github.com/user/repos?page=2>; rel="next", <https://api.github.com/user/repos?page=9>; rel="last"',
+  },
 });
 
 function stubProject(path: string, id: number, ownerType = 'User', delayMs = 0): void {
   server.on(`GET /repos/${path}`, {
-    ...json(200, JSON.stringify({ id, full_name: path, default_branch: 'main', html_url: `https://github.com/${path}`, owner: { type: ownerType } })),
+    ...json(
+      200,
+      JSON.stringify({ id, full_name: path, default_branch: 'main', html_url: `https://github.com/${path}`, owner: { type: ownerType } }),
+    ),
     delayMs,
   });
 }
@@ -103,7 +113,11 @@ const reason = (res: RepoListResult): string => (res.ok ? '' : res.reason);
 
 describe('대상 프로젝트 — 내 저장소 목록(TC-026 ①)', () => {
   test('쪽을 이어 붙이고 조직 저장소를 빼고 지금 대상을 표시한다', async () => {
-    const first = [repoJson('me/priv', 'User', false, false, true), repoJson('org/orgrepo', 'Organization', false, false, false), repoJson('me/old', 'User', true, true, false)];
+    const first = [
+      repoJson('me/priv', 'User', false, false, true),
+      repoJson('org/orgrepo', 'Organization', false, false, false),
+      repoJson('me/old', 'User', true, true, false),
+    ];
     for (const i of range(97)) {
       first.push(repoJson(`me/r${i}`, 'User', false, false, false));
     }
@@ -571,14 +585,26 @@ describe('대상 프로젝트 — 하나씩 추가·삭제·찾기', () => {
     // 가짜 서버는 경로의 대소문자를 가린다 — 실제 GitHub 처럼 정규 경로(full_name)를 돌려주게 한다
     server.on('GET /repos/ME/OLD', json(200, JSON.stringify({ id: 1, full_name: 'me/old', owner: { type: 'User' } })));
 
-    expect(await projects.addProjectChecked(' repo ', true)).toEqual({ added: false, present: false, message: '프로젝트 경로는 owner/repo 형식이어야 합니다.' });
-    expect(await projects.addProjectChecked(null, true)).toEqual({ added: false, present: false, message: '프로젝트 경로는 owner/repo 형식이어야 합니다.' });
+    expect(await projects.addProjectChecked(' repo ', true)).toEqual({
+      added: false,
+      present: false,
+      message: '프로젝트 경로는 owner/repo 형식이어야 합니다.',
+    });
+    expect(await projects.addProjectChecked(null, true)).toEqual({
+      added: false,
+      present: false,
+      message: '프로젝트 경로는 owner/repo 형식이어야 합니다.',
+    });
     expect(await projects.addProjectChecked('me/ghost', true)).toEqual({
       added: false,
       present: false,
       message: "GitHub 에서 'me/ghost' 를 찾지 못했습니다: GitHub 404 접근 불가(저장소 없음 또는 토큰 범위 밖): Not Found",
     });
-    expect(await projects.addProjectChecked('ME/OLD', true)).toEqual({ added: false, present: true, message: 'me/old 는 이미 대상 프로젝트입니다.' });
+    expect(await projects.addProjectChecked('ME/OLD', true)).toEqual({
+      added: false,
+      present: true,
+      message: 'me/old 는 이미 대상 프로젝트입니다.',
+    });
     expect(scans).toBe(0);
 
     // GitHub 가 알려 준 실제 경로(full_name)로 저장한다
@@ -617,7 +643,9 @@ describe('대상 프로젝트 — 하나씩 추가·삭제·찾기', () => {
     session(5, REVIEW_WAIT);
     session(6, FIXING, 'me/b');
 
-    expect(await projects.removeProject(' /ME/A/ ')).toBe('me/a 를 대상 프로젝트에서 뺐습니다. (현재 1개) 진행 중인 me/a#3, me/a#5 는 끝까지 진행됩니다(필요하면 중단).');
+    expect(await projects.removeProject(' /ME/A/ ')).toBe(
+      'me/a 를 대상 프로젝트에서 뺐습니다. (현재 1개) 진행 중인 me/a#3, me/a#5 는 끝까지 진행됩니다(필요하면 중단).',
+    );
     expect(stored()).toEqual(['me/b']);
 
     store('me/b', 'me/c');
@@ -640,7 +668,12 @@ describe('대상 프로젝트 — 하나씩 추가·삭제·찾기', () => {
   test('내 저장소 찾기: 목록을 못 읽으면 그 사유를 돌려준다', async () => {
     server.on(`${PAGE_KEY}1`, json(401, '{"message":"x"}'));
 
-    expect(await projects.findOwnRepo('me/mine')).toEqual({ found: false, path: null, archived: false, failure: 'GitHub 토큰이 유효하지 않거나 만료됐습니다.' });
+    expect(await projects.findOwnRepo('me/mine')).toEqual({
+      found: false,
+      path: null,
+      archived: false,
+      failure: 'GitHub 토큰이 유효하지 않거나 만료됐습니다.',
+    });
   });
 });
 
@@ -688,7 +721,10 @@ describe('대상 프로젝트 — 겹친 변경', () => {
 
 const branchOk = (name: string) => json(200, JSON.stringify({ name }));
 const repoWithDefault = (path: string, id: number, defaultBranch: string) =>
-  json(200, JSON.stringify({ id, full_name: path, default_branch: defaultBranch, html_url: `https://github.com/${path}`, owner: { type: 'User' } }));
+  json(
+    200,
+    JSON.stringify({ id, full_name: path, default_branch: defaultBranch, html_url: `https://github.com/${path}`, owner: { type: 'User' } }),
+  );
 
 describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () => {
   test('추가: develop → dev 순으로 찾아 개발 브랜치로 적어 둔다(스캔을 걸기 전에)', async () => {
@@ -822,10 +858,22 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     stubProject('me/app', 1);
     server.on('GET /repos/me/app/branches/develop', branchOk('develop'));
 
-    expect(await projects.saveSettings('other/x', { devBranch: 'develop' })).toEqual({ ok: false, result: "'other/x' 는 대상 프로젝트가 아닙니다." });
-    expect(await projects.saveSettings('me/app', { devBranch: 'nope' })).toEqual({ ok: false, result: "me/app 에 'nope' 브랜치가 없습니다." });
-    expect(await projects.saveSettings('me/app', { devBranch: 'a..b' })).toEqual({ ok: false, result: '브랜치 이름이 올바르지 않습니다: a..b' });
-    expect(await projects.saveSettings('me/app', { verifyCommand: 'a\nb' })).toEqual({ ok: false, result: '검사 명령은 한 줄, 500자까지입니다.' });
+    expect(await projects.saveSettings('other/x', { devBranch: 'develop' })).toEqual({
+      ok: false,
+      result: "'other/x' 는 대상 프로젝트가 아닙니다.",
+    });
+    expect(await projects.saveSettings('me/app', { devBranch: 'nope' })).toEqual({
+      ok: false,
+      result: "me/app 에 'nope' 브랜치가 없습니다.",
+    });
+    expect(await projects.saveSettings('me/app', { devBranch: 'a..b' })).toEqual({
+      ok: false,
+      result: '브랜치 이름이 올바르지 않습니다: a..b',
+    });
+    expect(await projects.saveSettings('me/app', { verifyCommand: 'a\nb' })).toEqual({
+      ok: false,
+      result: '검사 명령은 한 줄, 500자까지입니다.',
+    });
     expect(await projects.saveSettings('me/app', {})).toEqual({ ok: false, result: '바꿀 값이 없습니다.' });
 
     const ok = await projects.saveSettings('ME/APP', { devBranch: ' develop ', verifyCommand: './gradlew test' });
@@ -849,7 +897,11 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     // 화면은 칸 셋을 모두 보낸다 — 브랜치 둘은 그대로, 검사 명령만 바뀜
     const ok = await projects.saveSettings('me/app', { devBranch: ' develop ', deployBranch: 'release', verifyCommand: './gradlew test' });
     expect(ok.ok).toBe(true);
-    expect(projectSettingsOf(settings, 'me/app')).toEqual({ devBranch: 'develop', deployBranch: 'release', verifyCommand: './gradlew test' });
+    expect(projectSettingsOf(settings, 'me/app')).toEqual({
+      devBranch: 'develop',
+      deployBranch: 'release',
+      verifyCommand: './gradlew test',
+    });
     expect(server.requests.some((r) => r.pathAndQuery.includes('/branches/'))).toBe(false);
 
     // 바뀐 브랜치는 지금처럼 원격에 묻는다
@@ -874,7 +926,11 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     });
 
     expect(note).toBe('프로젝트 설정 1 · 거부 2');
-    expect(projectSettingsOf(settings, 'me/app')).toEqual({ devBranch: 'develop', deployBranch: 'release', verifyCommand: './gradlew test' });
+    expect(projectSettingsOf(settings, 'me/app')).toEqual({
+      devBranch: 'develop',
+      deployBranch: 'release',
+      verifyCommand: './gradlew test',
+    });
     expect(await projects.mergeBranchSettings({})).toBeNull();
     expect(await projects.mergeBranchSettings(['me/app'])).toBeNull();
   });
@@ -883,12 +939,19 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     store('me/app');
     stubProject('me/app', 1);
     expect(projects.mergeMethod('me/app')).toBeNull();
-    expect(await projects.saveSettings('me/app', { mergeMethod: 'ff' })).toEqual({ ok: false, result: '병합 방식은 auto·merge·squash·rebase 중 하나입니다.' });
+    expect(await projects.saveSettings('me/app', { mergeMethod: 'ff' })).toEqual({
+      ok: false,
+      result: '병합 방식은 auto·merge·squash·rebase 중 하나입니다.',
+    });
     expect((await projects.saveSettings('me/app', { mergeMethod: ' SQUASH ' })).ok).toBe(true);
     expect(projects.mergeMethod('Me/App')).toBe('squash');
     // 브랜치는 원격에 묻지 않고 병합 방식만 바꿀 수 있다
     expect(server.requests.some((r) => r.pathAndQuery.includes('/branches/'))).toBe(false);
-    writeProjectSettings(settings, 'me/app', { ...projectSettingsOf(settings, 'me/app'), devBranch: 'develop', verifyCommand: './gradlew test' });
+    writeProjectSettings(settings, 'me/app', {
+      ...projectSettingsOf(settings, 'me/app'),
+      devBranch: 'develop',
+      verifyCommand: './gradlew test',
+    });
     expect(projects.branchSettings()).toEqual({ 'me/app': { devBranch: 'develop', mergeMethod: 'squash' } });
 
     const note = await projects.mergeBranchSettings({
@@ -899,7 +962,9 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     expect(projectSettingsOf(settings, 'me/app')).toEqual({ devBranch: 'develop', verifyCommand: './gradlew test', mergeMethod: 'rebase' });
     // 틀린 병합 방식이 든 항목은 브랜치까지 통째로 거부한다
     server.on('GET /repos/me/app/branches/release', branchOk('release'));
-    expect(await projects.mergeBranchSettings({ 'me/app': { deployBranch: 'release', mergeMethod: 'auto' } })).toBe('프로젝트 설정 0 · 거부 1');
+    expect(await projects.mergeBranchSettings({ 'me/app': { deployBranch: 'release', mergeMethod: 'auto' } })).toBe(
+      '프로젝트 설정 0 · 거부 1',
+    );
     expect(projectSettingsOf(settings, 'me/app').deployBranch).toBeUndefined();
 
     expect((await projects.saveSettings('me/app', { mergeMethod: 'auto' })).ok).toBe(true);
@@ -913,7 +978,10 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     stubProject('me/app', 1);
     server.on('GET /repos/me/app/branches/develop', branchOk('develop'));
     expect(projects.autoMergeDeploy('me/app')).toBe(false);
-    expect(await projects.saveSettings('other/x', { autoMergeDeploy: true })).toEqual({ ok: false, result: "'other/x' 는 대상 프로젝트가 아닙니다." });
+    expect(await projects.saveSettings('other/x', { autoMergeDeploy: true })).toEqual({
+      ok: false,
+      result: "'other/x' 는 대상 프로젝트가 아닙니다.",
+    });
     expect(await projects.saveSettings('me/app', { autoMergeDeploy: null })).toEqual({ ok: false, result: '바꿀 값이 없습니다.' });
 
     expect((await projects.saveSettings('ME/APP', { autoMergeDeploy: true })).ok).toBe(true);
@@ -981,7 +1049,13 @@ describe('대상 프로젝트 — 개발·배포 브랜치(설계서 4절)', () 
     stubProject('me/app', 1);
     writeProjectSettings(settings, 'me/app', { devBranch: 'develop', autoMergeDeploy: true });
     const view = await projects.settingsView('me/app', () => null);
-    expect({ a: view.autoMergeDeploy, d: view.devBranchSaved, g: view.deployGuessed, deploy: view.deployBranch, error: view.error }).toEqual({
+    expect({
+      a: view.autoMergeDeploy,
+      d: view.devBranchSaved,
+      g: view.deployGuessed,
+      deploy: view.deployBranch,
+      error: view.error,
+    }).toEqual({
       a: true,
       d: true,
       g: true,
@@ -1014,8 +1088,12 @@ describe('대상 프로젝트 — 자동 병합 관문에 닿는 설정 변경(3
 
   test('projectPolicyChanges: 바뀐 브랜치·검사 명령·켬만, 명령의 글은 싣지 않는다', () => {
     expect(projectPolicyChanges({}, {})).toEqual([]);
-    expect(projectPolicyChanges({ devBranch: 'develop', mergeMethod: 'merge' }, { devBranch: 'develop', mergeMethod: 'squash' })).toEqual([]);
-    expect(projectPolicyChanges({}, { devBranch: 'develop', deployBranch: 'release', verifyCommand: 'echo 비밀', autoMergeDeploy: true })).toEqual([
+    expect(projectPolicyChanges({ devBranch: 'develop', mergeMethod: 'merge' }, { devBranch: 'develop', mergeMethod: 'squash' })).toEqual(
+      [],
+    );
+    expect(
+      projectPolicyChanges({}, { devBranch: 'develop', deployBranch: 'release', verifyCommand: 'echo 비밀', autoMergeDeploy: true }),
+    ).toEqual([
       '개발 브랜치 (기본 브랜치) → develop',
       '배포 브랜치 (자동) → release',
       '검사 명령 정함',

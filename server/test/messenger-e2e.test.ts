@@ -1,8 +1,9 @@
-import { type Listener, listen } from '@forgestead/agent-core/http/listen.ts';
-import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { listen, type Listener } from '@forgestead/agent-core/http/listen.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { createServices, type Services } from '../src/boot/services.ts';
 import { loadConfig } from '../src/config/config.ts';
@@ -56,7 +57,13 @@ class FakeBotApi {
     const id = this.#nextId++;
     this.#updates.push({
       update_id: id,
-      message: { message_id: id * 10, date: 1_700_000_000, from: { id: ME, is_bot: false, first_name: 'Kim' }, chat: { id: chat, type: 'private' }, text },
+      message: {
+        message_id: id * 10,
+        date: 1_700_000_000,
+        from: { id: ME, is_bot: false, first_name: 'Kim' },
+        chat: { id: chat, type: 'private' },
+        text,
+      },
     });
   }
 
@@ -152,10 +159,15 @@ describe('메신저 왕복(가짜 Bot API)', () => {
     expect(new Settings(database.db).get('messenger_cursor.telegram')).not.toBeNull();
 
     // 화면: 메신저 탭과 연동 카드
-    const notify = (await (await handler(new Request(`${base}/api/messenger-notify`))).json()) as { connected: boolean; kinds: { key: string; on: boolean }[] };
+    const notify = (await (await handler(new Request(`${base}/api/messenger-notify`))).json()) as {
+      connected: boolean;
+      kinds: { key: string; on: boolean }[];
+    };
     expect(notify.connected).toBe(true);
     expect(notify.kinds.map((k) => k.key)).toEqual(['issue', 'research', 'workspace', 'system']);
-    const platform = (await (await handler(new Request(`${base}/api/platform`))).json()) as { ports: { port: string; provider: string; details: Record<string, unknown> }[] };
+    const platform = (await (await handler(new Request(`${base}/api/platform`))).json()) as {
+      ports: { port: string; provider: string; details: Record<string, unknown> }[];
+    };
     expect(platform.ports[0]).toMatchObject({ port: 'messenger', provider: 'telegram' });
     expect(platform.ports[0]!.details.receiver).toBe('running');
     expect(JSON.stringify(platform)).not.toContain(TOKEN.split(':')[1]!); // 토큰은 화면 응답에 없다
@@ -186,7 +198,9 @@ describe('메신저 왕복(가짜 Bot API)', () => {
     const t0 = Date.now();
     await services.stop();
     expect(Date.now() - t0).toBeLessThan(5000);
-    const status = (await (await createHandler(loadConfig({}, new Map(), home), { routes: services.routes })(new Request('http://127.0.0.1:8777/api/platform'))).json()) as {
+    const status = (await (
+      await createHandler(loadConfig({}, new Map(), home), { routes: services.routes })(new Request('http://127.0.0.1:8777/api/platform'))
+    ).json()) as {
       ports: { details: Record<string, unknown> }[];
     };
     expect(status.ports[0]!.details.receiver).toBe('stopped');

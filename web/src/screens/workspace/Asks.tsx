@@ -11,7 +11,13 @@ export type AskAct = 'allow' | 'always' | 'deny';
  * 대화 영역과 따로 그린다 — 진행 표시가 2초마다 다시 그려져도 치던 거부 사유가 지워지지 않게(카드는 확인 id 로 구분한다).
  * 답한 카드는 부모가 바로 뺀다(두 번 누르거나 늦게 온 조회 응답으로 되살아나지 않게).
  */
-export function Asks({ pending, onDecide }: { readonly pending: readonly WorkspacePending[]; readonly onDecide: (id: number, act: AskAct, message: string) => void }) {
+export function Asks({
+  pending,
+  onDecide,
+}: {
+  readonly pending: readonly WorkspacePending[];
+  readonly onDecide: (id: number, act: AskAct, message: string) => void;
+}) {
   if (pending.length === 0) {
     return null;
   }
@@ -24,7 +30,13 @@ export function Asks({ pending, onDecide }: { readonly pending: readonly Workspa
   );
 }
 
-const AskCard = memo(function AskCard({ p, onDecide }: { readonly p: WorkspacePending; readonly onDecide: (id: number, act: AskAct, message: string) => void }) {
+const AskCard = memo(function AskCard({
+  p,
+  onDecide,
+}: {
+  readonly p: WorkspacePending;
+  readonly onDecide: (id: number, act: AskAct, message: string) => void;
+}) {
   const [msg, setMsg] = useState('');
   return (
     <div className="wask" data-ask={p.id}>
@@ -39,7 +51,13 @@ const AskCard = memo(function AskCard({ p, onDecide }: { readonly p: WorkspacePe
           <Check />
           허용
         </button>
-        <button type="button" className="btn sm" data-act="always" title={`이번 요청이 끝날 때까지 ${p.tool} 은(는) 다시 묻지 않습니다`} onClick={() => onDecide(p.id, 'always', '')}>
+        <button
+          type="button"
+          className="btn sm"
+          data-act="always"
+          title={`이번 요청이 끝날 때까지 ${p.tool} 은(는) 다시 묻지 않습니다`}
+          onClick={() => onDecide(p.id, 'always', '')}
+        >
           이번 요청은 {p.tool} 계속 허용
         </button>
         <input

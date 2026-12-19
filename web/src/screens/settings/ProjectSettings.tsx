@@ -139,7 +139,11 @@ export function ProjectSettings({ path, reload }: { readonly path: string; reado
           autoComplete="off"
           spellCheck={false}
           value={cmd}
-          placeholder={view?.envVerifyCommand ? `비우면 .env: ${view.envVerifyCommand}` : '비우면 .env 의 ISSUE_VERIFY_COMMANDS 또는 빌드 도구 자동 감지'}
+          placeholder={
+            view?.envVerifyCommand
+              ? `비우면 .env: ${view.envVerifyCommand}`
+              : '비우면 .env 의 ISSUE_VERIFY_COMMANDS 또는 빌드 도구 자동 감지'
+          }
           onChange={(e) => setCmd(e.target.value)}
         />
         <span className="hint">검증 단계의 빌드 명령(예: ./gradlew test) · 한 줄 · 구성 묶음에는 싣지 않습니다</span>
@@ -150,15 +154,23 @@ export function ProjectSettings({ path, reload }: { readonly path: string; reado
           <option value="squash">squash</option>
           <option value="rebase">rebase</option>
         </select>
-        <span className="hint">PR 뒤 자동화에서 「병합」할 때 · 저장소가 막아 둔 방식이면 병합이 거부됩니다(405) · 구성 묶음에 실립니다</span>
+        <span className="hint">
+          PR 뒤 자동화에서 「병합」할 때 · 저장소가 막아 둔 방식이면 병합이 거부됩니다(405) · 구성 묶음에 실립니다
+        </span>
         <label htmlFor="psAutoMergeDeploy">자동 병합</label>
         <label className="psChk">
-          <input type="checkbox" id="psAutoMergeDeploy" checked={amDeploy} disabled={view === null} onChange={(e) => setAmDeploy(e.target.checked)} />
+          <input
+            type="checkbox"
+            id="psAutoMergeDeploy"
+            checked={amDeploy}
+            disabled={view === null}
+            onChange={(e) => setAmDeploy(e.target.checked)}
+          />
           배포 브랜치로도 자동 병합
         </label>
         <span className="hint">
-          켜면 개발 브랜치와 배포 브랜치가 같은(또는 개발 브랜치를 정하지 않은) 저장소에서도 자동 병합합니다(설정 → 이슈 자동화의 자동 병합이 「켬」일 때) ·
-          hotfix 는 자동 병합하지 않습니다 · 기본 꺼짐 · 구성 묶음에 싣지 않습니다
+          켜면 개발 브랜치와 배포 브랜치가 같은(또는 개발 브랜치를 정하지 않은) 저장소에서도 자동 병합합니다(설정 → 이슈 자동화의 자동
+          병합이 「켬」일 때) · hotfix 는 자동 병합하지 않습니다 · 기본 꺼짐 · 구성 묶음에 싣지 않습니다
         </span>
       </div>
       {amNotes.length > 0 ? (
@@ -179,13 +191,7 @@ export function ProjectSettings({ path, reload }: { readonly path: string; reado
         </div>
       ) : null}
       <div className="row" style={{ justifyContent: 'flex-end' }}>
-        <button
-          type="button"
-          className="btn"
-          id="psSave"
-          disabled={saving || view === null}
-          onClick={() => void save(formValues())}
-        >
+        <button type="button" className="btn" id="psSave" disabled={saving || view === null} onClick={() => void save(formValues())}>
           저장
         </button>
       </div>

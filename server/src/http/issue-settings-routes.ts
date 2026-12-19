@@ -193,11 +193,17 @@ export function issueSettingsRoutes(d: IssueSettingsDeps): (app: Hono) => void {
         const value = params.requiredInt('value'); // 숫자가 아니면 400
         const ok = which === 'ciTimeoutMin' ? d.automation.setCiTimeoutMin(value) : d.automation.setCiFixMax(value);
         if (!ok) {
-          return c.json({ ok: false, result: which === 'ciTimeoutMin' ? 'CI 대기 상한은 5~1440분입니다.' : 'CI 수정 반복 상한은 0~10회입니다.' } satisfies ActionResult);
+          return c.json({
+            ok: false,
+            result: which === 'ciTimeoutMin' ? 'CI 대기 상한은 5~1440분입니다.' : 'CI 수정 반복 상한은 0~10회입니다.',
+          } satisfies ActionResult);
         }
         return c.json({
           ok: true,
-          result: which === 'ciTimeoutMin' ? `CI 대기 상한 ${value}분` : `CI 수정 반복 상한 ${value}회${value === 0 ? '(CI 가 실패하면 늘 사람에게)' : ''}`,
+          result:
+            which === 'ciTimeoutMin'
+              ? `CI 대기 상한 ${value}분`
+              : `CI 수정 반복 상한 ${value}회${value === 0 ? '(CI 가 실패하면 늘 사람에게)' : ''}`,
         } satisfies ActionResult);
       }
       if (which === 'reviewLevel') {
@@ -220,9 +226,15 @@ export function issueSettingsRoutes(d: IssueSettingsDeps): (app: Hono) => void {
       if (which === 'reviewFixMax') {
         const value = params.requiredInt('value'); // 숫자가 아니면 400
         if (!d.automation.setReviewFixMax(value)) {
-          return c.json({ ok: false, result: `리뷰 수정 반복 상한은 ${REVIEW_FIX_MAX.min}~${REVIEW_FIX_MAX.max}회입니다.` } satisfies ActionResult);
+          return c.json({
+            ok: false,
+            result: `리뷰 수정 반복 상한은 ${REVIEW_FIX_MAX.min}~${REVIEW_FIX_MAX.max}회입니다.`,
+          } satisfies ActionResult);
         }
-        return c.json({ ok: true, result: `리뷰 수정 반복 상한 ${value}회${value === 0 ? '(리뷰가 지적하면 늘 사람에게)' : ''}` } satisfies ActionResult);
+        return c.json({
+          ok: true,
+          result: `리뷰 수정 반복 상한 ${value}회${value === 0 ? '(리뷰가 지적하면 늘 사람에게)' : ''}`,
+        } satisfies ActionResult);
       }
 
       // ---- 자동 병합(3.7.0): 형 확인(400) → 화면에서 온 요청인지 → 저장 → 약해졌으면 정책 시각·알림(쓰기와 같은 동기 구간)
@@ -278,7 +290,10 @@ export function issueSettingsRoutes(d: IssueSettingsDeps): (app: Hono) => void {
         const before = parseRiskLines(d.automation.riskPaths());
         const saved = d.automation.setRiskPaths(text);
         if (!saved.ok) {
-          return c.json({ ok: false, result: `위험 경로를 저장하지 않았습니다(${saved.line}번째 줄): ${saved.why}` } satisfies ActionResult);
+          return c.json({
+            ok: false,
+            result: `위험 경로를 저장하지 않았습니다(${saved.line}번째 줄): ${saved.why}`,
+          } satisfies ActionResult);
         }
         let result = `위험 경로 저장 — 사용자 줄 ${saved.count}개(고정 목록과 함께 봅니다)`;
         if (saved.removed > 0 || saved.repaired) {

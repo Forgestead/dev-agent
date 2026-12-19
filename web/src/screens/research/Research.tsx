@@ -1,3 +1,5 @@
+import './research.css';
+
 import type { IssueEventView } from '@api/common.ts';
 import type { ResearchOverview, RoutineView } from '@api/lists.ts';
 import { RESEARCH_EVENT_BASE, type ResearchJobView } from '@api/research.ts';
@@ -18,7 +20,6 @@ import { AskForm } from './AskForm.tsx';
 import { Detail, type DetailActions } from './Detail.tsx';
 import { IssueDialog } from './IssueDialog.tsx';
 import { RoutineList, ThreadList } from './Lists.tsx';
-import './research.css';
 import { addEvent, hashId, issuedMap, issueProjects, mergeThread, STATE_KO, type ThreadData, workspaceDraft } from './view.ts';
 
 /**
@@ -246,7 +247,10 @@ export function Research({ hash }: ScreenProps) {
         }, RELOAD_DELAY_MS);
       }
       if (e.kind === 'STATE') {
-        toast(`#${e.sessionId - RESEARCH_EVENT_BASE} · ${STATE_KO[e.detail ?? ''] ?? e.message ?? ''}`, e.detail === 'FAILED' ? 'err' : e.detail === 'DONE' ? 'ok' : '');
+        toast(
+          `#${e.sessionId - RESEARCH_EVENT_BASE} · ${STATE_KO[e.detail ?? ''] ?? e.message ?? ''}`,
+          e.detail === 'FAILED' ? 'err' : e.detail === 'DONE' ? 'ok' : '',
+        );
       }
     } else if (e.kind === 'STATE' && e.sessionId < 2 * RESEARCH_EVENT_BASE) {
       // 다른 리서치의 변화만(플랫폼 관리·작업 공간은 20억 이상)
@@ -322,7 +326,10 @@ export function Research({ hash }: ScreenProps) {
               <Search size={30} />
             </div>
             <h3>스레드를 선택하거나 새 질문을 올리세요</h3>
-            <p>왼쪽에서 질문을 쓰고 대상 프로젝트를 고르면, 에이전트가 소스를 훑어 마크다운 문서로 정리합니다. 결과 아래에서 이어서 질문할 수 있습니다(같은 세션 재사용).</p>
+            <p>
+              왼쪽에서 질문을 쓰고 대상 프로젝트를 고르면, 에이전트가 소스를 훑어 마크다운 문서로 정리합니다. 결과 아래에서 이어서 질문할 수
+              있습니다(같은 세션 재사용).
+            </p>
           </div>
         ) : (
           <div id="detail" ref={detailRef}>

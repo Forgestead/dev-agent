@@ -53,7 +53,10 @@ function open(sel: HTMLSelectElement): void {
   const draw = () => {
     const kw = q === null ? '' : q.value.trim().toLowerCase();
     shown = opts.filter((o) => kw === '' || o.text.toLowerCase().includes(kw));
-    cur = Math.max(0, shown.findIndex((o) => o.index === sel.selectedIndex));
+    cur = Math.max(
+      0,
+      shown.findIndex((o) => o.index === sel.selectedIndex),
+    );
     list.replaceChildren(
       ...(shown.length
         ? shown.map((o, i) => {

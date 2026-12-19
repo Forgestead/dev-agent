@@ -33,7 +33,10 @@ export const generalStages = (all: readonly string[]): string[] => all.filter((k
  * 스킬의 단계 이름표: 일반 단계를 모두 가졌으면 「전 단계」 하나로 줄이고, 고른 스킬만 적용되는 단계(PR 리뷰 규칙)는 따로 단다.
  * `all` 은 서버가 아는 단계 전부(`SkillList.stages`).
  */
-export function stageBadges(skill: readonly string[], all: readonly string[]): { readonly everywhere: boolean; readonly keys: readonly string[] } {
+export function stageBadges(
+  skill: readonly string[],
+  all: readonly string[],
+): { readonly everywhere: boolean; readonly keys: readonly string[] } {
   const general = generalStages(all);
   const everywhere = general.length > 0 && general.every((k) => skill.includes(k));
   return { everywhere, keys: everywhere ? skill.filter((k) => PICK_ONLY.has(k)) : [...skill] };
@@ -144,8 +147,14 @@ export function SkillsCard({ reload }: { readonly reload: number }) {
         <span className="ic">
           <Book />
         </span>
-        스킬<span className="sp" />
-        <button type="button" className="btn sm" title="지워서 없는 기본 스킬만 다시 넣습니다. 있는 스킬은 그대로 둡니다." onClick={() => void defaults()}>
+        스킬
+        <span className="sp" />
+        <button
+          type="button"
+          className="btn sm"
+          title="지워서 없는 기본 스킬만 다시 넣습니다. 있는 스킬은 그대로 둡니다."
+          onClick={() => void defaults()}
+        >
           기본 스킬 다시 넣기
         </button>
         <button type="button" className="btn sm" onClick={() => edit(null)}>
@@ -158,7 +167,9 @@ export function SkillsCard({ reload }: { readonly reload: number }) {
         ) : data === 'failed' ? (
           <div className="hint">조회 실패</div>
         ) : data.skills.length === 0 ? (
-          <div className="hint">등록된 스킬이 없습니다. 팀 코딩 규칙, 커밋 규칙, 조사 문서 양식 같은 반복 지침을 올려 두면 에이전트가 따릅니다.</div>
+          <div className="hint">
+            등록된 스킬이 없습니다. 팀 코딩 규칙, 커밋 규칙, 조사 문서 양식 같은 반복 지침을 올려 두면 에이전트가 따릅니다.
+          </div>
         ) : (
           data.skills.map((x) => {
             const b = stageBadges(x.stages, stages);
@@ -221,7 +232,8 @@ export function SkillsCard({ reload }: { readonly reload: number }) {
         </div>
         <div>
           <span className="l">
-            적용 단계 (모두 끄면 전 단계 — 작업 공간·플랫폼 관리 세션 포함{stages.includes('review') ? '. 「PR 리뷰 규칙」은 전 단계에 들지 않고, 켠 스킬만 PR 리뷰의 맞춤 규칙이 됩니다' : ''})
+            적용 단계 (모두 끄면 전 단계 — 작업 공간·플랫폼 관리 세션 포함
+            {stages.includes('review') ? '. 「PR 리뷰 규칙」은 전 단계에 들지 않고, 켠 스킬만 PR 리뷰의 맞춤 규칙이 됩니다' : ''})
           </span>
           <div className="chk" id="sfStages">
             {stages.map((k) => (
@@ -231,7 +243,13 @@ export function SkillsCard({ reload }: { readonly reload: number }) {
                   value={k}
                   checked={form?.stages.includes(k) ?? false}
                   onChange={(e) =>
-                    form !== null && setForm({ ...form, stages: e.target.checked ? [...form.stages, k].filter((v, i, a) => a.indexOf(v) === i) : form.stages.filter((v) => v !== k) })
+                    form !== null &&
+                    setForm({
+                      ...form,
+                      stages: e.target.checked
+                        ? [...form.stages, k].filter((v, i, a) => a.indexOf(v) === i)
+                        : form.stages.filter((v) => v !== k),
+                    })
                   }
                 />{' '}
                 {STAGE_NAMES[k] ?? k}
@@ -254,7 +272,13 @@ export function SkillsCard({ reload }: { readonly reload: number }) {
         </div>
         <div className="acts">
           <label className="hint" style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
-            <input type="checkbox" id="sfEnabled" checked={form?.enabled ?? true} onChange={(e) => form !== null && setForm({ ...form, enabled: e.target.checked })} /> 사용
+            <input
+              type="checkbox"
+              id="sfEnabled"
+              checked={form?.enabled ?? true}
+              onChange={(e) => form !== null && setForm({ ...form, enabled: e.target.checked })}
+            />{' '}
+            사용
           </label>
           <span className="hint" id="sfChars">
             {chars.toLocaleString()}자{chars > INLINE_MAX ? ' · 길어서 파일 참조로 실립니다' : ''}
@@ -269,8 +293,9 @@ export function SkillsCard({ reload }: { readonly reload: number }) {
         </div>
       </div>
       <div className="hint" style={{ marginTop: 8 }}>
-        스킬은 이슈 에이전트·리서치·작업 공간·플랫폼 관리 세션의 시스템 프롬프트에 실리는 재사용 지침입니다(작업 공간은 등록 창에서 따로 고를 수도 있습니다). 저장하면 다음 실행부터 반영됩니다(재시작 불필요).
-        처음에 들어 있는 기본 스킬(<code>regression-test</code>, <code>new-dependency</code>)도 팀 기준에 맞게 고치거나 꺼도 됩니다.
+        스킬은 이슈 에이전트·리서치·작업 공간·플랫폼 관리 세션의 시스템 프롬프트에 실리는 재사용 지침입니다(작업 공간은 등록 창에서 따로
+        고를 수도 있습니다). 저장하면 다음 실행부터 반영됩니다(재시작 불필요). 처음에 들어 있는 기본 스킬(<code>regression-test</code>,{' '}
+        <code>new-dependency</code>)도 팀 기준에 맞게 고치거나 꺼도 됩니다.
         {stages.includes('review')
           ? ' 「PR 리뷰 규칙」 단계를 켠 스킬은 프롬프트에 실리는 지침이 아니라, PR 뒤 자동화의 리뷰가 그 본문에 비추어 PR 의 변경을 한 번 더 보는 맞춤 규칙입니다(여럿이면 이어 붙여 6,000자까지).'
           : ''}

@@ -73,7 +73,14 @@ export class Notifications {
       const body = n.body === null || n.body.trim() === '' ? null : cut(n.body.trim(), BODY_MAX);
       this.#db
         .insert(notification)
-        .values({ kind: n.kind, level: n.level, title: cut(n.title.trim(), TITLE_MAX), body, link: n.link, createdAt: new Date(this.#now()) })
+        .values({
+          kind: n.kind,
+          level: n.level,
+          title: cut(n.title.trim(), TITLE_MAX),
+          body,
+          link: n.link,
+          createdAt: new Date(this.#now()),
+        })
         .run();
       this.#cache = null;
       if (++this.#sinceInsert >= PRUNE_EVERY) {

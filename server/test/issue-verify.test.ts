@@ -1,11 +1,21 @@
-import { isWindows, shellLine } from '@forgestead/agent-core/platform/os.ts';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { isWindows, shellLine } from '@forgestead/agent-core/platform/os.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+
 import type { VerifyConfig } from '../src/config/issue.ts';
-import { type Check, VerifyService, type VerifyServiceOptions, allOk, anyCheckPassed, checkStatus, parseVerdict, report } from '../src/issue/verify.ts';
+import {
+  allOk,
+  anyCheckPassed,
+  type Check,
+  checkStatus,
+  parseVerdict,
+  report,
+  VerifyService,
+  type VerifyServiceOptions,
+} from '../src/issue/verify.ts';
 
 /**
  * 검증 단계의 판정 해석·빌드 명령 선택·보고서 글·리뷰어 프롬프트, 그리고 검사 명령 실행(성공·실패·상한·중단).
@@ -23,7 +33,10 @@ afterEach(() => {
 });
 
 function svc(commands: string, verify: Partial<VerifyConfig> = {}, options: VerifyServiceOptions = {}): VerifyService {
-  return new VerifyService({ enabled: true, maxRetries: 2, reviewer: true, commandTimeoutMs: 60_000, commands, tools: ['Read'], ...verify }, options);
+  return new VerifyService(
+    { enabled: true, maxRetries: 2, reviewer: true, commandTimeoutMs: 60_000, commands, tools: ['Read'], ...verify },
+    options,
+  );
 }
 
 /** 셸 한 줄에 넣을 bun. 따옴표를 쓰지 않는다(cmd 와 sh 의 따옴표 규칙이 다르다) — 경로에 공백이 있으면 PATH 의 bun. */
@@ -150,7 +163,13 @@ describe('빌드 명령 선택', () => {
 describe('보고서 글', () => {
   const checks: Check[] = [
     { name: 'JS 문법(node --check) 2개', ok: false, skipped: false, output: 'OK   a.js\nFAIL b.js\n    SyntaxError', elapsedMs: 2_999 },
-    { name: 'JSP 컴파일 1개', ok: true, skipped: true, output: 'JSP 컴파일 검사는 제공하지 않아 건너뜀 — 리뷰어가 코드로 확인', elapsedMs: 0 },
+    {
+      name: 'JSP 컴파일 1개',
+      ok: true,
+      skipped: true,
+      output: 'JSP 컴파일 검사는 제공하지 않아 건너뜀 — 리뷰어가 코드로 확인',
+      elapsedMs: 0,
+    },
     { name: '빌드: mvn -o', ok: true, skipped: false, output: 'done', elapsedMs: 61_000 },
   ];
 
@@ -212,7 +231,15 @@ describe('리뷰어 프롬프트', () => {
   ].join('\n');
 
   test('이슈·설계·수정 보고·검사 결과·diff 를 차례로 싣는다', () => {
-    const checks: Check[] = [{ name: '빌드', ok: true, skipped: true, output: '빌드 명령을 정하지 못해 건너뜀(.env 의 ISSUE_VERIFY_COMMANDS 에 지정 가능)', elapsedMs: 0 }];
+    const checks: Check[] = [
+      {
+        name: '빌드',
+        ok: true,
+        skipped: true,
+        output: '빌드 명령을 정하지 못해 건너뜀(.env 의 ISSUE_VERIFY_COMMANDS 에 지정 가능)',
+        elapsedMs: 0,
+      },
+    ];
     expect(svc('').reviewerPrompt(session, '로그인하면 500', 'diff --git a/x b/x', checks, 2)).toBe(
       [
         '다음 이슈를 고친 변경이 이슈를 실제로 해결하는지, 회귀 위험은 없는지 독립적으로 검증하세요(검증 2회차).',
@@ -280,8 +307,20 @@ describe('바뀐 파일에 따른 검사', () => {
     const changed = ['web/a.jsp', 'web/B.JSP', 'web/lib/jquery.js', 'web/vendor.min.js', 'gone.js', 'gone.jsp', 'readme.md', 'web'];
     const checks = await svc('').runChecks(wt, 'grp/repo', changed, () => false);
     expect(checks).toEqual([
-      { name: 'JSP 컴파일 2개', ok: true, skipped: true, output: 'JSP 컴파일 검사는 제공하지 않아 건너뜀 — 리뷰어가 코드로 확인', elapsedMs: 0 },
-      { name: '빌드', ok: true, skipped: true, output: '빌드 명령을 정하지 못해 건너뜀(설정 → 대상 프로젝트의 검사 명령 또는 .env 의 ISSUE_VERIFY_COMMANDS 에 지정 가능)', elapsedMs: 0 },
+      {
+        name: 'JSP 컴파일 2개',
+        ok: true,
+        skipped: true,
+        output: 'JSP 컴파일 검사는 제공하지 않아 건너뜀 — 리뷰어가 코드로 확인',
+        elapsedMs: 0,
+      },
+      {
+        name: '빌드',
+        ok: true,
+        skipped: true,
+        output: '빌드 명령을 정하지 못해 건너뜀(설정 → 대상 프로젝트의 검사 명령 또는 .env 의 ISSUE_VERIFY_COMMANDS 에 지정 가능)',
+        elapsedMs: 0,
+      },
     ]);
     expect(allOk(checks)).toBe(true);
     expect(report(checks)).toBe(
@@ -298,7 +337,12 @@ describe('바뀐 파일에 따른 검사', () => {
       writeFileSync(join(wt, dir, 'ok.js'), 'const a = 1;\n');
       writeFileSync(join(wt, dir, 'bad.js'), 'const a = ;\n');
       writeFileSync(join(wt, dir, 'vendor.min.js'), 'garbage((( '); // min 은 제외
-      const checks = await svc('').runChecks(wt, 'grp/repo', [`${dir}/ok.js`, `${dir}/bad.js`, `${dir}/vendor.min.js`, 'deleted.js'], () => false);
+      const checks = await svc('').runChecks(
+        wt,
+        'grp/repo',
+        [`${dir}/ok.js`, `${dir}/bad.js`, `${dir}/vendor.min.js`, 'deleted.js'],
+        () => false,
+      );
       expect(checks.length).toBe(2);
       const js = checks[0]!;
       expect(js.name).toBe('JS 문법(node --check) 2개');
@@ -460,24 +504,28 @@ describe('검사 명령 실행', () => {
   }, 30_000);
 
   // Windows 는 cmd 를 거치므로 도구가 없으면 cmd 가 실패(종료 코드 1)로 알린다
-  test.skipIf(isWindows())('명령을 찾지 못하면 건너뜀으로 적는다', async () => {
-    writeFileSync(join(wt, 'pom.xml'), '<project/>');
-    const saved = process.env.PATH;
-    process.env.PATH = join(wt, 'no-tools');
-    try {
-      const checks = await svc('').runChecks(wt, 'grp/repo', [], () => false);
-      expect(checks.length).toBe(1);
-      const c = checks[0]!;
-      expect(c.name).toBe('빌드: mvn -o -q -B -DskipTests -Dmaven.test.skip=true compile');
-      expect(c.ok).toBe(true);
-      expect(c.skipped).toBe(true);
-      expect(c.output.startsWith('실행 불가(')).toBe(true);
-      expect(c.output.endsWith(') — 건너뜀')).toBe(true);
-      expect(report(checks)).toBe(`- [SKIP] ${c.name}\n    ${c.output}`);
-    } finally {
-      restoreEnv('PATH', saved);
-    }
-  }, 30_000);
+  test.skipIf(isWindows())(
+    '명령을 찾지 못하면 건너뜀으로 적는다',
+    async () => {
+      writeFileSync(join(wt, 'pom.xml'), '<project/>');
+      const saved = process.env.PATH;
+      process.env.PATH = join(wt, 'no-tools');
+      try {
+        const checks = await svc('').runChecks(wt, 'grp/repo', [], () => false);
+        expect(checks.length).toBe(1);
+        const c = checks[0]!;
+        expect(c.name).toBe('빌드: mvn -o -q -B -DskipTests -Dmaven.test.skip=true compile');
+        expect(c.ok).toBe(true);
+        expect(c.skipped).toBe(true);
+        expect(c.output.startsWith('실행 불가(')).toBe(true);
+        expect(c.output.endsWith(') — 건너뜀')).toBe(true);
+        expect(report(checks)).toBe(`- [SKIP] ${c.name}\n    ${c.output}`);
+      } finally {
+        restoreEnv('PATH', saved);
+      }
+    },
+    30_000,
+  );
 });
 
 function restoreEnv(key: string, value: string | undefined): void {

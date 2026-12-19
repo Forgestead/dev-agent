@@ -1,19 +1,19 @@
-import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+
 import { githubConfig } from '../src/config/github.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { botSetting } from '../src/db/schema.ts';
-import type { GitHubProbe } from '../src/ops/github-check.ts';
 import {
   blockedReadRoots,
-  DOCTOR_TTL_MS,
-  Doctor,
-  type DoctorDeps,
   databaseCheck,
+  Doctor,
+  DOCTOR_TTL_MS,
+  type DoctorDeps,
   firstLine,
   gitBashCheck,
   legacyEnvCheck,
@@ -26,8 +26,14 @@ import {
   toolCheck,
   workDirCheck,
 } from '../src/ops/doctor.ts';
+import type { GitHubProbe } from '../src/ops/github-check.ts';
 
-const health = (provider: string, status: PortHealth['status'], summary: string, details: Record<string, unknown> = {}): PortHealth => ({ provider, status, summary, details });
+const health = (provider: string, status: PortHealth['status'], summary: string, details: Record<string, unknown> = {}): PortHealth => ({
+  provider,
+  status,
+  summary,
+  details,
+});
 
 let root: string;
 let database: AppDatabase;
@@ -195,7 +201,12 @@ describe('설치 점검 — 항목', () => {
 
   test('도구: 버전이 나오면 ok, 아니면 정한 상태와 안내', async () => {
     const { run, calls } = runner({ git: 'git version 2.50.1' });
-    expect(await toolCheck(run, 'git', 'Git', ['git', '--version'], 'fail', '설치')).toEqual({ key: 'git', name: 'Git', status: 'ok', detail: 'git version 2.50.1' });
+    expect(await toolCheck(run, 'git', 'Git', ['git', '--version'], 'fail', '설치')).toEqual({
+      key: 'git',
+      name: 'Git',
+      status: 'ok',
+      detail: 'git version 2.50.1',
+    });
     expect(await toolCheck(run, 'node', 'Node.js', ['node', '--version'], 'warn', '설치하세요')).toEqual({
       key: 'node',
       name: 'Node.js',
@@ -247,7 +258,12 @@ describe('설치 점검 — 항목', () => {
         return true;
       },
     };
-    expect(await reviewCheck(agent, false)).toEqual({ key: 'review', name: 'PR 리뷰', status: 'off', detail: 'PR 뒤 자동화의 리뷰가 꺼져 있음' });
+    expect(await reviewCheck(agent, false)).toEqual({
+      key: 'review',
+      name: 'PR 리뷰',
+      status: 'off',
+      detail: 'PR 뒤 자동화의 리뷰가 꺼져 있음',
+    });
     expect(asked).toBe(0);
     expect(await reviewCheck(agent, true)).toEqual({ key: 'review', name: 'PR 리뷰', status: 'ok', detail: '/code-review 사용 가능' });
     expect(asked).toBe(1);
@@ -270,11 +286,17 @@ describe('설치 점검 — 항목', () => {
   test('PR 리뷰: 설치된 Claude Code 의 major·minor 가 감지기의 기준 버전과 다르면 설명에 알린다(patch 차이는 조용히)', async () => {
     const agent = (cliVersion: string | undefined, expectedCliVersion: string | undefined) => ({
       reviewSupport: async () => true,
-      health: () => health('claude-agent-sdk', 'ok', '대기', { ...(cliVersion ? { cliVersion } : {}), ...(expectedCliVersion ? { expectedCliVersion } : {}) }),
+      health: () =>
+        health('claude-agent-sdk', 'ok', '대기', {
+          ...(cliVersion ? { cliVersion } : {}),
+          ...(expectedCliVersion ? { expectedCliVersion } : {}),
+        }),
     });
     const differs = await reviewCheck(agent('2.2.3', '2.1.336'), true);
     expect(differs.status).toBe('ok');
-    expect(differs.detail).toBe('/code-review 사용 가능 · Claude Code 2.2.3 — 감지기는 2.1.336 기준입니다. 리뷰가 「온전하지 않음」으로 끝나면 버전을 맞추세요');
+    expect(differs.detail).toBe(
+      '/code-review 사용 가능 · Claude Code 2.2.3 — 감지기는 2.1.336 기준입니다. 리뷰가 「온전하지 않음」으로 끝나면 버전을 맞추세요',
+    );
     expect('hint' in differs).toBe(false);
     expect((await reviewCheck(agent('3.0.0', '2.1.336'), true)).detail).toContain('Claude Code 3.0.0 — 감지기는 2.1.336 기준');
     expect((await reviewCheck(agent('2.0.99', '2.1.336'), true)).detail).toContain('Claude Code 2.0.99 — 감지기는 2.1.336 기준');
@@ -359,7 +381,19 @@ describe('설치 점검 — 전체', () => {
     writeFileSync(join(root, '.env'), 'GITLAB_ENABLED=true\nGITHUB_TOKEN=secret-token-value\n');
     const r = await new Doctor(deps()).report();
     expect(Object.keys(r)).toEqual(['status', 'fail', 'warn', 'total', 'checks', 'envFile']);
-    expect(r.checks.map((c) => c.key)).toEqual(['runtime', 'db', 'agent', 'login', 'git', 'messenger', 'github', 'review', 'legacyEnv', 'workdir', 'node']);
+    expect(r.checks.map((c) => c.key)).toEqual([
+      'runtime',
+      'db',
+      'agent',
+      'login',
+      'git',
+      'messenger',
+      'github',
+      'review',
+      'legacyEnv',
+      'workdir',
+      'node',
+    ]);
     expect(r.envFile).toBe(join(root, '.env'));
     const by = Object.fromEntries(r.checks.map((c) => [c.key, c]));
     expect(by.runtime!.detail).toBe(`Linux · Bun ${Bun.version} · 홈 ${root}`);
@@ -420,7 +454,9 @@ describe('설치 점검 — 전체', () => {
 
   test('Windows 면 Git Bash 를 마지막에 더하고, Git 이 없으면 fail', async () => {
     // 로그인 파일은 기본 위치(~/.claude)를 본다 — Windows 는 그 파일이 유일한 저장소라 없으면 fail
-    const r = await new Doctor(deps({ os: 'Windows', credentialsFile: null, run: runner({}).run, osEnv: { CLAUDE_CODE_GIT_BASH_PATH: join(root, 'bash.exe') } })).report();
+    const r = await new Doctor(
+      deps({ os: 'Windows', credentialsFile: null, run: runner({}).run, osEnv: { CLAUDE_CODE_GIT_BASH_PATH: join(root, 'bash.exe') } }),
+    ).report();
     expect(r.checks.map((c) => c.key).at(-1)).toBe('bash');
     expect(r.checks.find((c) => c.key === 'bash')!.status).toBe('warn');
     const git = r.checks.find((c) => c.key === 'git')!;

@@ -98,13 +98,29 @@ export function NewIssueDialog({
       <label className="l" htmlFor="niTitle">
         제목
       </label>
-      <input className="in" id="niTitle" ref={titleRef} maxLength={255} autoComplete="off" placeholder="무엇을 고치거나 만들지 한 줄로" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input
+        className="in"
+        id="niTitle"
+        ref={titleRef}
+        maxLength={255}
+        autoComplete="off"
+        placeholder="무엇을 고치거나 만들지 한 줄로"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
       <label className="l" htmlFor="niBody">
         내용
       </label>
-      <textarea className="in" id="niBody" placeholder="현상, 기대 동작, 재현 방법, 참고할 화면·파일 등 (마크다운)" value={body} onChange={(e) => setBody(e.target.value)} />
+      <textarea
+        className="in"
+        id="niBody"
+        placeholder="현상, 기대 동작, 재현 방법, 참고할 화면·파일 등 (마크다운)"
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+      />
       <label className="chk">
-        <input type="checkbox" id="niStart" checked={start} onChange={(e) => setStart(e.target.checked)} /> <span>등록 후 에이전트가 바로 시작</span>
+        <input type="checkbox" id="niStart" checked={start} onChange={(e) => setStart(e.target.checked)} />{' '}
+        <span>등록 후 에이전트가 바로 시작</span>
       </label>
       <div className="btns">
         <button type="button" className="btn" onClick={() => dlg.current?.close()}>

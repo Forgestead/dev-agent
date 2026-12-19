@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { HOME_PATH, SCREENS, screenOf } from '../src/api/screens.ts';
+import { describe, expect, test } from 'bun:test';
+
+import { HOME_PATH, screenOf, SCREENS } from '../src/api/screens.ts';
 
 const API_DIR = join(import.meta.dir, '../src/api');
 const IMPORT_SPEC = /\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm;
@@ -88,8 +89,17 @@ describe('화면 목록', () => {
     const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // `/platform` 은 `/api/platform`·`../platform/x.ts`·`src/platform/` 같은 줄에도 글자로 들어 있다 — 앞(`/api`)과 뒤(이어지는 경로·확장자)에 경계를 둔다.
     // 앞에 낱말 글자를 막지 않는다: 호스트·포트를 박은 주소(`http://127.0.0.1:8777/platform`)도 잡아야 한다
-    const old = new RegExp(SCREENS.flatMap((s) => s.pages).map((p) => `(?<!/api)${escape(p)}(?![\\w/.-])`).join('|'));
-    for (const hit of ["'http://127.0.0.1:8777/platform'", "'http://localhost:8777/agent.html#s=1'", '`${base}/platform`', "'/platform.html'"]) {
+    const old = new RegExp(
+      SCREENS.flatMap((s) => s.pages)
+        .map((p) => `(?<!/api)${escape(p)}(?![\\w/.-])`)
+        .join('|'),
+    );
+    for (const hit of [
+      "'http://127.0.0.1:8777/platform'",
+      "'http://localhost:8777/agent.html#s=1'",
+      '`${base}/platform`',
+      "'/platform.html'",
+    ]) {
       expect(old.test(hit)).toBe(true);
     }
     for (const miss of ["api('/api/platform')", "from '../platform/port-health.ts'", "'src/platform/os.ts'", "'./platform-routes.ts'"]) {

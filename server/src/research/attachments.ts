@@ -1,7 +1,8 @@
-import { log } from '@forgestead/agent-core/log.ts';
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 
 /**
  * 질문에 붙이는 이미지(화면 캡처·다이어그램). 에이전트 작업 디렉터리 아래 `research-attach/` 에 파일로 둔다:

@@ -157,7 +157,8 @@ export function AskForm({
     }
   };
 
-  const hint = options === null ? '읽기 전용' : options.enabled ? `읽기 전용 · 상한 ${options.timeoutMin}분/${options.maxTurns}턴` : '리서치 꺼짐';
+  const hint =
+    options === null ? '읽기 전용' : options.enabled ? `읽기 전용 · 상한 ${options.timeoutMin}분/${options.maxTurns}턴` : '리서치 꺼짐';
   return (
     <div className={`ask ${ask.open ? '' : 'shut'}`} id="ask">
       <div className="askhd" onClick={toggleOpen} title="접기/펴기">
@@ -165,7 +166,10 @@ export function AskForm({
         <span className="chev">▾</span>
       </div>
       <div className="askbody">
-        <div className="lbl" title="여러 개를 고를 수 있습니다(번호 1 이 작업 디렉터리). 「프로젝트 추가」로 고르고, 칩의 브랜치 칸을 눌러 브랜치를 바꾸고, × 로 뺍니다.">
+        <div
+          className="lbl"
+          title="여러 개를 고를 수 있습니다(번호 1 이 작업 디렉터리). 「프로젝트 추가」로 고르고, 칩의 브랜치 칸을 눌러 브랜치를 바꾸고, × 로 뺍니다."
+        >
           프로젝트 · 브랜치
         </div>
         <ProjectChips ask={ask} />
@@ -197,7 +201,10 @@ export function AskForm({
               </option>
             ))}
           </select>
-          <label className="tg" title="독립 검증자(테스트 모델, 새 세션)가 문서를 소스와 대조합니다. 틀린 곳이 있으면 작성 세션이 한 번 고쳐 씁니다. 토큰이 더 듭니다.">
+          <label
+            className="tg"
+            title="독립 검증자(테스트 모델, 새 세션)가 문서를 소스와 대조합니다. 틀린 곳이 있으면 작성 세션이 한 번 고쳐 씁니다. 토큰이 더 듭니다."
+          >
             <input type="checkbox" id="vfy" checked={ask.verify} onChange={(e) => ask.setVerify(e.target.checked)} />
             <span>2차 검증</span>
           </label>
@@ -210,7 +217,13 @@ export function AskForm({
           </label>
         </div>
         <div className="foot">
-          <div className="hint" id="askHint" title={options !== null && !options.enabled ? '리서치 워크플로우가 꺼져 있습니다(research.enabled / issue.enabled).' : HINT_TITLE}>
+          <div
+            className="hint"
+            id="askHint"
+            title={
+              options !== null && !options.enabled ? '리서치 워크플로우가 꺼져 있습니다(research.enabled / issue.enabled).' : HINT_TITLE
+            }
+          >
             {hint}
           </div>
           <button
@@ -272,7 +285,11 @@ export function AskForm({
             ))}
           </div>
           <div className="foot">
-            <label className="hint" style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer', flex: 1 }} title="완료되면 자기방에 [질의] 알림을 보냅니다(메신저 연결 시)">
+            <label
+              className="hint"
+              style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer', flex: 1 }}
+              title="완료되면 자기방에 [질의] 알림을 보냅니다(메신저 연결 시)"
+            >
               <input
                 type="checkbox"
                 id="rfNotify"
@@ -292,7 +309,8 @@ export function AskForm({
             </button>
           </div>
           <div className="hint" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-            위의 질문·프로젝트·모델·검증 설정 그대로 예약합니다. 요일을 고르지 않으면 매일. 그 시각에 꺼져 있었다면 같은 날 켜질 때 한 번 실행합니다.
+            위의 질문·프로젝트·모델·검증 설정 그대로 예약합니다. 요일을 고르지 않으면 매일. 그 시각에 꺼져 있었다면 같은 날 켜질 때 한 번
+            실행합니다.
           </div>
         </div>
       </div>

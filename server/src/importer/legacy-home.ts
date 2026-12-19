@@ -1,12 +1,13 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createConnection } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
 import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
 import { listen } from '@forgestead/agent-core/http/listen.ts';
 import { capture } from '@forgestead/agent-core/platform/capture.ts';
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { isWindows } from '@forgestead/agent-core/platform/os.ts';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { createConnection } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 
 import { ENV_FILE } from '../boot/env-template.ts';
 import { ImportError } from './importer.ts';
@@ -57,7 +58,9 @@ export function resolveSource(arg: string, cwd: string): LegacySource {
     return urlSource(text, null);
   }
   if (/^jdbc:/i.test(text)) {
-    throw new ImportError('jdbc: 주소 대신 postgres://사용자@호스트:포트/DB 형식으로 주거나, 옛 홈 폴더를 주세요(비밀번호는 PGPASSWORD 환경변수로).');
+    throw new ImportError(
+      'jdbc: 주소 대신 postgres://사용자@호스트:포트/DB 형식으로 주거나, 옛 홈 폴더를 주세요(비밀번호는 PGPASSWORD 환경변수로).',
+    );
   }
   const home = resolve(cwd, text);
   if (!isDirectory(home)) {
@@ -71,9 +74,10 @@ export function resolveSource(arg: string, cwd: string): LegacySource {
   }
   const dataDir = join(home, EMBEDDED_DATA_DIR);
   if (!existsSync(join(dataDir, 'PG_VERSION'))) {
-    const hint = (env.get('DB_USERNAME') ?? '').trim() !== ''
-      ? ' .env 에 DB_URL 이 없지만 DB_USERNAME 이 있습니다 — 서버 배포처럼 DB 주소를 기동 때 만들었다면 postgres://사용자@호스트:포트/DB 로 직접 주세요(비밀번호는 PGPASSWORD).'
-      : ' Java 판을 실행하던 폴더(.env 와 pgdata-embedded 가 있는 곳)를 주세요.';
+    const hint =
+      (env.get('DB_USERNAME') ?? '').trim() !== ''
+        ? ' .env 에 DB_URL 이 없지만 DB_USERNAME 이 있습니다 — 서버 배포처럼 DB 주소를 기동 때 만들었다면 postgres://사용자@호스트:포트/DB 로 직접 주세요(비밀번호는 PGPASSWORD).'
+        : ' Java 판을 실행하던 폴더(.env 와 pgdata-embedded 가 있는 곳)를 주세요.';
     throw new ImportError(`옛 DB 를 찾지 못했습니다(${dataDir} 가 없습니다).${hint}`);
   }
   return {
@@ -94,7 +98,9 @@ function urlSource(url: string, adminPort: number | null): LegacySource {
     u = new URL(url);
     password = decodePart(u.password, '비밀번호');
   } catch (e) {
-    throw new ImportError(e instanceof TypeError ? 'DB 주소를 읽지 못했습니다(형식: postgres://사용자@호스트:포트/DB).' : (e as Error).message);
+    throw new ImportError(
+      e instanceof TypeError ? 'DB 주소를 읽지 못했습니다(형식: postgres://사용자@호스트:포트/DB).' : (e as Error).message,
+    );
   }
   const shown = new URL(url);
   if (shown.password !== '') {
@@ -157,7 +163,8 @@ export async function withEmbeddedServer<T>(
   const logFile = join(scratch, 'postgres.log');
   const port = freePort();
   const options = [`-p ${port}`, '-c listen_addresses=127.0.0.1', ...(isWindows() ? [] : [`-k "${scratch}"`])].join(' ');
-  const stop = async (): Promise<boolean> => (await runQuiet([pgCtl, '-D', source.dataDir, '-m', 'fast', '-w', '-t', '60', 'stop'], 90_000)) === 0;
+  const stop = async (): Promise<boolean> =>
+    (await runQuiet([pgCtl, '-D', source.dataDir, '-m', 'fast', '-w', '-t', '60', 'stop'], 90_000)) === 0;
   const cleanup = () => {
     try {
       rmSync(scratch, { recursive: true, force: true });
@@ -259,7 +266,9 @@ export async function findPgCtl(binDir: string, dataDir: string): Promise<string
     .filter((p) => existsSync(p))
     .sort();
   if (candidates.length === 0) {
-    throw new ImportError(`옛 내장 DB 의 실행 파일을 찾지 못했습니다(${binDir}). Java 판을 한 번 실행해 DB 를 띄운 채로(포트 ${EMBEDDED_PORT}) 다시 하세요.`);
+    throw new ImportError(
+      `옛 내장 DB 의 실행 파일을 찾지 못했습니다(${binDir}). Java 판을 한 번 실행해 DB 를 띄운 채로(포트 ${EMBEDDED_PORT}) 다시 하세요.`,
+    );
   }
   if (candidates.length === 1) {
     return candidates[0]!;

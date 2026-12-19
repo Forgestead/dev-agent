@@ -3,7 +3,17 @@ import type { ReactNode } from 'react';
 /** 선 아이콘(옛 `UI.I` 와 같은 그림). 크기는 기본 16, 탭 아이콘은 14. */
 function Svg({ size = 16, sw = 2, children }: { readonly size?: number; readonly sw?: number; readonly children: ReactNode }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={sw}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       {children}
     </svg>
   );

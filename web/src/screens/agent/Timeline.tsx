@@ -75,7 +75,9 @@ export const Timeline = memo(function Timeline({ events }: { readonly events: re
                 <span className="kd">{e.kind}</span>
                 {e.message ?? ''}
               </span>
-              {has ? <div className={`det2 ${d.open.has(e.id) ? 'open' : ''}`}>{d.open.has(e.id) ? d.body(e.id, e.detail) : ''}</div> : null}
+              {has ? (
+                <div className={`det2 ${d.open.has(e.id) ? 'open' : ''}`}>{d.open.has(e.id) ? d.body(e.id, e.detail) : ''}</div>
+              ) : null}
             </div>
           );
         })
@@ -105,7 +107,13 @@ function SubBody({
   return <pre className="sd">{body(id, known)}</pre>;
 }
 
-export const Subagents = memo(function Subagents({ events, alive }: { readonly events: readonly IssueEventView[]; readonly alive: boolean }) {
+export const Subagents = memo(function Subagents({
+  events,
+  alive,
+}: {
+  readonly events: readonly IssueEventView[];
+  readonly alive: boolean;
+}) {
   const d = useEventDetails();
   const now = useNow(5000, alive);
   const list = subagentList(events, alive, now);
@@ -139,8 +147,9 @@ export const Subagents = memo(function Subagents({ events, alive }: { readonly e
         </div>
       ))}
       <div className="note">
-        서브 에이전트 {list.length}개{msgs ? ` · 팀 메시지 ${msgs}회` : ''}. 각 서브 에이전트는 자기 맥락으로 돌아 토큰을 병렬로 쓰며, 그 안의 도구 호출은 이 로그에 나오지 않습니다(부모가 받은
-        결과만 기록). 설정 탭 「에이전트」의 「서브 에이전트 허용」을 끄면 다음 실행부터 Agent/Task 도구가 금지됩니다.
+        서브 에이전트 {list.length}개{msgs ? ` · 팀 메시지 ${msgs}회` : ''}. 각 서브 에이전트는 자기 맥락으로 돌아 토큰을 병렬로 쓰며, 그
+        안의 도구 호출은 이 로그에 나오지 않습니다(부모가 받은 결과만 기록). 설정 탭 「에이전트」의 「서브 에이전트 허용」을 끄면 다음
+        실행부터 Agent/Task 도구가 금지됩니다.
       </div>
     </div>
   );

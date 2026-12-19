@@ -1,10 +1,11 @@
-import type { StreamMessage } from '@forgestead/agent-core/claude/stream.ts';
-import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { ReviewLevel } from '../src/api/agent.ts';
+import type { StreamMessage } from '@forgestead/agent-core/claude/stream.ts';
+import { describe, expect, test } from 'bun:test';
+
 import { codeReviewAvailable, detectCodeReview, detectDiffReview, readRangeDiff } from '../src/agent/claude/review-detect.ts';
+import type { ReviewLevel } from '../src/api/agent.ts';
 
 /**
  * 리뷰가 「온전히 돌았는가」 가리기. 고정 자료(`fixtures/review/*.json`)는 엔진과 같은 옵션(`settingSources: []`·`strictMcpConfig`·금지 목록·
@@ -24,7 +25,8 @@ function load(name: string): Fixture {
   return JSON.parse(readFileSync(join(import.meta.dir, 'fixtures', 'review', `${name}.json`), 'utf8')) as Fixture;
 }
 
-const detect = (f: Fixture, level: ReviewLevel = f.level as ReviewLevel) => detectCodeReview(f.messages, { level, base: f.base, cwd: f.cwd });
+const detect = (f: Fixture, level: ReviewLevel = f.level as ReviewLevel) =>
+  detectCodeReview(f.messages, { level, base: f.base, cwd: f.cwd });
 
 /** 메시지를 깊게 복사해 고친다. */
 function mutate(f: Fixture, change: (messages: StreamMessage[]) => StreamMessage[] | void): Fixture {
@@ -39,7 +41,9 @@ const skillUse = (messages: StreamMessage[]) =>
     .find((c) => c.type === 'tool_use' && c.name === 'Skill')!;
 
 const bashUses = (messages: StreamMessage[]) =>
-  messages.filter((m) => m.type === 'assistant').flatMap((m) => (m.message as { content: Record<string, any>[] }).content.filter((c) => c.name === 'Bash'));
+  messages
+    .filter((m) => m.type === 'assistant')
+    .flatMap((m) => (m.message as { content: Record<string, any>[] }).content.filter((c) => c.name === 'Bash'));
 
 /** 그 도구 호출과 결과를 스트림에서 뺀다. */
 function dropCall(messages: StreamMessage[], id: string): StreamMessage[] {
@@ -67,14 +71,21 @@ describe('/code-review 차례: 실제로 뜬 스트림', () => {
     const f = load('medium-findings');
     const p = detect(f);
     expect(p).toMatchObject({ ran: true, why: null, capped: false, denials: 0 });
-    expect(p.findings!.map((x) => `${x.file}:${x.line} ${x.severity}`)).toEqual(['stats.js:10 important', 'stats.js:8 nit', 'stats.js:11 nit', 'stats.js:8 nit']);
+    expect(p.findings!.map((x) => `${x.file}:${x.line} ${x.severity}`)).toEqual([
+      'stats.js:10 important',
+      'stats.js:8 nit',
+      'stats.js:11 nit',
+      'stats.js:8 nit',
+    ]);
     expect(p.findings![0]!.scenario).toContain('NaN');
     expect(p.raw).toStartWith('```json');
   });
 
   test('medium — 범위는 통계로 확인하고 전문은 `main...HEAD` 로 읽은 것도 읽은 것이다. 거부 1건은 기록만', () => {
     const f = load('medium-stat-and-main');
-    expect(bashUses(f.messages).map((c) => c.input.command)).toContain(`git diff main...HEAD; echo "---"; git diff ${f.base}...HEAD --stat`);
+    expect(bashUses(f.messages).map((c) => c.input.command)).toContain(
+      `git diff main...HEAD; echo "---"; git diff ${f.base}...HEAD --stat`,
+    );
     const p = detect(f);
     expect(p).toMatchObject({ ran: true, why: null, denials: 1, toolErrors: 0 });
     expect(p.findings!.length).toBeGreaterThan(0);
@@ -99,7 +110,15 @@ describe('/code-review 차례: 실제로 뜬 스트림', () => {
     const f = load('skill-off');
     const p = detect(f);
     // 그 세션의 오류 하나는 거부가 아니라 도구 오류다(거부 기록이 없다)
-    expect(p).toMatchObject({ engine: 'code-review', ran: false, why: 'Skill 도구가 없습니다(슬래시 명령 꺼짐)', findings: null, capped: false, denials: 0, toolErrors: 1 });
+    expect(p).toMatchObject({
+      engine: 'code-review',
+      ran: false,
+      why: 'Skill 도구가 없습니다(슬래시 명령 꺼짐)',
+      findings: null,
+      capped: false,
+      denials: 0,
+      toolErrors: 1,
+    });
     // 원문 자리에는 세션의 마지막 답을 남긴다(사람이 까닭을 본다)
     expect(p.raw).toContain("didn't run");
     expect(codeReviewAvailable(f.messages)).toBe(false);
@@ -126,7 +145,10 @@ describe('/code-review 차례: 조건마다', () => {
   const medium = load('medium-findings');
 
   test('init 이 없거나 /code-review 명령이 없다', () => {
-    expect(detect(mutate(low, (m) => m.filter((x) => x.subtype !== 'init')))).toMatchObject({ ran: false, why: '리뷰 세션이 시작되지 않았습니다' });
+    expect(detect(mutate(low, (m) => m.filter((x) => x.subtype !== 'init')))).toMatchObject({
+      ran: false,
+      why: '리뷰 세션이 시작되지 않았습니다',
+    });
     const noCommand = mutate(low, (m) => {
       (m[0] as Record<string, unknown>).slash_commands = ['simplify'];
     });
@@ -175,9 +197,13 @@ describe('/code-review 차례: 조건마다', () => {
 
   test('결과가 오지 않았거나, 오류(글로 온 tool_use_result)거나, 포크 실행의 모양이 아니다', () => {
     const id = skillUse(low.messages).id as string;
-    const isAnswer = (x: StreamMessage) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id);
+    const isAnswer = (x: StreamMessage) =>
+      x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id);
 
-    expect(detect(mutate(low, (m) => m.filter((x) => !isAnswer(x))))).toMatchObject({ ran: false, why: '/code-review 의 결과가 오지 않았습니다' });
+    expect(detect(mutate(low, (m) => m.filter((x) => !isAnswer(x))))).toMatchObject({
+      ran: false,
+      why: '/code-review 의 결과가 오지 않았습니다',
+    });
 
     // Skill 도구는 있는데 호출이 오류로 끝난 것 — 실제 오류 결과(슬래시 명령을 끈 세션)의 모양을 그대로 쓴다
     const off = load('skill-off');
@@ -228,16 +254,25 @@ describe('/code-review 차례: 조건마다', () => {
   test('원문을 읽지 못한다', () => {
     const id = skillUse(low.messages).id as string;
     const f = mutate(low, (m) => {
-      const answer = m.find((x) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id)) as Record<string, any>;
+      const answer = m.find(
+        (x) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id),
+      ) as Record<string, any>;
       answer.tool_use_result.result = 'I reviewed the change and it looks risky in a few places.';
     });
-    expect(detect(f)).toMatchObject({ ran: false, why: '리뷰 결과를 읽지 못했습니다', findings: null, raw: 'I reviewed the change and it looks risky in a few places.' });
+    expect(detect(f)).toMatchObject({
+      ran: false,
+      why: '리뷰 결과를 읽지 못했습니다',
+      findings: null,
+      raw: 'I reviewed the change and it looks risky in a few places.',
+    });
   });
 
   test('지적 없음 `[]`(medium)', () => {
     const id = skillUse(medium.messages).id as string;
     const f = mutate(medium, (m) => {
-      const answer = m.find((x) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id)) as Record<string, any>;
+      const answer = m.find(
+        (x) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id),
+      ) as Record<string, any>;
       answer.tool_use_result.result = '```json\n[]\n```';
     });
     expect(detect(f)).toMatchObject({ ran: true, findings: [], capped: false });
@@ -246,7 +281,9 @@ describe('/code-review 차례: 조건마다', () => {
   test('low 는 4건이 상한이다', () => {
     const id = skillUse(low.messages).id as string;
     const f = mutate(low, (m) => {
-      const answer = m.find((x) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id)) as Record<string, any>;
+      const answer = m.find(
+        (x) => x.type === 'user' && (x.message as { content: Record<string, any>[] }).content.some((c) => c.tool_use_id === id),
+      ) as Record<string, any>;
       answer.tool_use_result.result = [1, 2, 3, 4].map((n) => `a.js:${n} — nit — 지적 ${n}`).join('\n');
     });
     expect(detect(f)).toMatchObject({ ran: true, capped: true });
@@ -259,8 +296,16 @@ describe('범위 diff 를 읽었는가', () => {
   const STAT = ' x.js | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)';
   const run = (...calls: [command: string, output: string, isError?: boolean][]): boolean => {
     const messages: StreamMessage[] = calls.flatMap(([command, output, isError], i) => [
-      { type: 'assistant', parent_tool_use_id: 'skill', message: { content: [{ type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command } }] } },
-      { type: 'user', parent_tool_use_id: 'skill', message: { content: [{ type: 'tool_result', tool_use_id: `t${i}`, content: output, is_error: isError ?? false }] } },
+      {
+        type: 'assistant',
+        parent_tool_use_id: 'skill',
+        message: { content: [{ type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command } }] },
+      },
+      {
+        type: 'user',
+        parent_tool_use_id: 'skill',
+        message: { content: [{ type: 'tool_result', tool_use_id: `t${i}`, content: output, is_error: isError ?? false }] },
+      },
     ]);
     return readRangeDiff(messages, 'skill', BASE);
   };
@@ -277,14 +322,25 @@ describe('범위 diff 를 읽었는가', () => {
   });
 
   test('큰 출력의 미리보기', () => {
-    expect(run([`git diff ${BASE}...HEAD`, `<persisted-output>\nOutput too large (930.8KB). Full output saved to: /x/tool-results/b.txt\n\nPreview (first 2KB):\n${PATCH}`])).toBe(true);
+    expect(
+      run([
+        `git diff ${BASE}...HEAD`,
+        `<persisted-output>\nOutput too large (930.8KB). Full output saved to: /x/tool-results/b.txt\n\nPreview (first 2KB):\n${PATCH}`,
+      ]),
+    ).toBe(true);
   });
 
   test('통계·이름만 본 것, 빈 diff, 거부, 다른 명령의 출력은 읽은 것이 아니다', () => {
     expect(run([`git diff ${BASE}...HEAD --stat`, STAT])).toBe(false);
     expect(run([`git diff --name-only ${BASE}...HEAD`, 'x.js'])).toBe(false);
     expect(run([`git diff ${BASE}...HEAD -- . ':(exclude)test'`, '(Bash completed with no output)'])).toBe(false);
-    expect(run([`git diff ${BASE}...HEAD; echo "EXIT $?"`, 'Permission to use Bash has been denied because Claude Code is running in don\'t ask mode.', true])).toBe(false);
+    expect(
+      run([
+        `git diff ${BASE}...HEAD; echo "EXIT $?"`,
+        "Permission to use Bash has been denied because Claude Code is running in don't ask mode.",
+        true,
+      ]),
+    ).toBe(false);
     // 기준을 적었지만 diff 가 아닌 명령
     expect(run([`git log ${BASE}..HEAD -p`, PATCH])).toBe(false);
     expect(run([`git show ${BASE}`, PATCH])).toBe(false);
@@ -301,7 +357,9 @@ describe('범위 diff 를 읽었는가', () => {
     expect(run([`git diff main...HEAD; echo "---"; git diff ${BASE}...HEAD --stat`, `${PATCH}\n---\n${STAT}`])).toBe(true);
     expect(run([`git diff ${BASE}...HEAD --stat`, STAT], ['git diff origin/HEAD...HEAD 2>&1 | head -500', PATCH])).toBe(true);
     // 전문 쪽이 fatal 로 끝났으면 통계뿐이다
-    expect(run([`git diff origin/HEAD...HEAD; git diff ${BASE}...HEAD --stat`, `fatal: ambiguous argument 'origin/HEAD...HEAD'\n${STAT}`])).toBe(false);
+    expect(
+      run([`git diff origin/HEAD...HEAD; git diff ${BASE}...HEAD --stat`, `fatal: ambiguous argument 'origin/HEAD...HEAD'\n${STAT}`]),
+    ).toBe(false);
     // HEAD 까지가 아닌 diff(커밋 하나·작업트리)는 범위를 품지 않는다
     expect(run([`git diff HEAD~1; git diff ${BASE}...HEAD --stat`, `${PATCH}\n${STAT}`])).toBe(false);
     // 통계 쪽이 거부됐으면 범위를 확인한 것이 아니다
@@ -316,7 +374,23 @@ describe('범위 diff 를 읽었는가', () => {
     }
     expect(withStat("git diff 'origin/main..HEAD'")).toBe(true);
     // HEAD 에서 센 것·git 이 옮기는 참조·SHA·셸이 푸는 값
-    for (const ref of ['HEAD~1', 'HEAD^', 'HEAD~3', '@~1', '@', 'HEAD', 'head', 'main~2', 'main@{1}', 'ORIG_HEAD', 'FETCH_HEAD', 'b'.repeat(40), 'b1c2d3e', '$BASE', '$(git']) {
+    for (const ref of [
+      'HEAD~1',
+      'HEAD^',
+      'HEAD~3',
+      '@~1',
+      '@',
+      'HEAD',
+      'head',
+      'main~2',
+      'main@{1}',
+      'ORIG_HEAD',
+      'FETCH_HEAD',
+      'b'.repeat(40),
+      'b1c2d3e',
+      '$BASE',
+      '$(git',
+    ]) {
       expect([ref, withStat(`git diff ${ref}...HEAD`)]).toEqual([ref, false]);
       expect([ref, withStat(`git diff ${ref}..HEAD`)]).toEqual([ref, false]);
     }
@@ -326,12 +400,18 @@ describe('범위 diff 를 읽었는가', () => {
   });
 
   test('뒤 토막이 실패해 오류로 표시된 호출도 diff 가 나왔으면 읽은 것이다', () => {
-    expect(run([`git diff ${BASE}...HEAD; grep -rn foo --include=*.js .`, `${PATCH}\n(eval):1: no matches found: --include=*.js`, true])).toBe(true);
+    expect(
+      run([`git diff ${BASE}...HEAD; grep -rn foo --include=*.js .`, `${PATCH}\n(eval):1: no matches found: --include=*.js`, true]),
+    ).toBe(true);
   });
 
   test('포크 밖(다른 부모)의 호출은 세지 않는다', () => {
     const messages: StreamMessage[] = [
-      { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command: `git diff ${BASE}...HEAD` } }] } },
+      {
+        type: 'assistant',
+        parent_tool_use_id: null,
+        message: { content: [{ type: 'tool_use', id: 't', name: 'Bash', input: { command: `git diff ${BASE}...HEAD` } }] },
+      },
       { type: 'user', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 't', content: PATCH }] } },
     ];
     expect(readRangeDiff(messages, 'skill', BASE)).toBe(false);
@@ -343,11 +423,22 @@ describe('내장 리뷰어·규칙 차례', () => {
   const BASE = 'b'.repeat(40);
   const CWD = '/tmp/review-fixture/work';
   const PATCH = 'diff --git a/stats.js b/stats.js\n--- a/stats.js\n+++ b/stats.js\n@@ -1 +1 @@\n-a\n+b';
-  const ANSWER = '```json\n[{"file":"/tmp/review-fixture/work/stats.js","line":10,"summary":"off-by-one","failure_scenario":"mean([1]) → NaN","severity":"important"}]\n```';
-  const stream = (o: { command?: string; output?: string; answer?: string | null; error?: boolean; denied?: boolean } = {}): StreamMessage[] => [
+  const ANSWER =
+    '```json\n[{"file":"/tmp/review-fixture/work/stats.js","line":10,"summary":"off-by-one","failure_scenario":"mean([1]) → NaN","severity":"important"}]\n```';
+  const stream = (
+    o: { command?: string; output?: string; answer?: string | null; error?: boolean; denied?: boolean } = {},
+  ): StreamMessage[] => [
     { type: 'system', subtype: 'init', tools: ['Bash', 'Read'], slash_commands: [] },
-    { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: o.command ?? `git diff ${BASE}...HEAD` } }] } },
-    { type: 'user', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: o.output ?? PATCH, is_error: o.denied === true }] } },
+    {
+      type: 'assistant',
+      parent_tool_use_id: null,
+      message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: o.command ?? `git diff ${BASE}...HEAD` } }] },
+    },
+    {
+      type: 'user',
+      parent_tool_use_id: null,
+      message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: o.output ?? PATCH, is_error: o.denied === true }] },
+    },
     ...(o.answer === null
       ? []
       : [
@@ -377,16 +468,34 @@ describe('내장 리뷰어·규칙 차례', () => {
   });
 
   test('diff 를 읽지 않았거나(거부·통계만) 답을 읽지 못하면 온전하지 않다', () => {
-    expect(detectDiffReview(stream({ denied: true, output: '거부됨' }), 'builtin', context)).toMatchObject({ ran: false, why: '리뷰가 이 PR 범위의 diff 를 읽지 않았습니다', denials: 1 });
-    expect(detectDiffReview(stream({ command: `git diff ${BASE}...HEAD --stat`, output: ' 1 file changed' }), 'rules', context).ran).toBe(false);
-    expect(detectDiffReview(stream({ answer: '문제 없어 보입니다.' }), 'builtin', context)).toMatchObject({ ran: false, why: '리뷰 결과를 읽지 못했습니다', findings: null });
+    expect(detectDiffReview(stream({ denied: true, output: '거부됨' }), 'builtin', context)).toMatchObject({
+      ran: false,
+      why: '리뷰가 이 PR 범위의 diff 를 읽지 않았습니다',
+      denials: 1,
+    });
+    expect(detectDiffReview(stream({ command: `git diff ${BASE}...HEAD --stat`, output: ' 1 file changed' }), 'rules', context).ran).toBe(
+      false,
+    );
+    expect(detectDiffReview(stream({ answer: '문제 없어 보입니다.' }), 'builtin', context)).toMatchObject({
+      ran: false,
+      why: '리뷰 결과를 읽지 못했습니다',
+      findings: null,
+    });
   });
 
   test('ReportFindings 거부는 세지 않는다(어느 깊이의 호출이든, 이름이 거부 기록에만 있어도)', () => {
     const report = (parent: string | null, id: string): StreamMessage[] => [
-      { type: 'assistant', parent_tool_use_id: parent, message: { content: [{ type: 'tool_use', id, name: 'ReportFindings', input: {} }] } },
+      {
+        type: 'assistant',
+        parent_tool_use_id: parent,
+        message: { content: [{ type: 'tool_use', id, name: 'ReportFindings', input: {} }] },
+      },
       { type: 'system', subtype: 'permission_denied', tool_use_id: id },
-      { type: 'user', parent_tool_use_id: parent, message: { content: [{ type: 'tool_result', tool_use_id: id, content: '거부됨', is_error: true }] } },
+      {
+        type: 'user',
+        parent_tool_use_id: parent,
+        message: { content: [{ type: 'tool_result', tool_use_id: id, content: '거부됨', is_error: true }] },
+      },
     ];
     const base = stream();
     const withReports = [...base.slice(0, -1), ...report(null, 'r1'), ...report('t1', 'r2'), base.at(-1)!];
@@ -394,7 +503,11 @@ describe('내장 리뷰어·규칙 차례', () => {
     // 이름이 result 의 거부 기록에만 있는 경우
     const onlyResult: StreamMessage[] = [
       ...base.slice(0, -1),
-      { type: 'user', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 'r3', content: '거부됨', is_error: true }] } },
+      {
+        type: 'user',
+        parent_tool_use_id: null,
+        message: { content: [{ type: 'tool_result', tool_use_id: 'r3', content: '거부됨', is_error: true }] },
+      },
       { ...base.at(-1)!, permission_denials: [{ tool_name: 'ReportFindings', tool_use_id: 'r3', tool_input: {} }] },
     ];
     expect(detectDiffReview(onlyResult, 'builtin', context)).toMatchObject({ ran: true, denials: 0 });
@@ -403,7 +516,11 @@ describe('내장 리뷰어·규칙 차례', () => {
       ...withReports.slice(0, -1),
       { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 'w1', name: 'WebFetch', input: {} }] } },
       { type: 'system', subtype: 'permission_denied', tool_use_id: 'w1', tool_name: 'WebFetch' },
-      { type: 'user', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 'w1', content: '거부됨', is_error: true }] } },
+      {
+        type: 'user',
+        parent_tool_use_id: null,
+        message: { content: [{ type: 'tool_result', tool_use_id: 'w1', content: '거부됨', is_error: true }] },
+      },
       withReports.at(-1)!,
     ];
     expect(detectDiffReview(mixed, 'builtin', context)).toMatchObject({ ran: true, denials: 1, toolErrors: 0 });
@@ -412,8 +529,27 @@ describe('내장 리뷰어·규칙 차례', () => {
   test('거부 기록 없이 실패한 명령은 거부가 아니라 도구 오류다(low 의 pathspec 오류 — 실제 GitHub 실측)', () => {
     // low /code-review 가 시험 경로를 빼는 pathspec 으로 먼저 읽다가 git 이 거부하고, 다른 꼴로 다시 읽는다(2026-12-07)
     const failed: StreamMessage[] = [
-      { type: 'assistant', parent_tool_use_id: 'sk', message: { content: [{ type: 'tool_use', id: 'p1', name: 'Bash', input: { command: `git diff ${BASE}...HEAD -- . ':!__tests__'` } }] } },
-      { type: 'user', parent_tool_use_id: 'sk', message: { content: [{ type: 'tool_result', tool_use_id: 'p1', content: "Exit code 128\nfatal: Unimplemented pathspec magic '_' in ':!__tests__'", is_error: true }] } },
+      {
+        type: 'assistant',
+        parent_tool_use_id: 'sk',
+        message: {
+          content: [{ type: 'tool_use', id: 'p1', name: 'Bash', input: { command: `git diff ${BASE}...HEAD -- . ':!__tests__'` } }],
+        },
+      },
+      {
+        type: 'user',
+        parent_tool_use_id: 'sk',
+        message: {
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'p1',
+              content: "Exit code 128\nfatal: Unimplemented pathspec magic '_' in ':!__tests__'",
+              is_error: true,
+            },
+          ],
+        },
+      },
     ];
     const base = stream();
     const run = [...base.slice(0, 1), ...failed, ...base.slice(1)];
@@ -431,11 +567,24 @@ describe('내장 리뷰어·규칙 차례', () => {
   test('규칙 거부는 거부다 — Read 규칙은 system 메시지 없이 result 에만 오고, 기록이 아예 없어도 글로 알아본다(실측 2.1.337)', () => {
     // 실측: Read(~/<폴더>/**) 금지에 걸린 Read 는 permission_denied 를 내지 않고 result 의 permission_denials 에만 남는다
     const readDenied = (parent: string | null): StreamMessage[] => [
-      { type: 'assistant', parent_tool_use_id: parent, message: { content: [{ type: 'tool_use', id: 'd1', name: 'Read', input: { file_path: '/home/u/.ssh/id_ed25519' } }] } },
+      {
+        type: 'assistant',
+        parent_tool_use_id: parent,
+        message: { content: [{ type: 'tool_use', id: 'd1', name: 'Read', input: { file_path: '/home/u/.ssh/id_ed25519' } }] },
+      },
       {
         type: 'user',
         parent_tool_use_id: parent,
-        message: { content: [{ type: 'tool_result', tool_use_id: 'd1', content: '<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>', is_error: true }] },
+        message: {
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'd1',
+              content: '<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>',
+              is_error: true,
+            },
+          ],
+        },
       },
     ];
     const base = stream();
@@ -452,8 +601,25 @@ describe('내장 리뷰어·규칙 차례', () => {
     // Bash 규칙 거부의 글(system 메시지가 있다 — 여기서는 글만으로)
     const bashText: StreamMessage[] = [
       ...base.slice(0, 1),
-      { type: 'assistant', parent_tool_use_id: 'sk', message: { content: [{ type: 'tool_use', id: 'g1', name: 'Bash', input: { command: 'gh api user' } }] } },
-      { type: 'user', parent_tool_use_id: 'sk', message: { content: [{ type: 'tool_result', tool_use_id: 'g1', content: 'Permission to use Bash with command gh api user has been denied.', is_error: true }] } },
+      {
+        type: 'assistant',
+        parent_tool_use_id: 'sk',
+        message: { content: [{ type: 'tool_use', id: 'g1', name: 'Bash', input: { command: 'gh api user' } }] },
+      },
+      {
+        type: 'user',
+        parent_tool_use_id: 'sk',
+        message: {
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'g1',
+              content: 'Permission to use Bash with command gh api user has been denied.',
+              is_error: true,
+            },
+          ],
+        },
+      },
       ...base.slice(1),
     ];
     expect(detectDiffReview(bashText, 'builtin', context)).toMatchObject({ ran: true, denials: 1, toolErrors: 0 });
@@ -463,7 +629,12 @@ describe('내장 리뷰어·규칙 차례', () => {
     const failed = detectDiffReview(stream({ error: true }), 'builtin', context);
     expect(failed.ran).toBe(false);
     expect(failed.why).toStartWith('리뷰 세션이 오류로 끝났습니다');
-    expect(detectDiffReview(stream({ answer: null }), 'builtin', context)).toMatchObject({ ran: false, why: '리뷰 세션이 결과 없이 끝났습니다', raw: null, findings: null });
+    expect(detectDiffReview(stream({ answer: null }), 'builtin', context)).toMatchObject({
+      ran: false,
+      why: '리뷰 세션이 결과 없이 끝났습니다',
+      raw: null,
+      findings: null,
+    });
   });
 
   test('10건이면 상한이다', () => {

@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 
-import { TelegramApiError } from '../src/messenger/telegram/api.ts';
-import type { TelegramMessenger } from '../src/messenger/telegram/adapter.ts';
-import { INPUT_KEEP_MS, InputLinks, MAX_INPUTS, MAX_MESSAGE, fitOne, keyboard } from '../src/messenger/telegram/choices.ts';
 import type { Choice, SelfInbox } from '../src/messenger/port.ts';
-import { CHAT, FakeTelegramApi, RecordingLog, TOKEN, connected } from './support/fake-telegram.ts';
+import type { TelegramMessenger } from '../src/messenger/telegram/adapter.ts';
+import { TelegramApiError } from '../src/messenger/telegram/api.ts';
+import { fitOne, INPUT_KEEP_MS, InputLinks, keyboard, MAX_INPUTS, MAX_MESSAGE } from '../src/messenger/telegram/choices.ts';
+import { CHAT, connected, FakeTelegramApi, RecordingLog, TOKEN } from './support/fake-telegram.ts';
 
 /** Java `TelegramChoicesTest`(TC-036 ①~⑧): 가짜 Bot API 로 인라인 키보드·답장 입력·callback_query 수신을 본다. */
 
@@ -99,7 +99,9 @@ describe('TC-036 선택지 전송', () => {
     const log = new RecordingLog();
     const bad = 'short';
     const tooLong = 'A'.repeat(65);
-    await (await connected(api, { log })).sendSelfChoices('글', [
+    await (
+      await connected(api, { log })
+    ).sendSelfChoices('글', [
       [
         { id: bad, label: '나쁜버튼' },
         { id: ID_A, label: '좋은' },
@@ -167,7 +169,10 @@ describe('TC-036 clearChoices', () => {
   });
 
   test('실패해도 거부하지 않고 WARN(오류 종류·HTTP 상태만)', async () => {
-    const api = new FakeTelegramApi().queue('editMessageReplyMarkup', new TelegramApiError('Telegram editMessageReplyMarkup 실패: HTTP 400', 400, 0));
+    const api = new FakeTelegramApi().queue(
+      'editMessageReplyMarkup',
+      new TelegramApiError('Telegram editMessageReplyMarkup 실패: HTTP 400', 400, 0),
+    );
     const log = new RecordingLog();
     await (await connected(api, { log })).clearChoices('321');
 
@@ -230,7 +235,10 @@ describe('TC-036 callback_query', () => {
   });
 
   test('응답(answerCallbackQuery) 실패여도 선택은 넘긴다', async () => {
-    const api = new FakeTelegramApi().queue('answerCallbackQuery', new TelegramApiError('Telegram answerCallbackQuery 실패: HTTP 400', 400, 0));
+    const api = new FakeTelegramApi().queue(
+      'answerCallbackQuery',
+      new TelegramApiError('Telegram answerCallbackQuery 실패: HTTP 400', 400, 0),
+    );
     const a = await connected(api);
 
     const inbox = await receive(a, api, callback(10, CHAT, CHAT, true, ID_A));

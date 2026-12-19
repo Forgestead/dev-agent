@@ -1,14 +1,15 @@
-import { afterAll, describe, expect, test } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { is } from 'drizzle-orm';
-import { SQLiteTable, getTableConfig } from 'drizzle-orm/sqlite-core';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Database } from 'bun:sqlite';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { is } from 'drizzle-orm';
+import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
+
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import * as schema from '../src/db/schema.ts';
-import { type ImportSource, ImportError, importInto } from '../src/importer/importer.ts';
+import { ImportError, importInto, type ImportSource } from '../src/importer/importer.ts';
 import { targetTablesOf, toTarget } from '../src/importer/plan.ts';
 
 type Row = Record<string, unknown>;
@@ -58,9 +59,27 @@ const T0 = new Date('2026-11-01T09:00:00.123Z');
 const T1 = new Date('2026-11-02T10:30:00.456Z');
 
 const ISSUE_SESSION_COLUMNS = [
-  'id', 'project_path', 'issue_number', 'issue_title', 'issue_url', 'default_branch', 'state', 'claude_session_id', 'branch_name',
-  'design_text', 'change_summary', 'commit_sha', 'pr_url', 'last_error', 'feedback_rounds', 'verify_rounds', 'verify_result',
-  'work_type', 'base_branch', 'created_at', 'updated_at',
+  'id',
+  'project_path',
+  'issue_number',
+  'issue_title',
+  'issue_url',
+  'default_branch',
+  'state',
+  'claude_session_id',
+  'branch_name',
+  'design_text',
+  'change_summary',
+  'commit_sha',
+  'pr_url',
+  'last_error',
+  'feedback_rounds',
+  'verify_rounds',
+  'verify_result',
+  'work_type',
+  'base_branch',
+  'created_at',
+  'updated_at',
 ];
 
 /** 옛 Java 판 스키마(`fixtures/java-2.8-schema.sql`)의 모양과 Bun.SQL 이 주는 값의 모양(BIGINT 는 글, 시각은 Date, 참·거짓은 boolean)으로 만든 원본. */
@@ -78,10 +97,27 @@ function javaSource(): Record<string, FakeTable> {
       columns: ISSUE_SESSION_COLUMNS,
       rows: [
         {
-          id: '3', project_path: 'acme/shop', issue_number: '12', issue_title: '로그인 버튼이 안 눌림', issue_url: 'https://github.com/acme/shop/issues/12',
-          default_branch: 'main', state: 'DONE', claude_session_id: 'abc-123', branch_name: 'fix/12', design_text: '# 설계', change_summary: null,
-          commit_sha: 'deadbeef', pr_url: 'https://github.com/acme/shop/pull/13', last_error: null, feedback_rounds: 1, verify_rounds: 2,
-          verify_result: '✅ PASS', work_type: 'fix', base_branch: 'develop', created_at: T0, updated_at: T1,
+          id: '3',
+          project_path: 'acme/shop',
+          issue_number: '12',
+          issue_title: '로그인 버튼이 안 눌림',
+          issue_url: 'https://github.com/acme/shop/issues/12',
+          default_branch: 'main',
+          state: 'DONE',
+          claude_session_id: 'abc-123',
+          branch_name: 'fix/12',
+          design_text: '# 설계',
+          change_summary: null,
+          commit_sha: 'deadbeef',
+          pr_url: 'https://github.com/acme/shop/pull/13',
+          last_error: null,
+          feedback_rounds: 1,
+          verify_rounds: 2,
+          verify_result: '✅ PASS',
+          work_type: 'fix',
+          base_branch: 'develop',
+          created_at: T0,
+          updated_at: T1,
         },
       ],
       seq: 7,
@@ -97,35 +133,127 @@ function javaSource(): Record<string, FakeTable> {
     },
     claude_usage: {
       columns: ['id', 'at', 'source', 'stage', 'model', 'ref', 'input_tokens', 'output_tokens', 'cache_read', 'cache_create', 'limit_hit'],
-      rows: [{ id: '1', at: T0, source: 'agent', stage: 'FIX', model: 'opus', ref: 'acme/shop#12', input_tokens: '9876543210', output_tokens: '12', cache_read: '0', cache_create: '0', limit_hit: true }],
+      rows: [
+        {
+          id: '1',
+          at: T0,
+          source: 'agent',
+          stage: 'FIX',
+          model: 'opus',
+          ref: 'acme/shop#12',
+          input_tokens: '9876543210',
+          output_tokens: '12',
+          cache_read: '0',
+          cache_create: '0',
+          limit_hit: true,
+        },
+      ],
       seq: 1,
     },
     workspace: {
       columns: ['id', 'name', 'path', 'mode', 'ops_mcp', 'mcp_servers', 'skills', 'created_at', 'updated_at'],
       rows: [
-        { id: '1', name: '논문', path: '/Users/me/paper', mode: 'edit', ops_mcp: false, mcp_servers: null, skills: null, created_at: T0, updated_at: T0 },
-        { id: '2', name: '인프라', path: '/Users/me/infra', mode: 'full', ops_mcp: true, mcp_servers: null, skills: 'regression-test', created_at: T0, updated_at: T0 },
-        { id: '4', name: '그대로', path: '/Users/me/x', mode: 'bypass', ops_mcp: false, mcp_servers: 'db', skills: null, created_at: T0, updated_at: T0 },
+        {
+          id: '1',
+          name: '논문',
+          path: '/Users/me/paper',
+          mode: 'edit',
+          ops_mcp: false,
+          mcp_servers: null,
+          skills: null,
+          created_at: T0,
+          updated_at: T0,
+        },
+        {
+          id: '2',
+          name: '인프라',
+          path: '/Users/me/infra',
+          mode: 'full',
+          ops_mcp: true,
+          mcp_servers: null,
+          skills: 'regression-test',
+          created_at: T0,
+          updated_at: T0,
+        },
+        {
+          id: '4',
+          name: '그대로',
+          path: '/Users/me/x',
+          mode: 'bypass',
+          ops_mcp: false,
+          mcp_servers: 'db',
+          skills: null,
+          created_at: T0,
+          updated_at: T0,
+        },
       ],
       seq: 4,
     },
     workspace_turn: {
       columns: [
-        'id', 'workspace_id', 'thread_id', 'question', 'answer_md', 'state', 'claude_session_id', 'model', 'last_error', 'turns', 'input_tokens',
-        'output_tokens', 'elapsed_ms', 'changed', 'origin', 'reverted_at', 'created_at', 'started_at', 'finished_at', 'updated_at',
+        'id',
+        'workspace_id',
+        'thread_id',
+        'question',
+        'answer_md',
+        'state',
+        'claude_session_id',
+        'model',
+        'last_error',
+        'turns',
+        'input_tokens',
+        'output_tokens',
+        'elapsed_ms',
+        'changed',
+        'origin',
+        'reverted_at',
+        'created_at',
+        'started_at',
+        'finished_at',
+        'updated_at',
       ],
       rows: [
         {
-          id: '1', workspace_id: '1', thread_id: '1', question: '그림 고쳐 줘', answer_md: '고쳤습니다', state: 'DONE', claude_session_id: 's1', model: null,
-          last_error: null, turns: 3, input_tokens: '100', output_tokens: '20', elapsed_ms: '5000', changed: 'M fig.png', origin: 'messenger',
-          reverted_at: T1, created_at: T0, started_at: T0, finished_at: T1, updated_at: T1,
+          id: '1',
+          workspace_id: '1',
+          thread_id: '1',
+          question: '그림 고쳐 줘',
+          answer_md: '고쳤습니다',
+          state: 'DONE',
+          claude_session_id: 's1',
+          model: null,
+          last_error: null,
+          turns: 3,
+          input_tokens: '100',
+          output_tokens: '20',
+          elapsed_ms: '5000',
+          changed: 'M fig.png',
+          origin: 'messenger',
+          reverted_at: T1,
+          created_at: T0,
+          started_at: T0,
+          finished_at: T1,
+          updated_at: T1,
         },
       ],
       seq: 9,
     },
     mcp_server: {
       columns: ['name', 'type', 'url', 'command', 'args', 'headers', 'tools', 'description', 'enabled', 'updated_at'],
-      rows: [{ name: 'db', type: 'http', url: 'http://127.0.0.1:9000/mcp', command: null, args: null, headers: 'Authorization: Bearer ${DB_MCP_TOKEN}', tools: null, description: 'DB', enabled: false, updated_at: T0 }],
+      rows: [
+        {
+          name: 'db',
+          type: 'http',
+          url: 'http://127.0.0.1:9000/mcp',
+          command: null,
+          args: null,
+          headers: 'Authorization: Bearer ${DB_MCP_TOKEN}',
+          tools: null,
+          description: 'DB',
+          enabled: false,
+          updated_at: T0,
+        },
+      ],
     },
     agent_skill: {
       columns: ['name', 'description', 'body', 'stages', 'enabled', 'updated_at'],
@@ -133,7 +261,9 @@ function javaSource(): Record<string, FakeTable> {
     },
     notification: {
       columns: ['id', 'kind', 'level', 'title', 'body', 'link', 'created_at'],
-      rows: [{ id: '40', kind: 'issue', level: 'info', title: '설계 확인', body: null, link: '/agent.html#ref=acme/shop#12', created_at: T1 }],
+      rows: [
+        { id: '40', kind: 'issue', level: 'info', title: '설계 확인', body: null, link: '/agent.html#ref=acme/shop#12', created_at: T1 },
+      ],
       seq: 41,
     },
     // 2.0.0 에서 없앤 기능의 테이블(옮기지 않는다)
@@ -196,15 +326,33 @@ describe('데이터 이전 — 옮기기', () => {
     const report = await importInto(d, new FakeSource(javaSource()));
 
     expect(report.tables.map((t) => [t.table, t.rows])).toEqual([
-      ['bot_setting', 3], ['issue_session', 1], ['issue_event', 3], ['pr_review', 0], ['claude_usage', 1], ['research_job', 0], ['maintain_turn', 0],
-      ['workspace', 3], ['workspace_turn', 1], ['mcp_server', 1], ['agent_skill', 1], ['routine', 0], ['notification', 1],
+      ['bot_setting', 3],
+      ['issue_session', 1],
+      ['issue_event', 3],
+      ['pr_review', 0],
+      ['claude_usage', 1],
+      ['research_job', 0],
+      ['maintain_turn', 0],
+      ['workspace', 3],
+      ['workspace_turn', 1],
+      ['mcp_server', 1],
+      ['agent_skill', 1],
+      ['routine', 0],
+      ['notification', 1],
     ]);
     expect(report.tables.filter((t) => !t.present).map((t) => t.table)).toEqual(['pr_review', 'research_job', 'maintain_turn', 'routine']);
     expect(report.ignoredTables).toEqual(['chat_message']);
     expect(report.backup).toBeNull();
 
     const [s] = d.db.select().from(schema.issueSession).all();
-    expect(s).toMatchObject({ id: 3, projectPath: 'acme/shop', issueNumber: 12, issueTitle: '로그인 버튼이 안 눌림', verifyRounds: 2, prUrl: 'https://github.com/acme/shop/pull/13' });
+    expect(s).toMatchObject({
+      id: 3,
+      projectPath: 'acme/shop',
+      issueNumber: 12,
+      issueTitle: '로그인 버튼이 안 눌림',
+      verifyRounds: 2,
+      prUrl: 'https://github.com/acme/shop/pull/13',
+    });
     expect(s!.createdAt).toEqual(T0);
     expect(s!.updatedAt).toEqual(T1);
     const [u] = d.db.select().from(schema.claudeUsage).all();
@@ -213,7 +361,13 @@ describe('데이터 이전 — 옮기기', () => {
     expect(t).toMatchObject({ id: 1, origin: 'messenger', revertedAt: T1, finishedAt: T1, model: null, elapsedMs: 5000 });
     const [m] = d.db.select().from(schema.mcpServer).all();
     expect(m).toMatchObject({ name: 'db', enabled: false, headers: 'Authorization: Bearer ${DB_MCP_TOKEN}' });
-    expect(d.db.select().from(schema.issueEvent).all().map((e) => e.sessionId)).toEqual([3, 3, 3_000_000_001]);
+    expect(
+      d.db
+        .select()
+        .from(schema.issueEvent)
+        .all()
+        .map((e) => e.sessionId),
+    ).toEqual([3, 3, 3_000_000_001]);
   });
 
   test('옮긴 뒤 DB 를 바로 닫을 수 있다(정리하지 않은 문장이 남지 않는다)', async () => {
@@ -234,8 +388,24 @@ describe('데이터 이전 — 옮기기', () => {
   test('옛 값: 활동 로그 GITLAB → REMOTE, 작업 공간 권한 read/edit/full → ask/bypass', async () => {
     const d = memory();
     const report = await importInto(d, new FakeSource(javaSource()));
-    expect(d.db.select().from(schema.issueEvent).all().map((e) => e.kind)).toEqual(['STATE', 'REMOTE', 'TEXT']);
-    expect(d.db.select().from(schema.workspace).all().map((w) => [w.name, w.mode])).toEqual([['논문', 'ask'], ['인프라', 'bypass'], ['그대로', 'bypass']]);
+    expect(
+      d.db
+        .select()
+        .from(schema.issueEvent)
+        .all()
+        .map((e) => e.kind),
+    ).toEqual(['STATE', 'REMOTE', 'TEXT']);
+    expect(
+      d.db
+        .select()
+        .from(schema.workspace)
+        .all()
+        .map((w) => [w.name, w.mode]),
+    ).toEqual([
+      ['논문', 'ask'],
+      ['인프라', 'bypass'],
+      ['그대로', 'bypass'],
+    ]);
     expect(report.changes).toEqual(['활동 로그 종류 GITLAB → REMOTE: 1건', '작업 공간 권한 옛 값(read/edit/full) → ask/bypass: 2건']);
   });
 
@@ -245,10 +415,18 @@ describe('데이터 이전 — 옮기기', () => {
     data.routine = { columns: ['id', 'name', 'question', 'projects', 'run_at', 'created_at', 'updated_at'], rows: [], seq: 3 };
     await importInto(d, new FakeSource(data));
     // issue_session: 가장 큰 id 3, 순번 7 → 다음은 8
-    const next = d.db.insert(schema.issueSession).values({ projectPath: 'acme/shop', issueNumber: 99, state: 'NEW' }).returning({ id: schema.issueSession.id }).get();
+    const next = d.db
+      .insert(schema.issueSession)
+      .values({ projectPath: 'acme/shop', issueNumber: 99, state: 'NEW' })
+      .returning({ id: schema.issueSession.id })
+      .get();
     expect(next.id).toBe(8);
     // 행이 하나도 없어도 순번은 옮긴다(routine 순번 3 → 다음은 4)
-    const r = d.db.insert(schema.routine).values({ name: 'r', question: 'q', projects: 'acme/shop', runAt: '09:00' }).returning({ id: schema.routine.id }).get();
+    const r = d.db
+      .insert(schema.routine)
+      .values({ name: 'r', question: 'q', projects: 'acme/shop', runAt: '09:00' })
+      .returning({ id: schema.routine.id })
+      .get();
     expect(r.id).toBe(4);
     // 원본 순번이 가장 큰 id 보다 작게 나와도(순번을 모르는 등) 가장 큰 id 다음부터
     const e = d.db.insert(schema.issueEvent).values({ sessionId: 3, kind: 'INFO' }).returning({ id: schema.issueEvent.id }).get();
@@ -262,12 +440,45 @@ describe('데이터 이전 — 옮기기', () => {
     data.issue_session = {
       columns: [...old, 'pr_url', 'project_id'], // pr_url 은 새 이름도 있다(ensureColumns 이 반쯤 돈 DB), project_id 는 지운 컬럼
       rows: [
-        { id: 1, project_path: 'acme/shop', issue_iid: 7, mr_url: 'https://old/1', pr_url: null, state: 'DONE', project_id: 42, created_at: T0, updated_at: T0, feedback_rounds: 0, verify_rounds: 0 },
-        { id: 2, project_path: 'acme/shop', issue_iid: 8, mr_url: 'https://old/2', pr_url: 'https://new/2', state: 'DONE', project_id: 42, created_at: T0, updated_at: T0, feedback_rounds: 0, verify_rounds: 0 },
+        {
+          id: 1,
+          project_path: 'acme/shop',
+          issue_iid: 7,
+          mr_url: 'https://old/1',
+          pr_url: null,
+          state: 'DONE',
+          project_id: 42,
+          created_at: T0,
+          updated_at: T0,
+          feedback_rounds: 0,
+          verify_rounds: 0,
+        },
+        {
+          id: 2,
+          project_path: 'acme/shop',
+          issue_iid: 8,
+          mr_url: 'https://old/2',
+          pr_url: 'https://new/2',
+          state: 'DONE',
+          project_id: 42,
+          created_at: T0,
+          updated_at: T0,
+          feedback_rounds: 0,
+          verify_rounds: 0,
+        },
       ],
     };
     const report = await importInto(d, new FakeSource(data));
-    expect(d.db.select().from(schema.issueSession).all().map((s) => [s.issueNumber, s.prUrl])).toEqual([[7, 'https://old/1'], [8, 'https://new/2']]);
+    expect(
+      d.db
+        .select()
+        .from(schema.issueSession)
+        .all()
+        .map((s) => [s.issueNumber, s.prUrl]),
+    ).toEqual([
+      [7, 'https://old/1'],
+      [8, 'https://new/2'],
+    ]);
     expect(report.changes).toContain('issue_session 컬럼 issue_iid → issue_number');
     expect(report.ignoredColumns).toEqual(['issue_session.project_id']);
   });
@@ -276,8 +487,40 @@ describe('데이터 이전 — 옮기기', () => {
     const d = memory();
     const data = javaSource();
     data.research_job = {
-      columns: ['id', 'parent_id', 'root_id', 'question', 'projects', 'state', 'turns', 'input_tokens', 'output_tokens', 'elapsed_ms', 'notify', 'requester', 'created_at', 'updated_at'],
-      rows: [{ id: 1, parent_id: null, root_id: 1, question: '구조?', projects: 'acme/shop', state: 'DONE', turns: 2, input_tokens: 1, output_tokens: 1, elapsed_ms: 1, notify: false, requester: 'routine', created_at: T0, updated_at: T0 }],
+      columns: [
+        'id',
+        'parent_id',
+        'root_id',
+        'question',
+        'projects',
+        'state',
+        'turns',
+        'input_tokens',
+        'output_tokens',
+        'elapsed_ms',
+        'notify',
+        'requester',
+        'created_at',
+        'updated_at',
+      ],
+      rows: [
+        {
+          id: 1,
+          parent_id: null,
+          root_id: 1,
+          question: '구조?',
+          projects: 'acme/shop',
+          state: 'DONE',
+          turns: 2,
+          input_tokens: 1,
+          output_tokens: 1,
+          elapsed_ms: 1,
+          notify: false,
+          requester: 'routine',
+          created_at: T0,
+          updated_at: T0,
+        },
+      ],
     };
     const report = await importInto(d, new FakeSource(data));
     const [j] = d.db.select().from(schema.researchJob).all();
@@ -315,7 +558,9 @@ describe('데이터 이전 — 옮기기', () => {
     const d = memory();
     const data = javaSource();
     data.issue_session = { columns: ISSUE_SESSION_COLUMNS.filter((c) => c !== 'issue_number'), rows: [] };
-    await expect(importInto(d, new FakeSource(data))).rejects.toThrow('원본의 issue_session 테이블에 꼭 있어야 할 컬럼이 없습니다: issue_number');
+    await expect(importInto(d, new FakeSource(data))).rejects.toThrow(
+      '원본의 issue_session 테이블에 꼭 있어야 할 컬럼이 없습니다: issue_number',
+    );
     expect(count(d, 'bot_setting')).toBe(0);
   });
 
@@ -339,12 +584,25 @@ describe('데이터 이전 — 옮기기', () => {
   test('여러 묶음으로 나눠 읽는다(앞 묶음 마지막 키 다음부터)', async () => {
     const d = memory();
     const data = javaSource();
-    data.issue_event!.rows = Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), session_id: '3', kind: 'INFO', message: `m${i}`, detail: null, created_at: T0 }));
+    data.issue_event!.rows = Array.from({ length: 12 }, (_, i) => ({
+      id: String(i + 1),
+      session_id: '3',
+      kind: 'INFO',
+      message: `m${i}`,
+      detail: null,
+      created_at: T0,
+    }));
     const source = new FakeSource(data);
     await importInto(d, source, { batchSize: 5 });
     expect(count(d, 'issue_event')).toBe(12);
     expect(source.pages.filter((p) => p.table === 'issue_event').map((p) => p.after)).toEqual([null, '5', '10']);
-    expect(d.db.select().from(schema.issueEvent).all().map((e) => e.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(
+      d.db
+        .select()
+        .from(schema.issueEvent)
+        .all()
+        .map((e) => e.id),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     // 글 키 테이블도 같은 방식
     const small = new FakeSource(javaSource());
     await importInto(memory(), small, { batchSize: 2 });
@@ -355,7 +613,9 @@ describe('데이터 이전 — 옮기기', () => {
     const d = memory();
     d.db.insert(schema.agentSkill).values({ name: 'new-dependency', description: '심은 것', body: 'b' }).run();
     d.db.insert(schema.notification).values({ kind: 'system', level: 'info', title: 'Dev Agent 시작됨' }).run();
-    await expect(importInto(d, new FakeSource(javaSource()))).rejects.toThrow('이 홈의 DB 에 이미 데이터가 있습니다(agent_skill 1건, notification 1건)');
+    await expect(importInto(d, new FakeSource(javaSource()))).rejects.toThrow(
+      '이 홈의 DB 에 이미 데이터가 있습니다(agent_skill 1건, notification 1건)',
+    );
     expect(count(d, 'bot_setting')).toBe(0);
 
     const dir = mkdtempSync(join(tmpdir(), 'dev-agent-import-'));
@@ -363,8 +623,20 @@ describe('데이터 이전 — 옮기기', () => {
     const backupFile = join(dir, 'dev-agent.db.before-import');
     const report = await importInto(d, new FakeSource(javaSource()), { replace: true, backupFile });
     expect(report.backup).toBe(backupFile);
-    expect(d.db.select().from(schema.agentSkill).all().map((s) => s.name)).toEqual(['regression-test']);
-    expect(d.db.select().from(schema.notification).all().map((n) => n.id)).toEqual([40]);
+    expect(
+      d.db
+        .select()
+        .from(schema.agentSkill)
+        .all()
+        .map((s) => s.name),
+    ).toEqual(['regression-test']);
+    expect(
+      d.db
+        .select()
+        .from(schema.notification)
+        .all()
+        .map((n) => n.id),
+    ).toEqual([40]);
     // 사본에는 바꾸기 전 데이터
     const saved = new Database(backupFile, { readonly: true });
     expect(saved.query<{ name: string }, []>('SELECT name FROM agent_skill').all()).toEqual([{ name: 'new-dependency' }]);

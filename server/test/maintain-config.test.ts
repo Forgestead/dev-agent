@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { DEFAULT_MAINTAIN_TOOLS } from '../src/config/maintain.ts';

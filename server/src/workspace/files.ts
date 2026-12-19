@@ -1,12 +1,22 @@
-import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
-import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
-import { type Dirent, type Stats, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { type Dirent, existsSync, readdirSync, readFileSync, rmSync, type Stats, statSync, writeFileSync } from 'node:fs';
 import { lstat, readdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import type { BrowseItem, BrowseResult, Crumb, FileDiffResult, FileResult, GitDiffResult, TreeItem as ListItem, TreeResult as ListResult } from '../api/workspace.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
+
+import type {
+  BrowseItem,
+  BrowseResult,
+  Crumb,
+  FileDiffResult,
+  FileResult,
+  GitDiffResult,
+  TreeItem as ListItem,
+  TreeResult as ListResult,
+} from '../api/workspace.ts';
 import { DIFF_SAFE, HARDENING } from '../issue/git-runner.ts';
 
 /** 응답 모양은 화면과 함께 쓰는 `api/workspace.ts` 에 있다. */
@@ -194,7 +204,7 @@ export function browse(dir: string | null | undefined, start: string): BrowseRes
   }
   items.sort((a, b) => compareText(a.name.toLowerCase(), b.name.toLowerCase()));
   const crumbs: Crumb[] = [];
-  for (let c = here; ; ) {
+  for (let c = here; ;) {
     crumbs.unshift({ name: basename(c) || c, path: c });
     const up = dirname(c);
     if (up === c) {

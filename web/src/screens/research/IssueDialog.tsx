@@ -95,7 +95,15 @@ export function IssueDialog({
       <label className="l" htmlFor="riTitle">
         제목
       </label>
-      <input className="in" id="riTitle" ref={titleRef} maxLength={255} autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input
+        className="in"
+        id="riTitle"
+        ref={titleRef}
+        maxLength={255}
+        autoComplete="off"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
       <label className="l" htmlFor="riBody">
         내용 (마크다운 — 등록 전에 고칠 수 있습니다)
       </label>

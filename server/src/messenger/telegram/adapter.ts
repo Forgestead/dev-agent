@@ -1,12 +1,13 @@
+import { randomInt } from 'node:crypto';
+
 import { isBlank } from '@forgestead/agent-core/config/env.ts';
 import { log } from '@forgestead/agent-core/log.ts';
 import type { HealthStatus, PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
-import { randomInt } from 'node:crypto';
 
-import { type TelegramConfig, allowedChatId, apiUrlKind, hasToken } from '../../config/telegram.ts';
+import { allowedChatId, apiUrlKind, hasToken, type TelegramConfig } from '../../config/telegram.ts';
 import type { Choice, IncomingMessage, MessengerPort, SelfInbox, SelfMessage } from '../port.ts';
 import { type TelegramApi, TelegramApiError } from './api.ts';
-import { ID_FORMAT, InputLinks, fitOne, forceReplyMarkup, inlineMarkup, isHighSurrogate, keyboard } from './choices.ts';
+import { fitOne, forceReplyMarkup, ID_FORMAT, inlineMarkup, InputLinks, isHighSurrogate, keyboard } from './choices.ts';
 import { menu, translate } from './commands.ts';
 import { TelegramHttpApi } from './http-api.ts';
 
@@ -124,7 +125,9 @@ export class TelegramMessenger implements MessengerPort {
     this.#allowedChatId = allowedChatId(config);
     this.#pairingCode = this.#allowedChatId === null ? newPairingCode() : null;
     if (this.#allowedChatId === null) {
-      this.#log.warn('TELEGRAM_CHAT_ID 미설정 또는 숫자 아님 — 수신한 글은 명령으로 처리하지 않습니다(설정 탭 「시스템」 구획의 연동 카드 안내 참고)');
+      this.#log.warn(
+        'TELEGRAM_CHAT_ID 미설정 또는 숫자 아님 — 수신한 글은 명령으로 처리하지 않습니다(설정 탭 「시스템」 구획의 연동 카드 안내 참고)',
+      );
     }
   }
 
@@ -392,7 +395,12 @@ export class TelegramMessenger implements MessengerPort {
    */
   #remember(update: Json): Json | null {
     const msg = field(update, 'message');
-    if (msg === null || str(field(msg, 'chat')?.type) !== 'private' || typeof msg.text !== 'string' || field(msg, 'from')?.is_bot === true) {
+    if (
+      msg === null ||
+      str(field(msg, 'chat')?.type) !== 'private' ||
+      typeof msg.text !== 'string' ||
+      field(msg, 'from')?.is_bot === true
+    ) {
       return null;
     }
     const code = this.#pairingCode;

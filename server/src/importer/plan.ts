@@ -287,7 +287,11 @@ export function planTable(table: TargetTable, sourceColumns: ReadonlySet<string>
  * 원본 행 하나를 넣을 값 배열로(계획의 컬럼 순서). 값 바꾸기가 일어나면 `changed(label)` 을 부른다.
  * 형식이 맞지 않으면 테이블·키·컬럼을 붙인 예외.
  */
-export function convertRow(plan: TablePlan, row: Readonly<Record<string, unknown>>, changed: (label: string) => void): (number | string | null)[] {
+export function convertRow(
+  plan: TablePlan,
+  row: Readonly<Record<string, unknown>>,
+  changed: (label: string) => void,
+): (number | string | null)[] {
   return plan.columns.map((c) => {
     let raw: unknown = c.primary === null ? undefined : row[c.primary];
     if ((raw === null || raw === undefined) && c.legacy !== null) {

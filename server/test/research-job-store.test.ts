@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
+import { ABORTED, DONE, eventId, FAILED, isActive, isIssueDraft, jobView, NEW, projectList, RUNNING } from '../src/research/job.ts';
 import { type NewJob, ResearchJobStore } from '../src/research/job-store.ts';
-import { ABORTED, DONE, FAILED, NEW, RUNNING, eventId, isActive, isIssueDraft, jobView, projectList } from '../src/research/job.ts';
 
 const databases: AppDatabase[] = [];
 afterEach(() => {
@@ -34,7 +34,12 @@ const root = (question = '배치 잡 목록'): NewJob => ({
   verify: true,
   kind: 'doc',
 });
-const followup = (parentId: number, rootId: number, question = '후속'): NewJob => ({ ...root(question), parentId, rootId, claudeSessionId: 'sid-1' });
+const followup = (parentId: number, rootId: number, question = '후속'): NewJob => ({
+  ...root(question),
+  parentId,
+  rootId,
+  claudeSessionId: 'sid-1',
+});
 
 describe('질의 저장소', () => {
   test('루트는 rootId 가 자기 id, 후속 질문은 루트의 id', () => {
@@ -171,7 +176,10 @@ describe('질의 항목', () => {
     expect(view.startedAt).toBeNull();
     expect(view.finishedAt).toBeNull();
     expect(view.active).toBe(true);
-    expect(jobView({ ...a, state: DONE, finishedAt: new Date(START) })).toMatchObject({ active: false, finishedAt: new Date(START).toISOString() });
+    expect(jobView({ ...a, state: DONE, finishedAt: new Date(START) })).toMatchObject({
+      active: false,
+      finishedAt: new Date(START).toISOString(),
+    });
   });
 
   test('진행 중·이슈 초안·프로젝트 목록·이벤트 id', () => {

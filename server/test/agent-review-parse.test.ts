@@ -36,7 +36,9 @@ const MEDIUM = [
 
 describe('low: 줄 형식', () => {
   test('`경로:줄 — 심각도 — 설명` 한 줄이 지적 하나다', () => {
-    expect(parseFindings(LOW, CWD)).toEqual([{ file: 'stats.js', line: 17, severity: 'important', summary: LOW.slice(LOW.indexOf('`mean`')), scenario: null }]);
+    expect(parseFindings(LOW, CWD)).toEqual([
+      { file: 'stats.js', line: 17, severity: 'important', summary: LOW.slice(LOW.indexOf('`mean`')), scenario: null },
+    ]);
   });
 
   test('여러 줄·세 심각도·설명 안의 줄표', () => {
@@ -46,7 +48,13 @@ describe('low: 줄 형식', () => {
       'c.go:7 — nit — 아무도 다치지 않는 버그',
     ].join('\n');
     expect(parseFindings(raw, CWD)).toEqual([
-      { file: 'src/a.ts', line: 3, severity: 'important', summary: '조건이 뒤집혔다 — `a < b` 여야 한다. Fix: 부등호를 바꾼다', scenario: null },
+      {
+        file: 'src/a.ts',
+        line: 3,
+        severity: 'important',
+        summary: '조건이 뒤집혔다 — `a < b` 여야 한다. Fix: 부등호를 바꾼다',
+        scenario: null,
+      },
       { file: 'src/dir-name/b.ts', line: 120, severity: 'pre_existing', summary: '원래 있던 누락', scenario: null },
       { file: 'c.go', line: 7, severity: 'nit', summary: '아무도 다치지 않는 버그', scenario: null },
     ]);
@@ -64,7 +72,9 @@ describe('low: 줄 형식', () => {
     ]);
     expect(parseFindings('1. src/a.ts:10:3 – nit – 줄:열', CWD)?.[0]).toMatchObject({ file: 'src/a.ts', line: 10, severity: 'nit' });
     // 줄 번호가 없는 지적
-    expect(parseFindings('README.md — nit — 줄 번호 없음', CWD)).toEqual([{ file: 'README.md', line: null, severity: 'nit', summary: '줄 번호 없음', scenario: null }]);
+    expect(parseFindings('README.md — nit — 줄 번호 없음', CWD)).toEqual([
+      { file: 'README.md', line: null, severity: 'nit', summary: '줄 번호 없음', scenario: null },
+    ]);
   });
 
   test('앞뒤 산문은 버리고 지적 줄만 읽는다', () => {
@@ -84,7 +94,9 @@ describe('low: 줄 형식', () => {
     expect(parseFindings(null, CWD)).toBeNull();
     expect(parseFindings('The code-review skill did not run: the Skill tool is disabled for this session.', CWD)).toBeNull();
     // CLI 가 사람용으로 바꾼 목록(슬래시 명령으로 불렀을 때의 모양)은 받지 않는다
-    expect(parseFindings('2 findings (1 🟣 Pre-existing, 1 🟡 Nit):\n\n1. 🟣 Pre-existing `stats.js:4`: sum() returns NaN', CWD)).toBeNull();
+    expect(
+      parseFindings('2 findings (1 🟣 Pre-existing, 1 🟡 Nit):\n\n1. 🟣 Pre-existing `stats.js:4`: sum() returns NaN', CWD),
+    ).toBeNull();
   });
 });
 
@@ -95,14 +107,16 @@ describe('medium·내장·규칙: JSON 배열', () => {
         file: 'stats.js',
         line: 10,
         severity: 'important',
-        summary: 'mean() returns NaN for every non-empty array because the loop bound is `i <= xs.length`. Fix: change the condition to `i < xs.length`.',
+        summary:
+          'mean() returns NaN for every non-empty array because the loop bound is `i <= xs.length`. Fix: change the condition to `i < xs.length`.',
         scenario: 'mean([1, 2, 3]) → s becomes 1+2+3+NaN = NaN, then NaN / 3 → NaN (expected 2).',
       },
       {
         file: 'stats.js',
         line: 8,
         severity: 'nit',
-        summary: 'mean() has no argument check, which breaks the repo rule in CLAUDE.md: "Every exported function in `stats.js` must throw `TypeError`."',
+        summary:
+          'mean() has no argument check, which breaks the repo rule in CLAUDE.md: "Every exported function in `stats.js` must throw `TypeError`."',
         scenario: 'mean(5) → NaN instead of a TypeError.',
       },
     ]);
@@ -164,7 +178,15 @@ describe('medium·내장·규칙: JSON 배열', () => {
 
   test('항목 하나라도 읽지 못하면 전체가 null(파일·요약·심각도는 꼭 있어야 한다)', () => {
     const good = { file: 'a.ts', line: 1, summary: 's', severity: 'important' };
-    for (const bad of [{ ...good, severity: 'critical' }, { ...good, severity: undefined }, { ...good, file: '' }, { ...good, file: 3 }, { ...good, summary: ' ' }, 'not an object', null]) {
+    for (const bad of [
+      { ...good, severity: 'critical' },
+      { ...good, severity: undefined },
+      { ...good, file: '' },
+      { ...good, file: 3 },
+      { ...good, summary: ' ' },
+      'not an object',
+      null,
+    ]) {
       expect(parseFindings(JSON.stringify([good, bad]), CWD)).toBeNull();
     }
     expect(parseFindings('```json\n[{"file": "a.ts", "line": 1,\n```', CWD)).toBeNull();

@@ -1,6 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-
 import type { NotificationItem } from '@api/common.ts';
+import { describe, expect, test } from 'bun:test';
 
 import { addTo, badgeOf, mergeNotices, NOTICE_MAX, notices, parseStore, resetNoticesForTest } from '../src/lib/notices.ts';
 
@@ -29,7 +28,14 @@ describe('알림함', () => {
 
   test('화면 알림과 플랫폼 알림을 최신순으로, 비운 시각 이전의 플랫폼 알림은 뺀다, 출처 이름', () => {
     const all = mergeNotices(
-      { seen: 0, cleared: 15, items: [{ t: 30, m: '저장했습니다', k: 'ok', p: 'messenger' }, { t: 5, m: '옛 화면', k: '', p: 'nope' }] },
+      {
+        seen: 0,
+        cleared: 15,
+        items: [
+          { t: 30, m: '저장했습니다', k: 'ok', p: 'messenger' },
+          { t: 5, m: '옛 화면', k: '', p: 'nope' },
+        ],
+      },
       [srv(10), srv(20, { kind: 'maintain', level: 'err', body: '본문', link: '#maintain' })],
     );
     expect(all.map((n) => [n.t, n.m, n.k, n.src, n.link])).toEqual([
@@ -41,7 +47,17 @@ describe('알림함', () => {
   });
 
   test('3.3.0 전에 남긴 플랫폼 화면의 토스트도 「설정 화면」으로 보인다', () => {
-    const all = mergeNotices({ seen: 0, cleared: 0, items: [{ t: 1, m: '옛 기록', k: '', p: 'platform' }, { t: 2, m: '새 기록', k: '', p: 'settings' }] }, []);
+    const all = mergeNotices(
+      {
+        seen: 0,
+        cleared: 0,
+        items: [
+          { t: 1, m: '옛 기록', k: '', p: 'platform' },
+          { t: 2, m: '새 기록', k: '', p: 'settings' },
+        ],
+      },
+      [],
+    );
     expect(all.map((n) => n.src)).toEqual(['설정 화면', '설정 화면']);
   });
 

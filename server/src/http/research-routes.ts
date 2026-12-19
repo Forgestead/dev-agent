@@ -4,7 +4,7 @@ import type { Hono } from 'hono';
 
 import type { AttachResult, ResearchBranches, ResearchSubmitResult } from '../api/research.ts';
 import type { ResultText } from '../api/settings.ts';
-import { MAX_BYTES, contentType } from '../research/attachments.ts';
+import { contentType, MAX_BYTES } from '../research/attachments.ts';
 import type { ResearchService } from '../research/service.ts';
 
 /** 쉼표로 이은 값을 목록으로(빈 항목 제외). */

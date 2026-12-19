@@ -386,7 +386,10 @@ export function issueAutomation(settings: Pick<Settings, 'get' | 'set'>): IssueA
  */
 export function autoMergeNote(
   config: { readonly enabled: boolean; readonly createPr: boolean },
-  automation: Pick<IssueAutomation, 'autoMerge' | 'prAutomation' | 'reviewLevel' | 'mergeDailyCap' | 'riskPatterns' | 'mergePausedRead' | 'policyAt'>,
+  automation: Pick<
+    IssueAutomation,
+    'autoMerge' | 'prAutomation' | 'reviewLevel' | 'mergeDailyCap' | 'riskPatterns' | 'mergePausedRead' | 'policyAt'
+  >,
 ): string | null {
   const mode = automation.autoMerge();
   if (mode === 'off') {

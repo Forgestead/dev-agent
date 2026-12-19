@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import type { RunRequest, RunResult } from '../src/agent/coding-agent.ts';
 import type { IssueSession } from '../src/issue/session.ts';
 import { abortStateLabel } from '../src/issue/texts.ts';
-import { DESIGN, SUMMARY, harness, issue, result, type Harness } from './support/issue-harness.ts';
+import { DESIGN, type Harness, harness, issue, result, SUMMARY } from './support/issue-harness.ts';
 
 /**
  * TC-037(T-039): 메신저 `이슈 중단`·화면의 중단이 대기열(NEW·PREPARING·READY) 세션도 멈춘다.
@@ -67,7 +67,14 @@ function ref(s: Pick<IssueSession, 'projectPath' | 'issueNumber'>): string {
 function add(h: Harness, projectPath: string, number: number, state: string, agentSessionId: string | null = null): IssueSession {
   const made = issue(number, { webUrl: `https://github.com/${projectPath}/issues/${number}` });
   h.github.issues.set(projectPath, [...(h.github.issues.get(projectPath) ?? []), made]);
-  const s = h.sessions.insertIgnore({ projectPath, issueNumber: number, issueTitle: made.title, issueUrl: made.webUrl, defaultBranch: 'develop', state });
+  const s = h.sessions.insertIgnore({
+    projectPath,
+    issueNumber: number,
+    issueTitle: made.title,
+    issueUrl: made.webUrl,
+    defaultBranch: 'develop',
+    state,
+  });
   if (s === null) {
     throw new Error(`세션 ${projectPath}#${number} 을 넣지 못했다`);
   }

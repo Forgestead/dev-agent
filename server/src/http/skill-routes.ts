@@ -35,7 +35,10 @@ export function skillRoutes(skills: SkillService): (app: Hono) => void {
     /** 지워서 없는 기본 스킬만 다시 넣는다(있는 스킬은 고친 내용 그대로). */
     app.post('/api/skills/defaults', (c) => {
       const n = skills.restoreDefaults();
-      return c.json({ ok: true, result: n > 0 ? `기본 스킬 ${n}개를 다시 넣었습니다` : '기본 스킬이 이미 모두 있습니다(고친 내용은 그대로 둡니다)' } satisfies ActionResult);
+      return c.json({
+        ok: true,
+        result: n > 0 ? `기본 스킬 ${n}개를 다시 넣었습니다` : '기본 스킬이 이미 모두 있습니다(고친 내용은 그대로 둡니다)',
+      } satisfies ActionResult);
     });
 
     app.post('/api/skills/delete', async (c) => {
