@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -137,11 +138,21 @@ describe('알림함 화면 API', () => {
     n.add('issue', 'warn', '확인 필요', '설계안을 봐 주세요', '/agent.html#ref=me/a#1');
     n.add('system', 'ok', '기동');
     const config = loadConfig({}, new Map(), tmpdir());
-    const res = await createHandler(config, { routes: [notificationRoutes(n)] })(new Request(`http://127.0.0.1:${config.port}/api/notifications`));
+    const res = await createHandler(config, { routes: [notificationRoutes(n)] })(
+      new Request(`http://127.0.0.1:${config.port}/api/notifications`),
+    );
     expect(await res.json()).toEqual({
       items: [
         { id: 2, kind: 'system', level: 'ok', title: '기동', body: null, link: null, at: Date.UTC(2026, 11, 4, 9, 0, 2) },
-        { id: 1, kind: 'issue', level: 'warn', title: '확인 필요', body: '설계안을 봐 주세요', link: '/agent.html#ref=me/a#1', at: Date.UTC(2026, 11, 4, 9, 0, 1) },
+        {
+          id: 1,
+          kind: 'issue',
+          level: 'warn',
+          title: '확인 필요',
+          body: '설계안을 봐 주세요',
+          link: '/agent.html#ref=me/a#1',
+          at: Date.UTC(2026, 11, 4, 9, 0, 1),
+        },
       ],
     });
   });

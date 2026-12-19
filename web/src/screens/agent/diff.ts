@@ -80,7 +80,11 @@ export const FILTER_MIN_FILES = 9;
 export const TREE_MIN_FILES = 4;
 
 export function diffTotals(files: readonly DiffFile[]): { readonly add: number; readonly del: number; readonly lines: number } {
-  return files.reduce((a, f) => ({ add: a.add + f.add, del: a.del + f.del, lines: a.lines + f.lines.length }), { add: 0, del: 0, lines: 0 });
+  return files.reduce((a, f) => ({ add: a.add + f.add, del: a.del + f.del, lines: a.lines + f.lines.length }), {
+    add: 0,
+    del: 0,
+    lines: 0,
+  });
 }
 
 // ---------------------------------------------------------------- 변경 파일 트리

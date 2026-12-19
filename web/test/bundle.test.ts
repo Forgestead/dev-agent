@@ -5,7 +5,13 @@ import { argLines, countsOf, isRemote, parseBundle, stdioOf, strip, visible } fr
 describe('구성 묶음 확인 창의 판별(서버와 같은 기준)', () => {
   test('원격은 type 이 정확히 http·sse 일 때만 — 공백·대소문자는 정리, 그 밖(누락·배열·stdio)은 실행 명령', () => {
     expect([isRemote('http'), isRemote(' SSE\t'), isRemote(' http　')]).toEqual([true, true, true]);
-    expect([isRemote('stdio'), isRemote(undefined), isRemote(['http']), isRemote('https'), isRemote('http ')]).toEqual([false, false, false, false, false]);
+    expect([isRemote('stdio'), isRemote(undefined), isRemote(['http']), isRemote('https'), isRemote('http ')]).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 
   test('공백 떼기는 Java strip 과 같다(NBSP·U+2007·U+202F 는 남긴다)', () => {

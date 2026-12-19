@@ -1,3 +1,5 @@
+import './agent.css';
+
 import type { AgentOverview, AgentSessionDetail, IssueSessionView } from '@api/agent.ts';
 import type { IssueEventView } from '@api/common.ts';
 import type { CSSProperties } from 'react';
@@ -14,7 +16,6 @@ import { shell } from '../../shell/shell.ts';
 import { Clock, Plus, Refresh, Search } from '../../ui/icons.tsx';
 import { SplitBody } from '../../ui/SplitBody.tsx';
 import { toast } from '../../ui/toast.tsx';
-import './agent.css';
 import { Detail, type DetailActions, type Tab } from './Detail.tsx';
 import { IssueListDialog } from './IssueList.tsx';
 import { NewIssueDialog } from './NewIssue.tsx';
@@ -367,7 +368,10 @@ export function Agent({ hash }: ScreenProps) {
       if (e.kind === 'STATE') {
         const s = cur?.id === e.sessionId ? cur.session : null;
         const ref = s !== null ? `${repoName(s.projectPath)}#${s.issueNumber} · ` : '';
-        toast(`${ref}${e.detail ? stateName(e.detail) : (e.message ?? '')}`, e.detail === 'FAILED' ? 'err' : e.detail === 'DONE' ? 'ok' : '');
+        toast(
+          `${ref}${e.detail ? stateName(e.detail) : (e.message ?? '')}`,
+          e.detail === 'FAILED' ? 'err' : e.detail === 'DONE' ? 'ok' : '',
+        );
       }
     } else if ((e.kind === 'STATE' || e.kind === 'INFO') && otherTimer.current === null) {
       // 다른 이슈 세션의 변화: 목록만(몰려와도 한 번)
@@ -472,14 +476,26 @@ export function Agent({ hash }: ScreenProps) {
       <aside className="panel-card sidebar">
         <div className="cmdbtns">
           <button type="button" className="btn sm" id="btnNew" onClick={() => void openNewIssue()} title="GitHub 이슈를 여기서 등록합니다">
-            <Plus />
-            새 이슈
+            <Plus />새 이슈
           </button>
-          <button type="button" className="btn sm" id="btnList" onClick={() => setIlOpen(true)} title="GitHub 에 열려 있는 이슈를 보고 골라서 시작합니다(라벨이 없어도, 중단된 이슈 다시 시작도)">
+          <button
+            type="button"
+            className="btn sm"
+            id="btnList"
+            onClick={() => setIlOpen(true)}
+            title="GitHub 에 열려 있는 이슈를 보고 골라서 시작합니다(라벨이 없어도, 중단된 이슈 다시 시작도)"
+          >
             <Search />
             이슈 목록
           </button>
-          <button type="button" className="btn sm" id="btnScan" disabled={scanning} onClick={() => void scan()} title="라벨 이슈를 지금 바로 가져옵니다(평소에는 2분마다 자동)">
+          <button
+            type="button"
+            className="btn sm"
+            id="btnScan"
+            disabled={scanning}
+            onClick={() => void scan()}
+            title="라벨 이슈를 지금 바로 가져옵니다(평소에는 2분마다 자동)"
+          >
             <Refresh />
             가져오기
           </button>
@@ -492,7 +508,13 @@ export function Agent({ hash }: ScreenProps) {
             </span>
           </span>
           {filter.show ? (
-            <select className={`in pfsel ${filter.value ? 'on' : ''}`} id="pfilter" title="프로젝트로 거르기" value={filter.value} onChange={(e) => setProjFilter(e.target.value)}>
+            <select
+              className={`in pfsel ${filter.value ? 'on' : ''}`}
+              id="pfilter"
+              title="프로젝트로 거르기"
+              value={filter.value}
+              onChange={(e) => setProjFilter(e.target.value)}
+            >
               {filter.options.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -517,7 +539,15 @@ export function Agent({ hash }: ScreenProps) {
           ) : shown.length === 0 ? (
             <div className="md-empty">{repoName(filter.value)} 프로젝트의 세션이 없습니다.</div>
           ) : (
-            shown.map((s) => <SessionItem key={s.id} s={s} model={overview.running[String(s.id)]?.model ?? null} selected={s.id === selId} onSelect={onSelect} />)
+            shown.map((s) => (
+              <SessionItem
+                key={s.id}
+                s={s}
+                model={overview.running[String(s.id)]?.model ?? null}
+                selected={s.id === selId}
+                onSelect={onSelect}
+              />
+            ))
           )}
         </div>
       </aside>

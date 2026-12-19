@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Quote } from '../../ui/icons.tsx';
-import { pickText, type QuotePick, quoteLines, quoteText } from './view.ts';
+import { pickText, quoteLines, type QuotePick, quoteText } from './view.ts';
 
 /**
  * 긁어서 질문: 파일 보기(`.fview`)·답변(`.wa .md`)에서 글을 긁으면 옆에 「이 부분 물어보기」 버튼이 뜨고, 누르면 인용(경로·줄 번호)을

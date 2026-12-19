@@ -23,7 +23,8 @@ export function usageConfig(get: (key: string) => string | undefined): UsageConf
   const file = get('USAGE_CREDENTIALS_FILE');
   return {
     // 0 은 기본값이다(Java 도 0 이하를 기본 예산으로 본다)
-    windowBudgetTokens: parseCount('USAGE_WINDOW_BUDGET', get('USAGE_WINDOW_BUDGET'), DEFAULT_WINDOW_BUDGET_TOKENS) || DEFAULT_WINDOW_BUDGET_TOKENS,
+    windowBudgetTokens:
+      parseCount('USAGE_WINDOW_BUDGET', get('USAGE_WINDOW_BUDGET'), DEFAULT_WINDOW_BUDGET_TOKENS) || DEFAULT_WINDOW_BUDGET_TOKENS,
     planApi: parseBool('USAGE_PLAN_API', get('USAGE_PLAN_API'), true),
     credentialsFile: isBlank(file) ? null : file.trim(),
   };

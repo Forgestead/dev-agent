@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
 
+import { describe, expect, test } from 'bun:test';
+
 import { loadConfig } from '../src/config/config.ts';
-import { DEFAULT_TELEGRAM_API_URL, allowedChatId, apiUrlKind, hasToken, isSafeApiUrl, telegramConfig } from '../src/config/telegram.ts';
+import { allowedChatId, apiUrlKind, DEFAULT_TELEGRAM_API_URL, hasToken, isSafeApiUrl, telegramConfig } from '../src/config/telegram.ts';
 
 /** Java `TelegramPropertiesTest` + `TelegramHttpApiTest` 의 주소 정책: Telegram 설정 읽기. */
 
@@ -21,7 +22,10 @@ describe('Telegram 설정', () => {
   });
 
   test('.env 와 OS 환경변수에서 읽고 앞뒤 공백과 주소 끝 / 를 뗀다', () => {
-    const c = load({ TELEGRAM_CHAT_ID: ' 42 ' }, { TELEGRAM_BOT_TOKEN: ` ${TOKEN} `, TELEGRAM_API_URL: ' https://tg.example.invalid/proxy// ' });
+    const c = load(
+      { TELEGRAM_CHAT_ID: ' 42 ' },
+      { TELEGRAM_BOT_TOKEN: ` ${TOKEN} `, TELEGRAM_API_URL: ' https://tg.example.invalid/proxy// ' },
+    );
     expect(c).toEqual({ botToken: TOKEN, chatId: '42', apiUrl: 'https://tg.example.invalid/proxy' });
     expect(hasToken(c)).toBe(true);
     expect(allowedChatId(c)).toBe(42);

@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test';
 
 import { kindOf } from '../src/lib/changes.ts';
 import { modelsHint, modelsToSave } from '../src/screens/settings/AgentCard.tsx';
-import { prAutomationNote, rangeValue, REVIEW_LEVELS, reviewLevelNote, reviewNote } from '../src/screens/settings/AutomationCard.tsx';
 import {
   AUTO_MERGE_MODES,
   AUTO_MERGE_RANGES,
@@ -16,8 +15,9 @@ import {
   RISK_GUIDE,
   statsView,
 } from '../src/screens/settings/auto-merge.ts';
+import { prAutomationNote, rangeValue, REVIEW_LEVELS, reviewLevelNote, reviewNote } from '../src/screens/settings/AutomationCard.tsx';
 import { detailValue } from '../src/screens/settings/PortsCard.tsx';
-import { SECTIONS, projectHash, projectOf, sectionHash, sectionOf } from '../src/screens/settings/sections.ts';
+import { projectHash, projectOf, sectionHash, sectionOf, SECTIONS } from '../src/screens/settings/sections.ts';
 import { formStages, generalStages, STAGE_NAMES, stageBadges } from '../src/screens/settings/SkillsCard.tsx';
 import { upFmt } from '../src/screens/settings/SystemCard.tsx';
 
@@ -120,7 +120,9 @@ describe('이슈 자동화: PR 뒤', () => {
 
   test('PR 을 만들지 않는 설치면 적용되지 않는다고 알린다', () => {
     expect(prAutomationNote(info())).toBeNull();
-    expect(prAutomationNote(info({ createPr: false }))).toBe('ISSUE_CREATE_PR=false 라 PR 을 만들지 않아 PR 뒤 자동화가 적용되지 않습니다.');
+    expect(prAutomationNote(info({ createPr: false }))).toBe(
+      'ISSUE_CREATE_PR=false 라 PR 을 만들지 않아 PR 뒤 자동화가 적용되지 않습니다.',
+    );
     expect(prAutomationNote(info({ createPr: false, prAutomation: false }))).toBeNull();
   });
 
@@ -171,19 +173,38 @@ describe('에이전트 설정: 리뷰 모델(3.6.0)', () => {
 });
 
 describe('에이전트 모델 저장: 리뷰 칸은 바꿨을 때만 보낸다', () => {
-  const loaded = { designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'medium', verifyModel: 'sonnet', verifyEffort: 'medium', reviewModel: 'sonnet', reviewEffort: 'medium' };
+  const loaded = {
+    designModel: 'opus',
+    designEffort: 'high',
+    devModel: 'sonnet',
+    devEffort: 'medium',
+    verifyModel: 'sonnet',
+    verifyEffort: 'medium',
+    reviewModel: 'sonnet',
+    reviewEffort: 'medium',
+  };
 
   test('리뷰 줄을 건드리지 않았으면 리뷰 칸을 빼고 보낸다 — 서버가 준 값(테스트 모델을 따라간 값)으로 굳히지 않게', () => {
     // 테스트 모델만 haiku 로 바꾸고 저장: 리뷰는 보내지 않는다 → 저장 뒤 리뷰도 haiku 를 따라간다
     const sent = modelsToSave({ ...loaded, verifyModel: 'haiku' }, loaded);
-    expect(sent).toEqual({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'medium', verifyModel: 'haiku', verifyEffort: 'medium' });
+    expect(sent).toEqual({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'sonnet',
+      devEffort: 'medium',
+      verifyModel: 'haiku',
+      verifyEffort: 'medium',
+    });
     expect('reviewModel' in sent || 'reviewEffort' in sent).toBe(false);
   });
 
   test('바꾼 칸만 싣는다', () => {
     expect(modelsToSave({ ...loaded, reviewModel: 'haiku' }, loaded)).toMatchObject({ reviewModel: 'haiku' });
     expect('reviewEffort' in modelsToSave({ ...loaded, reviewModel: 'haiku' }, loaded)).toBe(false);
-    expect(modelsToSave({ ...loaded, reviewModel: 'haiku', reviewEffort: 'low' }, loaded)).toMatchObject({ reviewModel: 'haiku', reviewEffort: 'low' });
+    expect(modelsToSave({ ...loaded, reviewModel: 'haiku', reviewEffort: 'low' }, loaded)).toMatchObject({
+      reviewModel: 'haiku',
+      reviewEffort: 'low',
+    });
   });
 });
 
@@ -312,7 +333,12 @@ describe('이슈 자동화의 자동 병합 절(3.7.0)', () => {
     expect(v.held).toEqual([]);
     expect(v.waiting).toEqual([]);
     expect(v.rows.find((r) => r.key === 'held')?.value).toBe('없음');
-    const odd = statsView({ ...STATS, prs: 'x', waiting: 'x', observe: { ...STATS.observe, held: [null, { key: 'ci' }] } } as unknown as IssueAutomationStats);
+    const odd = statsView({
+      ...STATS,
+      prs: 'x',
+      waiting: 'x',
+      observe: { ...STATS.observe, held: [null, { key: 'ci' }] },
+    } as unknown as IssueAutomationStats);
     expect(odd.title).toBe('최근 30일 · PR 0개');
     expect(odd.waiting).toEqual([]);
     expect(odd.held).toEqual([{ name: 'CI 통과', count: 0 }]);
@@ -327,7 +353,9 @@ describe('이슈 자동화의 자동 병합 절(3.7.0)', () => {
     expect(autoMergeDeployNotes(unsaved, true)[0]).toContain('기본 브랜치(main)로 올린 PR 도 자동 병합합니다');
     // 개발 = 배포
     const same = { ...base, devBranch: 'main' };
-    expect(autoMergeDeployNotes(same, false)).toEqual(['개발 브랜치와 배포 브랜치가 같습니다(main) — 이 체크 상자를 켜야 자동 병합합니다.']);
+    expect(autoMergeDeployNotes(same, false)).toEqual([
+      '개발 브랜치와 배포 브랜치가 같습니다(main) — 이 체크 상자를 켜야 자동 병합합니다.',
+    ]);
     expect(autoMergeDeployNotes(same, true)[0]).toContain('배포 브랜치에 바로 자동 병합합니다');
     // 배포 브랜치가 추측
     const guessed = autoMergeDeployNotes({ ...base, deployGuessed: true }, false);

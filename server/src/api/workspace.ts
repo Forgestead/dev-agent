@@ -73,10 +73,12 @@ export interface WorkspaceThread {
 }
 
 /** `POST /api/workspaces/:id/ask` — 요청 접수(`threadId` 가 있으면 그 대화에 이어서). */
-export type WorkspaceAskResult = { readonly ok: true; readonly id: number; readonly threadId: number } | { readonly ok: false; readonly result: string };
+export type WorkspaceAskResult =
+  { readonly ok: true; readonly id: number; readonly threadId: number } | { readonly ok: false; readonly result: string };
 
 /** `POST /api/workspaces` — 등록(id 없음)·수정. */
-export type WorkspaceSaveResult = { readonly ok: true; readonly id: number; readonly result: string } | { readonly ok: false; readonly result: string };
+export type WorkspaceSaveResult =
+  { readonly ok: true; readonly id: number; readonly result: string } | { readonly ok: false; readonly result: string };
 
 // ---------------------------------------------------------------- 폴더 찾아보기(등록할 폴더 고르기)
 

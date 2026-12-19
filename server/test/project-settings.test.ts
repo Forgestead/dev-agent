@@ -70,7 +70,10 @@ describe('프로젝트 설정 저장', () => {
     expect(projectSettingsOf(settings, 'me/app')).toEqual({ devBranch: 'develop', mergeMethod: 'squash' });
     writeProjectSettings(settings, 'me/app', { mergeMethod: 'auto' });
     expect(readProjectSettings(settings)).toEqual({});
-    settings.set(KEY_PROJECT_SETTINGS, JSON.stringify({ 'me/a': { mergeMethod: 'octopus', deployBranch: 'main' }, 'me/b': { mergeMethod: 'rebase' } }));
+    settings.set(
+      KEY_PROJECT_SETTINGS,
+      JSON.stringify({ 'me/a': { mergeMethod: 'octopus', deployBranch: 'main' }, 'me/b': { mergeMethod: 'rebase' } }),
+    );
     expect(readProjectSettings(settings)).toEqual({ 'me/a': { deployBranch: 'main' }, 'me/b': { mergeMethod: 'rebase' } });
   });
 
@@ -85,7 +88,10 @@ describe('프로젝트 설정 저장', () => {
     writeProjectSettings(settings, 'me/b', { autoMergeDeploy: true });
     expect(projectSettingsOf(settings, 'me/b')).toEqual({ autoMergeDeploy: true });
     // 손으로 고친 값: true 가 아닌 것은 꺼짐(읽지 않는다)
-    settings.set(KEY_PROJECT_SETTINGS, JSON.stringify({ 'me/a': { autoMergeDeploy: 'true', deployBranch: 'main' }, 'me/c': { autoMergeDeploy: 1 } }));
+    settings.set(
+      KEY_PROJECT_SETTINGS,
+      JSON.stringify({ 'me/a': { autoMergeDeploy: 'true', deployBranch: 'main' }, 'me/c': { autoMergeDeploy: 1 } }),
+    );
     expect(readProjectSettings(settings)).toEqual({ 'me/a': { deployBranch: 'main' } });
   });
 

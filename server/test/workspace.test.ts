@@ -1,8 +1,9 @@
-import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, parse } from 'node:path';
+
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { AgentError, isSessionMissing } from '../src/agent/coding-agent.ts';
 import { MAX_PENDING_PER_TURN, WorkspaceApprovals } from '../src/workspace/approvals.ts';
@@ -11,16 +12,16 @@ import { READ_TOOLS } from '../src/workspace/service.ts';
 import {
   ASK,
   BYPASS,
-  MODES,
-  type Workspace,
   checkPath,
   detail,
   indexOfColon,
   match,
   mcpList,
+  MODES,
   shortenPath,
   skillList,
   summarize,
+  type Workspace,
 } from '../src/workspace/workspace.ts';
 
 /** Java `WorkspaceServiceTest` 를 옮긴 것(순수 함수·확인 대기열·프롬프트). */
@@ -118,7 +119,10 @@ describe('확인 대기열', () => {
     const ap = new WorkspaceApprovals();
     ap.open(1);
     const waits = Array.from({ length: MAX_PENDING_PER_TURN }, (_, i) => ap.wait(1, 'Bash', `c${i}`, '', 5000));
-    expect(await ap.wait(1, 'Bash', 'more', '', 5000)).toEqual({ allow: false, message: '확인을 기다리는 실행이 너무 많습니다. 하나씩 차례로 실행하세요.' });
+    expect(await ap.wait(1, 'Bash', 'more', '', 5000)).toEqual({
+      allow: false,
+      message: '확인을 기다리는 실행이 너무 많습니다. 하나씩 차례로 실행하세요.',
+    });
     // 다른 차례는 따로 센다
     ap.open(2);
     const other = ap.wait(2, 'Bash', 'x', '', 5000);

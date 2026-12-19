@@ -1,3 +1,5 @@
+import './settings.css';
+
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Shown } from '../../lib/awake.tsx';
@@ -6,12 +8,11 @@ import { AgentCard } from './AgentCard.tsx';
 import { AutomationCard } from './AutomationCard.tsx';
 import { McpCard } from './McpCard.tsx';
 import { PortsCard } from './PortsCard.tsx';
-import { ProjectSettings } from './ProjectSettings.tsx';
 import { ProjectsCard } from './ProjectsCard.tsx';
-import { SECTIONS, type SectionId, projectOf, sectionHash, sectionOf } from './sections.ts';
+import { ProjectSettings } from './ProjectSettings.tsx';
+import { projectOf, sectionHash, type SectionId, sectionOf, SECTIONS } from './sections.ts';
 import { SkillsCard } from './SkillsCard.tsx';
 import { SystemCard } from './SystemCard.tsx';
-import './settings.css';
 
 /**
  * 설정 화면: 왼쪽 구획 목록 · 오른쪽 고른 구획(주소 `#s=<구획>`). 구획 목록은 보통 링크라 셸이 같은 화면의 `#` 만 바꾼다.
@@ -65,7 +66,13 @@ export function Settings({ hash }: ScreenProps) {
       <div className="sgrid">
         <nav className="snav" aria-label="설정 구획">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`/settings${sectionHash(s.id)}`} data-sec={s.id} className={s.id === sec ? 'on' : undefined} aria-current={s.id === sec ? 'page' : undefined}>
+            <a
+              key={s.id}
+              href={`/settings${sectionHash(s.id)}`}
+              data-sec={s.id}
+              className={s.id === sec ? 'on' : undefined}
+              aria-current={s.id === sec ? 'page' : undefined}
+            >
               {s.label}
             </a>
           ))}

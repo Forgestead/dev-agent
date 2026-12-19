@@ -13,7 +13,11 @@ const date = (t: When): Date | null => {
 /** `MM. DD. HH:mm` */
 export function fmt(t: When): string {
   const d = date(t);
-  return d === null ? (t == null ? '' : String(t)) : d.toLocaleString('ko-KR', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return d === null
+    ? t == null
+      ? ''
+      : String(t)
+    : d.toLocaleString('ko-KR', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 /** `HH:mm:ss`(활동 로그의 시각) */

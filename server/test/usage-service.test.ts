@@ -1,7 +1,8 @@
-import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 
 import type { UsageConfig } from '../src/config/usage.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -11,8 +12,8 @@ import {
   credentialsError,
   parseUsageBody,
   PLAN_USAGE_URL,
-  PlanFetchError,
   planErrorText,
+  PlanFetchError,
   planFromSdk,
   readAccessToken,
   retryDelayMs,
@@ -115,7 +116,18 @@ function harness(options: { config?: Partial<UsageConfig>; home?: string; reply?
     record(at, e) {
       const keep = state.now;
       state.now = at;
-      usage.record({ source: 'agent', stage: 'FIX', model: 'opus', ref: 'shop', inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreateTokens: 0, limitHit: false, ...e });
+      usage.record({
+        source: 'agent',
+        stage: 'FIX',
+        model: 'opus',
+        ref: 'shop',
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheCreateTokens: 0,
+        limitHit: false,
+        ...e,
+      });
       state.now = keep;
     },
   };
@@ -143,7 +155,12 @@ async function failureOf(p: Promise<unknown>): Promise<string> {
 
 describe('구독 사용률 조회 실패 글 (TC-029: 로컬 경로를 싣지 않는다)', () => {
   test('인증 파일이 없으면 고정 글', async () => {
-    const t = planErrorText(credentialsError(Object.assign(new Error(`ENOENT: no such file or directory, open '${SECRET_PATH}'`), { code: 'ENOENT', path: SECRET_PATH }), '인증 파일(~/.claude/.credentials.json)'));
+    const t = planErrorText(
+      credentialsError(
+        Object.assign(new Error(`ENOENT: no such file or directory, open '${SECRET_PATH}'`), { code: 'ENOENT', path: SECRET_PATH }),
+        '인증 파일(~/.claude/.credentials.json)',
+      ),
+    );
     expectNoPath(t);
     expect(t).toBe('인증 파일(~/.claude/.credentials.json) 없음');
 
@@ -154,7 +171,12 @@ describe('구독 사용률 조회 실패 글 (TC-029: 로컬 경로를 싣지 �
   });
 
   test('인증 파일을 읽을 수 없으면 고정 글', async () => {
-    const t = planErrorText(credentialsError(Object.assign(new Error(`EACCES: permission denied, open '${SECRET_PATH}'`), { code: 'EACCES' }), '인증 파일(~/.claude/.credentials.json)'));
+    const t = planErrorText(
+      credentialsError(
+        Object.assign(new Error(`EACCES: permission denied, open '${SECRET_PATH}'`), { code: 'EACCES' }),
+        '인증 파일(~/.claude/.credentials.json)',
+      ),
+    );
     expectNoPath(t);
     expect(t).toContain('읽기 실패');
 
@@ -166,7 +188,9 @@ describe('구독 사용률 조회 실패 글 (TC-029: 로컬 경로를 싣지 �
   });
 
   test('인증 파일의 JSON 형식 오류는 고정 글', async () => {
-    const t = planErrorText(credentialsError(new SyntaxError(`Unexpected character at ${SECRET_PATH}`), '인증 파일(~/.claude/.credentials.json)'));
+    const t = planErrorText(
+      credentialsError(new SyntaxError(`Unexpected character at ${SECRET_PATH}`), '인증 파일(~/.claude/.credentials.json)'),
+    );
     expectNoPath(t);
     expect(t).toContain('형식 오류');
 
@@ -192,9 +216,15 @@ describe('구독 사용률 조회 실패 글 (TC-029: 로컬 경로를 싣지 �
   });
 
   test('accessToken 없음과 HTTP 상태는 글 그대로', async () => {
-    for (const content of ['{}', JSON.stringify({ claudeAiOauth: { accessToken: '  ' } }), JSON.stringify({ claudeAiOauth: { accessToken: 7 } })]) {
+    for (const content of [
+      '{}',
+      JSON.stringify({ claudeAiOauth: { accessToken: '  ' } }),
+      JSON.stringify({ claudeAiOauth: { accessToken: 7 } }),
+    ]) {
       const home = homeWith(content);
-      expect(await failureOf(readAccessToken(join(home, '.claude', '.credentials.json')))).toBe('인증 파일(~/.claude/.credentials.json)에 accessToken 없음');
+      expect(await failureOf(readAccessToken(join(home, '.claude', '.credentials.json')))).toBe(
+        '인증 파일(~/.claude/.credentials.json)에 accessToken 없음',
+      );
     }
     expect(planErrorText(new PlanFetchError('HTTP 401', 401))).toBe('HTTP 401');
     expect(planErrorText(new PlanFetchError('HTTP 429', 429))).toContain('HTTP 429');
@@ -312,7 +342,9 @@ describe('구독 사용률 API', () => {
   });
 
   test('넘겨주는 응답(3xx)은 따라가지 않고 실패로 본다', async () => {
-    const h = harness({ reply: () => Promise.resolve(new Response(null, { status: 302, headers: { Location: 'https://elsewhere.invalid/' } })) });
+    const h = harness({
+      reply: () => Promise.resolve(new Response(null, { status: 302, headers: { Location: 'https://elsewhere.invalid/' } })),
+    });
     expect(await h.service.planUsage()).toBeNull();
     expect(h.service.planError()).toBe('HTTP 302');
   });
@@ -346,7 +378,11 @@ describe('구독 사용률 API', () => {
     await h.service.planUsage();
     h.reply = () => json({}, 503);
     const restarted = h.restart();
-    expect(await restarted.planUsage()).toMatchObject({ fiveHour: { percent: 42.5, resetsAtText: '11/12 14:00' }, stale: true, source: 'api' });
+    expect(await restarted.planUsage()).toMatchObject({
+      fiveHour: { percent: 42.5, resetsAtText: '11/12 14:00' },
+      stale: true,
+      source: 'api',
+    });
     expect(h.calls).toHaveLength(2);
     // 리셋(14:00) 이 지나면 옛 값은 쓰지 않는다
     h.now = Date.parse(RESET_5H) + 1;
@@ -389,10 +425,16 @@ describe('구독 사용률 API', () => {
   test('리셋 시각을 모르는 옛 값은 받은 지 5시간이 지나면 버린다', async () => {
     const h = harness({ reply: () => json({}, 503) });
     const at = T0 - 5 * HOUR;
-    h.settings.set('usage_plan_snapshot', JSON.stringify({ fiveHour: { percent: 5, resetsAt: null }, fetchedAt: new Date(at).toISOString() }));
+    h.settings.set(
+      'usage_plan_snapshot',
+      JSON.stringify({ fiveHour: { percent: 5, resetsAt: null }, fetchedAt: new Date(at).toISOString() }),
+    );
     expect(await h.service.planUsage()).toBeNull();
     h.now += MIN; // 물러선 뒤 다시
-    h.settings.set('usage_plan_snapshot', JSON.stringify({ fiveHour: { percent: 5, resetsAt: null }, fetchedAt: new Date(h.now - 5 * HOUR + 1).toISOString() }));
+    h.settings.set(
+      'usage_plan_snapshot',
+      JSON.stringify({ fiveHour: { percent: 5, resetsAt: null }, fetchedAt: new Date(h.now - 5 * HOUR + 1).toISOString() }),
+    );
     expect((await h.service.planUsage())?.fiveHour.percent).toBe(5);
   });
 
@@ -419,7 +461,13 @@ describe('구독 사용률 API', () => {
       const unauthorized = JSON.stringify(await h.service.summary());
       expect(h.calls).toHaveLength(3);
       expect(h.service.planError()).toBe('HTTP 401');
-      for (const text of [ok, failed, unauthorized, h.settings.get('usage_plan_snapshot') ?? '', ...logs.mock.calls.map((c) => c.join(' '))]) {
+      for (const text of [
+        ok,
+        failed,
+        unauthorized,
+        h.settings.get('usage_plan_snapshot') ?? '',
+        ...logs.mock.calls.map((c) => c.join(' ')),
+      ]) {
         expect(text).not.toContain(TOKEN);
       }
     } finally {
@@ -463,7 +511,12 @@ describe('구독 사용률 API', () => {
     h.reply = () => json({}, 503);
     expect(await h.service.planUsage()).toBeNull();
     // 새 SDK 값이 오면 그것을 쓴다
-    h.usage.notePlan({ status: 'allowed_warning', rateLimitType: 'five_hour', utilization: 0.3, resetsAt: Math.floor(Date.parse(RESET_5H) / 1000) });
+    h.usage.notePlan({
+      status: 'allowed_warning',
+      rateLimitType: 'five_hour',
+      utilization: 0.3,
+      resetsAt: Math.floor(Date.parse(RESET_5H) / 1000),
+    });
     expect((await h.service.planUsage())?.fiveHour.percent).toBe(30);
   });
 
@@ -490,7 +543,13 @@ describe('실행 중 받은 SDK 한도 정보로 채우기', () => {
 
   test('인증 파일이 없으면 실행 중 받은 사용률을 쓴다(macOS 는 토큰이 키체인에 있다)', async () => {
     const h = harness({ home: homeWith(null) });
-    h.usage.notePlan({ status: 'allowed_warning', rateLimitType: 'five_hour', utilization: 0.82, resetsAt: resetSec, surpassedThreshold: 0.8 });
+    h.usage.notePlan({
+      status: 'allowed_warning',
+      rateLimitType: 'five_hour',
+      utilization: 0.82,
+      resetsAt: resetSec,
+      surpassedThreshold: 0.8,
+    });
     const summary = await h.service.summary();
     expect(summary.plan).toEqual({
       fiveHour: { percent: 82, resetsAt: '2026-11-12T05:00:00.000Z', resetsAtText: '11/12 14:00' },
@@ -520,15 +579,28 @@ describe('실행 중 받은 SDK 한도 정보로 채우기', () => {
     const at = new Date(T0);
     expect(planFromSdk(null, T0, SEOUL)).toBeNull();
     expect(planFromSdk({ at, info: { status: 'allowed', rateLimitType: 'five_hour', resetsAt: resetSec } }, T0, SEOUL)).toBeNull();
-    expect(planFromSdk({ at, info: { status: 'allowed_warning', rateLimitType: 'seven_day', utilization: 0.9, resetsAt: resetSec } }, T0, SEOUL)).toBeNull();
+    expect(
+      planFromSdk({ at, info: { status: 'allowed_warning', rateLimitType: 'seven_day', utilization: 0.9, resetsAt: resetSec } }, T0, SEOUL),
+    ).toBeNull();
     expect(planFromSdk({ at, info: { status: 'allowed_warning', utilization: 0.9, resetsAt: resetSec } }, T0, SEOUL)).toBeNull();
   });
 
   test('거부는 100%, 1 을 넘는 비율도 100% 까지', () => {
     const at = new Date(T0);
-    expect(planFromSdk({ at, info: { status: 'rejected', rateLimitType: 'five_hour', resetsAt: resetSec } }, T0, SEOUL)?.fiveHour.percent).toBe(100);
-    expect(planFromSdk({ at, info: { status: 'allowed_warning', rateLimitType: 'five_hour', utilization: 1.2, resetsAt: resetSec } }, T0, SEOUL)?.fiveHour.percent).toBe(100);
-    expect(planFromSdk({ at, info: { status: 'allowed_warning', rateLimitType: 'five_hour', utilization: 0.9234, resetsAt: resetSec } }, T0, SEOUL)?.fiveHour.percent).toBe(92.3);
+    expect(
+      planFromSdk({ at, info: { status: 'rejected', rateLimitType: 'five_hour', resetsAt: resetSec } }, T0, SEOUL)?.fiveHour.percent,
+    ).toBe(100);
+    expect(
+      planFromSdk({ at, info: { status: 'allowed_warning', rateLimitType: 'five_hour', utilization: 1.2, resetsAt: resetSec } }, T0, SEOUL)
+        ?.fiveHour.percent,
+    ).toBe(100);
+    expect(
+      planFromSdk(
+        { at, info: { status: 'allowed_warning', rateLimitType: 'five_hour', utilization: 0.9234, resetsAt: resetSec } },
+        T0,
+        SEOUL,
+      )?.fiveHour.percent,
+    ).toBe(92.3);
   });
 
   test('5시간 창이 리셋된 값은 버린다(리셋 시각을 모르면 받은 지 5시간)', () => {
@@ -558,7 +630,14 @@ describe('실행 중 받은 SDK 한도 정보로 채우기', () => {
 describe('사용량 요약', () => {
   function withRows(): Harness {
     const h = harness({ config: { planApi: false } });
-    h.record(T0 - 30 * MIN, { model: 'opus', source: 'agent', inputTokens: 100, outputTokens: 10, cacheReadTokens: 1000, cacheCreateTokens: 50 });
+    h.record(T0 - 30 * MIN, {
+      model: 'opus',
+      source: 'agent',
+      inputTokens: 100,
+      outputTokens: 10,
+      cacheReadTokens: 1000,
+      cacheCreateTokens: 50,
+    });
     h.record(T0 - 2 * HOUR, { model: 'sonnet', source: 'research', inputTokens: 10, outputTokens: 5, limitHit: true });
     h.record(T0 - 6 * HOUR, { model: 'sonnet', source: 'agent', inputTokens: 5000, outputTokens: 100 });
     h.record(T0 - 3 * 24 * HOUR, { model: 'haiku', source: 'workspace', inputTokens: 7, outputTokens: 3 });
@@ -606,7 +685,14 @@ describe('사용량 요약', () => {
 
     // 리셋 뒤 5시간 창이 비면 0%
     h.now = T0 + 6 * HOUR;
-    expect((await h.service.summary()).budget).toEqual({ source: 'estimate', capacity: 1175, used: 0, usedPct: 0, remainingPct: 100, learned: true });
+    expect((await h.service.summary()).budget).toEqual({
+      source: 'estimate',
+      capacity: 1175,
+      used: 0,
+      usedPct: 0,
+      remainingPct: 100,
+      learned: true,
+    });
   });
 
   test('5시간 창이 아닌 한도(7일·Opus 주간)에서는 용량을 배우지 않는다', () => {
@@ -638,7 +724,12 @@ describe('사용량 요약', () => {
 
   test('저장된 용량이 잘못된 값이면 설정 예산(배운 것으로는 본다 — Java 와 같다)', () => {
     const h = harness({ config: { planApi: false } });
-    for (const [value, capacity] of [['abc', 2_000_000], ['0', 2_000_000], ['-5', 2_000_000], [' 5000 ', 5000]] as const) {
+    for (const [value, capacity] of [
+      ['abc', 2_000_000],
+      ['0', 2_000_000],
+      ['-5', 2_000_000],
+      [' 5000 ', 5000],
+    ] as const) {
       h.settings.set('usage_window_capacity', value);
       expect(h.service.capacity()).toBe(capacity);
       expect(h.service.capacityLearned()).toBe(true);

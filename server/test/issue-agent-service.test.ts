@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { AgentTimeoutError, UsageLimitError, type RunRequest, type RunResult } from '../src/agent/coding-agent.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
+
+import { AgentTimeoutError, type RunRequest, type RunResult, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { parseIssueSpec } from '../src/issue/agent-service.ts';
-import { DESIGN, SHA1, SUMMARY, harness, issue, result, type Harness, type HarnessOptions } from './support/issue-harness.ts';
+import { DESIGN, type Harness, harness, type HarnessOptions, issue, result, SHA1, SUMMARY } from './support/issue-harness.ts';
 
 const PASS = result('## 판정\nPASS\n## 근거\n- 요구 사항을 충족한다');
 const FAIL = result('## 판정\nFAIL\n## 근거\n- 널 처리가 빠졌다\n## 수정 요청\n- A.java 의 널 확인');
@@ -123,7 +124,9 @@ describe('이슈 에이전트: 처음부터 Draft PR 까지', () => {
     expect(reviewed.verifyResult).toContain('## 독립 리뷰\n## 판정\nPASS');
     const reviewMsg = h.sent.at(-1)!;
     expect(reviewMsg.text).toContain('[이슈] 수정 완료 acme/shop#1');
-    expect(reviewMsg.text).toContain('## 검증\n✅ 검증 통과 (1회차)\n리뷰어 근거: - 요구 사항을 충족한다\n자세한 검사 결과: http://localhost:8777/agent#s=1 (검증 탭)');
+    expect(reviewMsg.text).toContain(
+      '## 검증\n✅ 검증 통과 (1회차)\n리뷰어 근거: - 요구 사항을 충족한다\n자세한 검사 결과: http://localhost:8777/agent#s=1 (검증 탭)',
+    );
     expect(reviewMsg.text).toContain('## git diff --stat\nA.java | 2 +-');
     expect(reviewMsg.wait).toEqual({ sessionId: 1, ref: 'acme/shop#1', state: 'REVIEW_WAIT', generation: 2 });
 
@@ -140,7 +143,9 @@ describe('이슈 에이전트: 처음부터 Draft PR 까지', () => {
     expect(h.github.pulls).toHaveLength(1);
     const pr = h.github.pulls[0]!;
     expect(pr).toMatchObject({ repo: 'acme/shop', head: 'fix/1', base: 'develop', title: 'Draft: fix: 로그인 오류 수정', draft: true });
-    expect(pr.description).toStartWith('이슈: #1\n브랜치 `fix/1` (develop 기준) → `develop`\n\n## 변경 요약\n- A.java: 널 확인 추가\n\n## 검증 결과\n- gradlew test 통과');
+    expect(pr.description).toStartWith(
+      '이슈: #1\n브랜치 `fix/1` (develop 기준) → `develop`\n\n## 변경 요약\n- A.java: 널 확인 추가\n\n## 검증 결과\n- gradlew test 통과',
+    );
     expect(pr.description).not.toContain('Resolves'); // 닫기는 커밋 메시지가 한다
     expect(h.github.comments).toHaveLength(1);
     expect(h.github.comments[0]!.body).toContain(':robot: 수정 브랜치를 푸시했습니다: `fix/1` (abc1234)');
@@ -271,7 +276,9 @@ describe('이슈 에이전트: 확인 답변', () => {
     h.agent.script.push(result(SUMMARY), PASS);
     expect(h.service.injectReply('진행', 1, '로그도 남겨 줘')).toBe('acme/shop#1 에 답변을 전달했습니다: 진행 + 코멘트: 로그도 남겨 줘');
     await h.settle();
-    expect(h.agent.requests[1]!.prompt).toEndWith('사용자가 설계를 승인하면서 남긴 추가 지시(설계안과 어긋나면 이 지시가 우선):\n로그도 남겨 줘');
+    expect(h.agent.requests[1]!.prompt).toEndWith(
+      '사용자가 설계를 승인하면서 남긴 추가 지시(설계안과 어긋나면 이 지시가 우선):\n로그도 남겨 줘',
+    );
     expect(h.session(1).state).toBe('REVIEW_WAIT');
 
     h.agent.script.push(result(SUMMARY), PASS);
@@ -389,7 +396,9 @@ describe('이슈 에이전트: 확인 답변', () => {
     await h.settle();
     expect(h.session(1).state).toBe('DESIGN_WAIT');
     expect(h.agent.requests).toHaveLength(2);
-    expect(h.sent.some((m) => m.text.includes('앞 답변을 처리하는 사이 새 결과가 나와 이 답변은 적용하지 않았습니다: 「진행」'))).toBe(true);
+    expect(h.sent.some((m) => m.text.includes('앞 답변을 처리하는 사이 새 결과가 나와 이 답변은 적용하지 않았습니다: 「진행」'))).toBe(
+      true,
+    );
   });
 
   test('「진행」이 두 번 오면 뒤의 것은 버린다', async () => {
@@ -676,7 +685,14 @@ describe('이슈 에이전트: 중단·실패', () => {
   test('다시 띄우면: 작업 중이던 세션은 실패로, 대기 중인 세션은 그대로, 선분석은 큐로', async () => {
     const h = setup({ env: { ISSUE_CONCURRENCY: '3' } });
     const make = (n: number, state: string) =>
-      h.sessions.insertIgnore({ projectPath: 'acme/shop', issueNumber: n, issueTitle: `이슈 ${n}`, issueUrl: '', defaultBranch: 'develop', state })!;
+      h.sessions.insertIgnore({
+        projectPath: 'acme/shop',
+        issueNumber: n,
+        issueTitle: `이슈 ${n}`,
+        issueUrl: '',
+        defaultBranch: 'develop',
+        state,
+      })!;
     const fixing = make(1, 'FIXING');
     const waiting = make(2, 'REVIEW_WAIT');
     const preparing = make(3, 'PREPARING');
@@ -850,7 +866,8 @@ describe('이슈 에이전트: 큐와 선분석', () => {
   test('선분석: 확인을 기다리는 동안 다음 건을 미리 분석하고, 자리가 나면 바로 보여 준다', async () => {
     const h = setup({ env: { ISSUE_PREFETCH: 'true' } }, [issue(1), issue(2)]);
     // 분석과 선분석이 함께 돈다 — 어느 쪽이 먼저 에이전트를 부르는지에 기대지 않는다
-    const byIssue = (request: RunRequest) => result(request.prompt.includes('--- 이슈 #2 ---') ? DESIGN.replace('fix 로그인 오류 수정', 'feature 둘째') : DESIGN);
+    const byIssue = (request: RunRequest) =>
+      result(request.prompt.includes('--- 이슈 #2 ---') ? DESIGN.replace('fix 로그인 오류 수정', 'feature 둘째') : DESIGN);
     h.agent.script.push(byIssue, byIssue);
     await h.service.scan();
     await h.settle();
@@ -902,7 +919,9 @@ describe('이슈 에이전트: 명령과 화면', () => {
     expect(await h.service.command('중단')).toBe('진행 중인 이슈가 없습니다.');
 
     h.agent.script.push(result(DESIGN));
-    expect(await h.service.command('https://github.com/acme/shop/issues/1')).toBe('acme/shop#1 (이슈 1) 를 큐에 넣었습니다. 곧 분석을 시작합니다.');
+    expect(await h.service.command('https://github.com/acme/shop/issues/1')).toBe(
+      'acme/shop#1 (이슈 1) 를 큐에 넣었습니다. 곧 분석을 시작합니다.',
+    );
     await h.settle();
     const again = h.session(1);
     expect(again.state).toBe('DESIGN_WAIT');
@@ -958,7 +977,16 @@ describe('이슈 에이전트: 명령과 화면', () => {
       return;
     }
     expect(list).toMatchObject({ project: 'acme/shop', target: true, archived: false, label: 'ai-fix' });
-    expect(list.issues[0]).toEqual({ iid: 1, title: '이슈 1', labels: ['ai-fix'], author: 'me', webUrl: 'https://github.com/acme/shop/issues/1', sessionId: 1, state: 'DESIGN_WAIT', active: true });
+    expect(list.issues[0]).toEqual({
+      iid: 1,
+      title: '이슈 1',
+      labels: ['ai-fix'],
+      author: 'me',
+      webUrl: 'https://github.com/acme/shop/issues/1',
+      sessionId: 1,
+      state: 'DESIGN_WAIT',
+      active: true,
+    });
     expect(list.issues[1]!.blocked).toContain('작성자 stranger 의 저장소 관계(NONE)');
     expect(list.issues[1]!.sessionId).toBeUndefined();
   });

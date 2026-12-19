@@ -1,8 +1,9 @@
-import { listen } from '@forgestead/agent-core/http/listen.ts';
-import { afterAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { listen } from '@forgestead/agent-core/http/listen.ts';
+import { afterAll, describe, expect, test } from 'bun:test';
 
 import { backupFileFor, IMPORT_USAGE, parseImportArgs, runImport } from '../src/importer/cli.ts';
 import { EMBEDDED_PORT, findPgCtl, jdbcToUrl, resolveSource, withEmbeddedServer } from '../src/importer/legacy-home.ts';
@@ -35,7 +36,12 @@ describe('원본 풀기', () => {
   });
 
   test('옛 홈: .env 에 DB_URL 이 있으면 그 DB(DB_USERNAME·DB_PASSWORD 를 주소에 넣는다)', () => {
-    const home = oldHome(['DB_URL=jdbc:postgresql://10.0.0.5:5432/devagent', 'DB_USERNAME=dev', 'DB_PASSWORD=p@ss:w/rd', 'ADMIN_PORT=8780']);
+    const home = oldHome([
+      'DB_URL=jdbc:postgresql://10.0.0.5:5432/devagent',
+      'DB_USERNAME=dev',
+      'DB_PASSWORD=p@ss:w/rd',
+      'ADMIN_PORT=8780',
+    ]);
     const s = resolveSource(home, root);
     expect(s).toMatchObject({ kind: 'url', url: 'postgres://dev:p%40ss%3Aw%2Frd@10.0.0.5:5432/devagent', adminPort: 8780 });
     if (s.kind === 'url') {
@@ -46,7 +52,14 @@ describe('원본 풀기', () => {
 
   test('옛 홈: DB_URL 이 없으면 내장 DB(기본 포트 54329, DB_EMBEDDED_PORT 로 바꾼 것), 상대 경로는 실행한 폴더 기준', () => {
     const home = oldHome([], true);
-    expect(resolveSource(home, root)).toMatchObject({ kind: 'embedded', home, dataDir: join(home, 'pgdata-embedded'), binDir: join(home, 'pg-bin'), port: EMBEDDED_PORT, adminPort: 8777 });
+    expect(resolveSource(home, root)).toMatchObject({
+      kind: 'embedded',
+      home,
+      dataDir: join(home, 'pgdata-embedded'),
+      binDir: join(home, 'pg-bin'),
+      port: EMBEDDED_PORT,
+      adminPort: 8777,
+    });
     const moved = oldHome(['DB_EMBEDDED_PORT=55000', 'ADMIN_PORT=abc'], true);
     expect(resolveSource(moved.slice(root.length + 1), root)).toMatchObject({ kind: 'embedded', port: 55000, adminPort: 8777 });
   });
@@ -74,24 +87,42 @@ describe('원본 풀기', () => {
     expect(() => resolveSource(join(root, 'no-such-home'), root)).toThrow('옛 홈 폴더가 없습니다');
     expect(() => resolveSource(oldHome([]), root)).toThrow('옛 DB 를 찾지 못했습니다');
     // 서버 배포: DB_URL 은 기동 때 만들어 .env 에 없다
-    expect(() => resolveSource(oldHome(['DB_USERNAME=dev', 'DB_PASSWORD=x']), root)).toThrow('postgres://사용자@호스트:포트/DB 로 직접 주세요');
+    expect(() => resolveSource(oldHome(['DB_USERNAME=dev', 'DB_PASSWORD=x']), root)).toThrow(
+      'postgres://사용자@호스트:포트/DB 로 직접 주세요',
+    );
   });
 
   test('jdbc 주소 바꾸기: 사용자·비밀번호·sslmode·currentSchema, 드라이버 전용 값은 버림', () => {
     expect(jdbcToUrl('jdbc:postgresql://h:5432/db')).toBe('postgres://h:5432/db');
-    expect(jdbcToUrl('jdbc:postgresql://h/db?user=a&password=b&sslmode=require&ApplicationName=x')).toBe('postgres://a:b@h/db?sslmode=require');
+    expect(jdbcToUrl('jdbc:postgresql://h/db?user=a&password=b&sslmode=require&ApplicationName=x')).toBe(
+      'postgres://a:b@h/db?sslmode=require',
+    );
     expect(jdbcToUrl('jdbc:postgresql://h/db?user=a&currentSchema=app', 'override')).toBe('postgres://override@h/db?search_path=app');
     expect(jdbcToUrl('jdbc:postgresql:devagent')).toBe('postgres://127.0.0.1:5432/devagent');
     // DB 이름이 없으면 비워 둔다 — 붙을 때 사용자 이름(pgjdbc·libpq 와 같다)
     expect(jdbcToUrl('jdbc:postgresql://h:6543/', 'devagent')).toBe('postgres://devagent@h:6543/');
-    expect(explicitOptions(jdbcToUrl('jdbc:postgresql://h:6543/', 'devagent'))).toMatchObject({ database: 'devagent', username: 'devagent' });
+    expect(explicitOptions(jdbcToUrl('jdbc:postgresql://h:6543/', 'devagent'))).toMatchObject({
+      database: 'devagent',
+      username: 'devagent',
+    });
     expect(() => jdbcToUrl('jdbc:postgresql://h1,h2/db')).toThrow('호스트가 여럿');
     expect(() => jdbcToUrl('jdbc:mysql://h/db')).toThrow('DB_URL 을 읽지 못했습니다');
   });
 
   test('연결 옵션: 주소의 부분을 옵션으로 못 박는다(PGDATABASE 같은 환경변수가 앞서지 않게), 비밀번호가 없으면 비워 둔다', () => {
-    expect(explicitOptions('postgres://postgres@127.0.0.1:54329/postgres')).toEqual({ hostname: '127.0.0.1', port: 54329, database: 'postgres', username: 'postgres' });
-    expect(explicitOptions('postgres://a:p%40ss@[::1]/db')).toEqual({ hostname: '::1', port: 5432, database: 'db', username: 'a', password: 'p@ss' });
+    expect(explicitOptions('postgres://postgres@127.0.0.1:54329/postgres')).toEqual({
+      hostname: '127.0.0.1',
+      port: 54329,
+      database: 'postgres',
+      username: 'postgres',
+    });
+    expect(explicitOptions('postgres://a:p%40ss@[::1]/db')).toEqual({
+      hostname: '::1',
+      port: 5432,
+      database: 'db',
+      username: 'a',
+      password: 'p@ss',
+    });
     expect(explicitOptions('postgres://dev@h')).toEqual({ hostname: 'h', port: 5432, database: 'dev', username: 'dev' });
     expect(explicitOptions('postgres://h')).toEqual({ hostname: 'h', port: 5432 });
     expect(() => explicitOptions('postgres://dev:50%off@h/db')).toThrow('비밀번호에 퍼센트 인코딩이 잘못된 글자');
@@ -110,7 +141,10 @@ describe('옛 내장 DB 실행 파일 찾기', () => {
 
   test.skipIf(process.platform === 'win32')('여럿이면 데이터 폴더의 PG_VERSION 과 주 버전이 같은 것', async () => {
     const home = oldHome([], true);
-    for (const [dir, version] of [['PG-old', '14.9'], ['PG-new', '16.4']] as const) {
+    for (const [dir, version] of [
+      ['PG-old', '14.9'],
+      ['PG-new', '16.4'],
+    ] as const) {
       mkdirSync(join(home, 'pg-bin', dir, 'bin'), { recursive: true });
       const file = join(home, 'pg-bin', dir, 'bin', 'pg_ctl');
       writeFileSync(file, `#!/bin/sh\necho "pg_ctl (PostgreSQL) ${version}"\n`);

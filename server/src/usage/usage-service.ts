@@ -1,12 +1,13 @@
-import { log } from '@forgestead/agent-core/log.ts';
-import { withDeadline } from '@forgestead/agent-core/platform/deadline.ts';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { log } from '@forgestead/agent-core/log.ts';
+import { withDeadline } from '@forgestead/agent-core/platform/deadline.ts';
+
+import type { PlanLimit, PlanUsage, PlanWindow, TokenTotals, UsageBudget, UsageSummary } from '../api/usage.ts';
 import type { UsageConfig } from '../config/usage.ts';
 import type { Settings } from '../setting/settings.ts';
-import type { PlanLimit, PlanUsage, PlanWindow, TokenTotals, UsageBudget, UsageSummary } from '../api/usage.ts';
 import { tokensOf, type UsageLog } from './usage-log.ts';
 
 export type { PlanLimit, PlanUsage, PlanWindow, TokenTotals, UsageBudget, UsageSummary } from '../api/usage.ts';
@@ -270,7 +271,12 @@ export class UsageService {
    */
   #learnCapacity(): void {
     const rejected = this.#log.lastRejected();
-    if (rejected !== null && this.#now() - rejected.at.getTime() < REJECTION_MATCH_MS && rejected.type !== '' && rejected.type !== 'five_hour') {
+    if (
+      rejected !== null &&
+      this.#now() - rejected.at.getTime() < REJECTION_MATCH_MS &&
+      rejected.type !== '' &&
+      rejected.type !== 'five_hour'
+    ) {
       log.info(`5시간 창이 아닌 한도(${rejected.type})라 용량을 배우지 않습니다.`);
       return;
     }
@@ -478,7 +484,11 @@ export function planFromApi(body: unknown, fetchedAt: Date, timeZone: string): P
  * 그때는 null(→ 추정치). 5시간 창이 이미 리셋됐으면(리셋 시각을 모르면 받은 지 5시간이 지났으면) 버린다. 받은 지 3분이 넘으면
  * 「이전 값」이다(그 뒤의 사용은 모른다).
  */
-export function planFromSdk(seen: { readonly at: Date; readonly info: Record<string, unknown> } | null, now: number, timeZone: string): PlanUsage | null {
+export function planFromSdk(
+  seen: { readonly at: Date; readonly info: Record<string, unknown> } | null,
+  now: number,
+  timeZone: string,
+): PlanUsage | null {
   if (seen === null || seen.info.rateLimitType !== 'five_hour') {
     return null;
   }

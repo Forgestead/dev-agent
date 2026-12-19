@@ -147,7 +147,8 @@ export function McpCard({ reload, onChanged }: { readonly reload: number; readon
               </div>
               {x.description ? <div className="d">{x.description}</div> : null}
               <div className="m">
-                {x.type === 'stdio' ? `${x.command ?? ''} ${(x.args ?? '').split(/\n/).join(' ')}` : (x.url ?? '')} · 허용 {x.allowedTools.join(', ')}
+                {x.type === 'stdio' ? `${x.command ?? ''} ${(x.args ?? '').split(/\n/).join(' ')}` : (x.url ?? '')} · 허용{' '}
+                {x.allowedTools.join(', ')}
               </div>
             </div>
           ))
@@ -185,33 +186,74 @@ export function McpCard({ reload, onChanged }: { readonly reload: number; readon
           <label className="l" htmlFor="mfUrl">
             URL
           </label>
-          <input className="in" id="mfUrl" ref={urlRef} placeholder="http://host:port/mcp" autoComplete="off" value={form?.url ?? ''} onChange={(e) => set('url', e.target.value)} />
+          <input
+            className="in"
+            id="mfUrl"
+            ref={urlRef}
+            placeholder="http://host:port/mcp"
+            autoComplete="off"
+            value={form?.url ?? ''}
+            onChange={(e) => set('url', e.target.value)}
+          />
           <label className="l" htmlFor="mfHeaders" style={{ marginTop: 8, display: 'block' }}>
             헤더 (한 줄에 하나, 비밀값은 ${'{'}ENV_NAME{'}'} — 실제 값은 .env)
           </label>
-          <textarea className="in" id="mfHeaders" placeholder={'Authorization: Bearer ${JIRA_MCP_TOKEN}'} value={form?.headers ?? ''} onChange={(e) => set('headers', e.target.value)} />
+          <textarea
+            className="in"
+            id="mfHeaders"
+            placeholder={'Authorization: Bearer ${JIRA_MCP_TOKEN}'}
+            value={form?.headers ?? ''}
+            onChange={(e) => set('headers', e.target.value)}
+          />
         </div>
         <div id="mfLocal" style={{ display: stdio ? undefined : 'none' }}>
           <label className="l" htmlFor="mfCommand">
             실행 명령
           </label>
-          <input className="in" id="mfCommand" placeholder="cmd" autoComplete="off" value={form?.command ?? ''} onChange={(e) => set('command', e.target.value)} />
+          <input
+            className="in"
+            id="mfCommand"
+            placeholder="cmd"
+            autoComplete="off"
+            value={form?.command ?? ''}
+            onChange={(e) => set('command', e.target.value)}
+          />
           <label className="l" htmlFor="mfArgs" style={{ marginTop: 8, display: 'block' }}>
             인자 (한 줄에 하나. Windows 의 npx 는 명령 cmd + /c, npx, …)
           </label>
-          <textarea className="in" id="mfArgs" placeholder={'/c\nnpx\n-y\n@scope/some-mcp-server'} value={form?.args ?? ''} onChange={(e) => set('args', e.target.value)} />
+          <textarea
+            className="in"
+            id="mfArgs"
+            placeholder={'/c\nnpx\n-y\n@scope/some-mcp-server'}
+            value={form?.args ?? ''}
+            onChange={(e) => set('args', e.target.value)}
+          />
         </div>
         <div>
           <label className="l" htmlFor="mfTools">
             허용 도구 (쉼표·줄바꿈 구분. 비우면 서버의 모든 도구 허용 — 변경 도구가 있는 서버는 조회 도구만 적으세요)
           </label>
-          <input className="in" id="mfTools" placeholder="get_issue, search_issues" autoComplete="off" value={form?.tools ?? ''} onChange={(e) => set('tools', e.target.value)} />
+          <input
+            className="in"
+            id="mfTools"
+            placeholder="get_issue, search_issues"
+            autoComplete="off"
+            value={form?.tools ?? ''}
+            onChange={(e) => set('tools', e.target.value)}
+          />
         </div>
         <div>
           <label className="l" htmlFor="mfDesc">
             설명 (모델에게 주는 한 줄 안내)
           </label>
-          <input className="in" id="mfDesc" placeholder="Jira 이슈 조회용. 읽기 전용." autoComplete="off" value={form?.description ?? ''} onChange={(e) => set('description', e.target.value)} />
+          <input
+            className="in"
+            id="mfDesc"
+            placeholder="Jira 이슈 조회용. 읽기 전용."
+            autoComplete="off"
+            value={form?.description ?? ''}
+            onChange={(e) => set('description', e.target.value)}
+          />
         </div>
         <div className="acts">
           <label className="hint" style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>

@@ -103,7 +103,11 @@ export class MessengerService {
   /** 연결 시험: 세션 확인 뒤 자기 대화에 한 줄 전송. */
   async selfTest(text: string): Promise<TestResult> {
     if (!this.connected) {
-      return { ok: false, message: '메신저가 연결돼 있지 않습니다(PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 지정)', elapsedMs: 0 };
+      return {
+        ok: false,
+        message: '메신저가 연결돼 있지 않습니다(PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 지정)',
+        elapsedMs: 0,
+      };
     }
     const t0 = Date.now();
     try {

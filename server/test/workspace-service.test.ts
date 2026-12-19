@@ -1,9 +1,17 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { afterEach, describe, expect, test } from 'bun:test';
+
+import {
+  AgentError,
+  AgentTimeoutError,
+  type AskDecision,
+  type RunRequest,
+  type RunResult,
+  UsageLimitError,
+} from '../src/agent/coding-agent.ts';
 import type { WorkspaceOverview } from '../src/api/lists.ts';
-import { AgentError, AgentTimeoutError, type AskDecision, type RunRequest, type RunResult, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { READ_TOOLS } from '../src/workspace/service.ts';
 import { ABORTED, ASK, DONE, FAILED, NEW, ORIGIN_MESSENGER, RUNNING } from '../src/workspace/workspace.ts';
 import { result } from './support/issue-harness.ts';
@@ -22,7 +30,12 @@ function on(ov: WorkspaceOverview): Extract<WorkspaceOverview, { enabled: true }
 }
 
 /** 밖에서 풀어 주는 에이전트 단계(겹침 시험용). */
-function held(): { step: (request: RunRequest) => Promise<RunResult>; started: Promise<RunRequest>; finish(r: RunResult): void; fail(e: Error): void } {
+function held(): {
+  step: (request: RunRequest) => Promise<RunResult>;
+  started: Promise<RunRequest>;
+  finish(r: RunResult): void;
+  fail(e: Error): void;
+} {
   let finish!: (r: RunResult) => void;
   let fail!: (e: Error) => void;
   let begun!: (r: RunRequest) => void;
@@ -69,7 +82,9 @@ describe('등록', () => {
     const w = await h.service.save(null, { path: `"${dir}"` });
     expect([w.name, w.path, w.mode, w.mcpServers, w.skills, w.opsMcp]).toEqual(['paper', dir, 'bypass', '', '', false]);
     await expect(h.service.save(null, { name: '다른 이름', path: dir })).rejects.toThrow('이미 등록된 폴더입니다: paper');
-    await expect(h.service.save(null, { path: h.folder('x'), mode: 'full' })).rejects.toThrow('권한은 [bypass, ask] 중 하나여야 합니다: full');
+    await expect(h.service.save(null, { path: h.folder('x'), mode: 'full' })).rejects.toThrow(
+      '권한은 [bypass, ask] 중 하나여야 합니다: full',
+    );
     await expect(h.service.save(null, { name: '가'.repeat(81), path: h.folder('y') })).rejects.toThrow('이름이 너무 깁니다(80자 이내).');
     await expect(h.service.save(99, { path: h.folder('z') })).rejects.toThrow('작업 공간을 찾을 수 없습니다: #99');
     await expect(h.service.save(null, { path: h.home })).rejects.toThrow('사용자 홈 폴더 전체는 등록할 수 없습니다');
@@ -96,13 +111,27 @@ describe('등록', () => {
     // 옮기기 전: 화면이 빈 값을 보내도 Java 에서 옮겨 온 선택은 지우지 않는다
     h = workspaceHarness();
     const legacy = await h.register('legacy');
-    h.store.updateWorkspace(legacy.id, { name: 'legacy', path: legacy.path, mode: 'bypass', opsMcp: true, mcpServers: 'db', skills: 'a,b' });
+    h.store.updateWorkspace(legacy.id, {
+      name: 'legacy',
+      path: legacy.path,
+      mode: 'bypass',
+      opsMcp: true,
+      mcpServers: 'db',
+      skills: 'a,b',
+    });
     const kept = await h.service.save(legacy.id, { name: '새 이름', path: legacy.path, mcp: '', skills: '' });
     expect([kept.name, kept.mcpServers, kept.opsMcp, kept.skills]).toEqual(['새 이름', 'db', true, 'a,b']);
     expect(h.service.overview()).toMatchObject({ mcpServers: [], skills: [] });
 
     // 고른 목록이 없는 옛 행(NULL + ops_mcp = 「등록된 서버 전부」)은 NULL 그대로 — 빈 목록('')은 「싣지 않음」이라 뜻이 바뀐다
-    h.store.updateWorkspace(legacy.id, { name: '새 이름', path: legacy.path, mode: 'bypass', opsMcp: true, mcpServers: null, skills: null });
+    h.store.updateWorkspace(legacy.id, {
+      name: '새 이름',
+      path: legacy.path,
+      mode: 'bypass',
+      opsMcp: true,
+      mcpServers: null,
+      skills: null,
+    });
     const all = await h.service.save(legacy.id, { name: '또 새 이름', path: legacy.path, mcp: '', skills: '' });
     expect([all.name, all.mcpServers, all.opsMcp, all.skills]).toEqual(['또 새 이름', null, true, null]);
   });
@@ -114,7 +143,9 @@ describe('등록', () => {
     h.agent.script.push(run.step);
     h.service.submit(w.id, '고쳐 줘', null, null);
     await run.started;
-    await expect(h.service.save(w.id, { path: w.path, mode: ASK })).rejects.toThrow('요청을 처리하는 중에는 폴더·권한·MCP 를 바꿀 수 없습니다');
+    await expect(h.service.save(w.id, { path: w.path, mode: ASK })).rejects.toThrow(
+      '요청을 처리하는 중에는 폴더·권한·MCP 를 바꿀 수 없습니다',
+    );
     await expect(h.service.save(w.id, { path: h.folder('other') })).rejects.toThrow('요청을 처리하는 중에는');
     expect((await h.service.save(w.id, { name: '새 이름', path: w.path })).name).toBe('새 이름');
     await expect(h.service.delete(w.id)).rejects.toThrow('요청을 처리하는 중입니다. 끝난 뒤(또는 중단한 뒤) 지우세요.');
@@ -169,7 +200,9 @@ describe('접수', () => {
     expect(() => h.service.submit(w.id, '봐 줘', null, null)).toThrow('Claude 사용량 한도에 걸려 있습니다. 리셋(14:20) 뒤에 보내 주세요.');
     h.usage.limited = false;
     rmSync(w.path, { recursive: true });
-    expect(() => h.service.submit(w.id, '봐 줘', null, null)).toThrow(`폴더가 없습니다: ${w.path} — 옮겼다면 작업 공간 설정에서 경로를 고치세요.`);
+    expect(() => h.service.submit(w.id, '봐 줘', null, null)).toThrow(
+      `폴더가 없습니다: ${w.path} — 옮겼다면 작업 공간 설정에서 경로를 고치세요.`,
+    );
   });
 
   test('같은 작업 공간은 한 번에 한 요청, 다른 작업 공간은 함께 돈다', async () => {
@@ -270,7 +303,11 @@ describe('실행', () => {
   test('이어 쓸 세션이 없으면 새 세션으로 한 번 더', async () => {
     h = workspaceHarness();
     const w = await h.register('paper');
-    h.agent.script.push(result('하나'), new AgentError('claude(agent) 실패 (exit=1): No conversation found with session ID: sid-1'), result('새로'));
+    h.agent.script.push(
+      result('하나'),
+      new AgentError('claude(agent) 실패 (exit=1): No conversation found with session ID: sid-1'),
+      result('새로'),
+    );
     const first = h.service.submit(w.id, '하나', null, null);
     await h.settle();
     const second = h.service.submit(w.id, '둘', first.id, null);
@@ -363,7 +400,10 @@ describe('확인 후 실행', () => {
     expect(on(h.service.overview()).workspaces[0]).toMatchObject({ waiting: 1, runningThread: t.id });
     expect(h.service.decide(detail.pending[0]!.id, true, false, null)).toBe(true);
 
-    await until(() => h.service.thread(t.id, 0)!.pending.length === 1 && h.service.thread(t.id, 0)!.pending[0]!.tool === 'Edit', '두 번째 확인');
+    await until(
+      () => h.service.thread(t.id, 0)!.pending.length === 1 && h.service.thread(t.id, 0)!.pending[0]!.tool === 'Edit',
+      '두 번째 확인',
+    );
     const second = h.service.thread(t.id, 0)!.pending[0]!;
     expect(second.summary).toBe('docs/a.md'); // 작업 공간 안의 경로는 상대 경로로
     h.service.decide(second.id, false, false, '그 파일은 두세요');
@@ -377,7 +417,12 @@ describe('확인 후 실행', () => {
     expect(req.allowedTools).toEqual(READ_TOOLS);
     expect(req.systemAppend).toContain('사용자가 화면에서 확인(허용/거부)합니다');
     expect(h.log(t.id)).toEqual(
-      expect.arrayContaining(['INFO 확인 대기 — Bash: npm test', 'REPLY 허용 — Bash', 'INFO 확인 대기 — Edit: docs/a.md', 'REPLY 거부 — Edit (그 파일은 두세요)']),
+      expect.arrayContaining([
+        'INFO 확인 대기 — Bash: npm test',
+        'REPLY 허용 — Bash',
+        'INFO 확인 대기 — Edit: docs/a.md',
+        'REPLY 거부 — Edit (그 파일은 두세요)',
+      ]),
     );
     const asks = h.notifications.recent().filter((n) => n.title.includes('확인 필요'));
     expect(asks.map((n) => [n.level, n.title])).toEqual([['warn', 'paper 확인 필요: Bash npm test']]);
@@ -481,7 +526,14 @@ describe('기동 정리', () => {
     const envs: Record<string, string>[] = [{}, { WORKSPACE_ENABLED: 'false' }];
     for (const env of envs) {
       h = workspaceHarness({ env });
-      const w = h.store.insertWorkspace({ name: 'paper', path: h.folder('paper'), mode: 'bypass', opsMcp: false, mcpServers: '', skills: '' });
+      const w = h.store.insertWorkspace({
+        name: 'paper',
+        path: h.folder('paper'),
+        mode: 'bypass',
+        opsMcp: false,
+        mcpServers: '',
+        skills: '',
+      });
       const running = h.store.insert({ workspaceId: w.id, threadId: 0, question: '하던 일', model: null, origin: null });
       running.state = RUNNING;
       h.store.update(running);
@@ -491,7 +543,10 @@ describe('기동 정리', () => {
         FAILED,
         '플랫폼 재시작으로 중단되었습니다. 그때까지 고친 내용은 폴더에 남아 있으니 「이어서 진행해 줘」라고 보내면 같은 세션으로 계속합니다.',
       ]);
-      expect([h.turn(waiting.id).state, h.turn(waiting.id).lastError]).toEqual([FAILED, '플랫폼 재시작으로 시작하지 못했습니다. 다시 보내 주세요.']);
+      expect([h.turn(waiting.id).state, h.turn(waiting.id).lastError]).toEqual([
+        FAILED,
+        '플랫폼 재시작으로 시작하지 못했습니다. 다시 보내 주세요.',
+      ]);
       expect(h.log(running.id)).toEqual(['ERROR 플랫폼 재시작으로 중단됨']);
       h.close();
     }
@@ -541,7 +596,9 @@ describe('되돌리기', () => {
       await gate;
     };
     const saving = h.service.save(w.id, { name: 'paper', path: h.folder('moved') });
-    expect(() => h.service.submit(w.id, '다음', null, null)).toThrow('이 작업 공간의 되돌리기 지점을 지우는 중입니다. 끝난 뒤 보내 주세요.');
+    expect(() => h.service.submit(w.id, '다음', null, null)).toThrow(
+      '이 작업 공간의 되돌리기 지점을 지우는 중입니다. 끝난 뒤 보내 주세요.',
+    );
     await expect(h.service.delete(w.id)).rejects.toThrow('되돌리기 지점을 지우는 중입니다. 끝난 뒤 지우세요.');
     release();
     expect((await saving).path).toBe(h.folder('moved'));
@@ -568,7 +625,9 @@ describe('되돌리기', () => {
     h.agent.script.push(result('다시 봤습니다'));
     h.service.submit(w.id, '이어서', t.threadId, null);
     await h.settle();
-    expect(h.agent.requests[1]!.prompt).toStartWith('(참고: 사용자가 화면에서 앞선 요청의 파일 변경을 요청 전 상태로 되돌렸습니다 — 「고쳐 줘」');
+    expect(h.agent.requests[1]!.prompt).toStartWith(
+      '(참고: 사용자가 화면에서 앞선 요청의 파일 변경을 요청 전 상태로 되돌렸습니다 — 「고쳐 줘」',
+    );
   });
 
   test('되돌리는 동안에는 새 요청·다른 되돌리기를 받지 않고, 요청을 처리하는 중에는 되돌리지 않는다', async () => {
@@ -629,7 +688,13 @@ describe('조회', () => {
       ['paper', '첫 요청', DONE],
     ]);
     const ov = h.service.overview();
-    expect(ov).toMatchObject({ enabled: true, models: ['fable', 'opus', 'sonnet', 'haiku'], defaultModel: 'sonnet', limited: false, limitUntil: null });
+    expect(ov).toMatchObject({
+      enabled: true,
+      models: ['fable', 'opus', 'sonnet', 'haiku'],
+      defaultModel: 'sonnet',
+      limited: false,
+      limitUntil: null,
+    });
     expect(on(ov).workspaces.map((w) => [w.name, w.runningThread, w.exists])).toEqual([
       ['infra', live.id, true],
       ['paper', null, true],
@@ -658,7 +723,10 @@ describe('조회', () => {
       { name: 'folders', path: join(h.root, 'folders') },
     ]);
     expect(h.service.browse(join(h.root, 'folders'))).toMatchObject({ selectable: true });
-    expect(h.service.browse(h.home)).toMatchObject({ selectable: false, reason: '사용자 홈 폴더 전체는 등록할 수 없습니다. 그 안의 작업 폴더를 지정하세요.' });
+    expect(h.service.browse(h.home)).toMatchObject({
+      selectable: false,
+      reason: '사용자 홈 폴더 전체는 등록할 수 없습니다. 그 안의 작업 폴더를 지정하세요.',
+    });
   });
 });
 
@@ -687,7 +755,12 @@ describe('메신저 명령', () => {
     expect(r).toStartWith('「paper」 접수 (이어서 · 바로 실행). 끝나면 알려 드립니다.\n진행: http://localhost:8777/workspace#w=');
     await h.settle();
     const turn = h.store.findThread(first.id).at(-1)!;
-    expect([turn.workspaceId, turn.threadId, turn.question, turn.origin]).toEqual([paper.id, first.id, '3장 표를 최신 로그로 채워 줘', ORIGIN_MESSENGER]);
+    expect([turn.workspaceId, turn.threadId, turn.question, turn.origin]).toEqual([
+      paper.id,
+      first.id,
+      '3장 표를 최신 로그로 채워 줘',
+      ORIGIN_MESSENGER,
+    ]);
 
     expect(h.service.messengerCommand('inf: 디스크 사용량 확인', true)).toContain('「infra」 접수 (새 대화');
     await h.settle();
@@ -736,7 +809,13 @@ describe('메신저 명령', () => {
     const screen = h.service.submit(screenWs.id, '정리해 줘', null, null);
     await until(() => h.approvals.pending(screen.id).length === 1, '화면 확인');
     h.service.messengerCommand('chat: 메모 고쳐 줘', false);
-    await until(() => h.approvals.oldestIn(new Set(h.store.findActive().map((t) => t.id))) !== null && h.store.findActive().length === 2 && h.approvals.waitingTurns().size === 2, '메신저 확인');
+    await until(
+      () =>
+        h.approvals.oldestIn(new Set(h.store.findActive().map((t) => t.id))) !== null &&
+        h.store.findActive().length === 2 &&
+        h.approvals.waitingTurns().size === 2,
+      '메신저 확인',
+    );
     // 메신저로 시킨 일은 확인도 메신저로 묻는다
     expect(h.sent).toEqual(['[작업] chat 실행 전 확인: Edit\nnotes.md\n→ 작업 허용  /  작업 거부 <이유>  (40분 안에 답이 없으면 거부)']);
     expect(h.service.messengerCommand('상태', false)).toContain('   확인 대기 Edit: notes.md');
@@ -745,7 +824,9 @@ describe('메신저 명령', () => {
     await until(() => answers.chat !== undefined, '메신저 답');
     expect(answers.chat).toEqual({ allow: true, message: null });
     expect(h.approvals.pending(screen.id)).toHaveLength(1); // 화면에서 시작한 요청의 확인은 그대로 기다린다
-    expect(h.service.messengerCommand('거부', false)).toBe('기다리는 실행 전 확인이 없습니다.\n화면에서 시작한 요청의 확인은 화면(작업 공간 탭)에서 답해 주세요.');
+    expect(h.service.messengerCommand('거부', false)).toBe(
+      '기다리는 실행 전 확인이 없습니다.\n화면에서 시작한 요청의 확인은 화면(작업 공간 탭)에서 답해 주세요.',
+    );
     h.service.decide(h.approvals.pending(screen.id)[0]!.id, false, false, null);
     await h.settle();
     expect(answers.screen!.allow).toBe(false);
@@ -793,7 +874,9 @@ describe('메신저 명령', () => {
     t.elapsedMs = 0;
     t.answerMd = null;
     t.lastError = '끊김';
-    expect(h.service.messengerResult(t, null, 0)).toBe(`[작업] 작업 공간 실패\n끊김\n\n전체: http://localhost:8777/workspace#w=${w.id}&t=5`);
+    expect(h.service.messengerResult(t, null, 0)).toBe(
+      `[작업] 작업 공간 실패\n끊김\n\n전체: http://localhost:8777/workspace#w=${w.id}&t=5`,
+    );
   });
 
   test('메신저 알림을 껐으면 결과를 보내지 않는다(알림함에는 남는다)', async () => {

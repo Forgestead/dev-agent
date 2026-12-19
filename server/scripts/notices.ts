@@ -110,7 +110,12 @@ export function webNotices(appDir: string): PackageNotice[] {
   if (!existsSync(file)) {
     throw new Error(`화면 빌드의 라이선스 목록이 없습니다: ${file} — web 에서 bun run build 를 먼저 실행하세요`);
   }
-  const list = JSON.parse(readFileSync(file, 'utf8')) as { name: string; version: string; identifier?: string | null; text?: string | null }[];
+  const list = JSON.parse(readFileSync(file, 'utf8')) as {
+    name: string;
+    version: string;
+    identifier?: string | null;
+    text?: string | null;
+  }[];
   return list.map((p) => ({
     name: p.name,
     version: p.version,
@@ -165,7 +170,9 @@ export function noticesText(opts: {
     }
     if (p.text === null) {
       // 라이선스 글 없이 배포하지 않는다(빌드가 멈춘다 — release/licenses/ 에 넣는다)
-      throw new Error(`라이선스 글이 없는 패키지: ${p.name} ${p.version}(${p.license}) — 그 저장소의 LICENSE 를 server/release/licenses/${p.name.replaceAll('/', '__')}.txt 로 넣으세요`);
+      throw new Error(
+        `라이선스 글이 없는 패키지: ${p.name} ${p.version}(${p.license}) — 그 저장소의 LICENSE 를 server/release/licenses/${p.name.replaceAll('/', '__')}.txt 로 넣으세요`,
+      );
     }
     out.push(fence(p.text), '');
     if (p.notice !== undefined) {

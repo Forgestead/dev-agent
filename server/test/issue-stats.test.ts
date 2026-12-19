@@ -36,7 +36,14 @@ function session(fields: SessionFields): number {
   n++;
   const row = database.db
     .insert(issueSession)
-    .values({ projectPath: 'acme/shop', issueNumber: n, state: 'DONE', prAutomation: true, prOpenedAt: new Date(NOW.getTime() - DAY), ...fields })
+    .values({
+      projectPath: 'acme/shop',
+      issueNumber: n,
+      state: 'DONE',
+      prAutomation: true,
+      prOpenedAt: new Date(NOW.getTime() - DAY),
+      ...fields,
+    })
     .returning({ id: issueSession.id })
     .get();
   return row.id;
@@ -55,23 +62,43 @@ function gate(wouldMerge: boolean, held: string[] = [], extra: Partial<MergeGate
   return JSON.stringify(view);
 }
 
-function finding(severity: PrReviewFindingView['severity'], inRange: boolean, disposition: PrReviewFindingView['disposition'] = null): PrReviewFindingView {
+function finding(
+  severity: PrReviewFindingView['severity'],
+  inRange: boolean,
+  disposition: PrReviewFindingView['disposition'] = null,
+): PrReviewFindingView {
   return { source: 'code-review', file: 'a.js', line: 1, severity, summary: 's', scenario: null, inRange, disposition };
 }
 
 function review(sessionId: number, findings: string): void {
   database.db
     .insert(prReview)
-    .values({ sessionId, round: 1, headSha: 'a'.repeat(40), baseSha: 'b'.repeat(40), engine: 'code-review', level: 'low', verdict: 'fail', findings })
+    .values({
+      sessionId,
+      round: 1,
+      headSha: 'a'.repeat(40),
+      baseSha: 'b'.repeat(40),
+      engine: 'code-review',
+      level: 'low',
+      verdict: 'fail',
+      findings,
+    })
     .run();
 }
 
 describe('기간(days)', () => {
   test('비었거나 숫자가 아니면 30, 정수로 자르고 1~365', () => {
-    expect([parseStatsDays(null), parseStatsDays(''), parseStatsDays('abc'), parseStatsDays('Infinity'), parseStatsDays('NaN')]).toEqual([30, 30, 30, 30, 30]);
-    expect([parseStatsDays('7'), parseStatsDays(' 7.9 '), parseStatsDays('0'), parseStatsDays('-5'), parseStatsDays('366'), parseStatsDays('1e9')]).toEqual([
-      7, 7, 1, 1, 365, 365,
+    expect([parseStatsDays(null), parseStatsDays(''), parseStatsDays('abc'), parseStatsDays('Infinity'), parseStatsDays('NaN')]).toEqual([
+      30, 30, 30, 30, 30,
     ]);
+    expect([
+      parseStatsDays('7'),
+      parseStatsDays(' 7.9 '),
+      parseStatsDays('0'),
+      parseStatsDays('-5'),
+      parseStatsDays('366'),
+      parseStatsDays('1e9'),
+    ]).toEqual([7, 7, 1, 1, 365, 365]);
   });
 });
 
@@ -90,7 +117,11 @@ describe('병합 대기 까닭 묶기', () => {
     expect(waitReasonGroup(reasonForeign('c'.repeat(40)))).toBe('다른 커밋이 들어옴');
     expect(waitReasonGroup(reasonTimeout(60))).toBe('CI 시간 초과');
     expect(waitReasonGroup('짝이 없는 (괄호 뒤는 버림')).toBe('짝이 없는');
-    expect([waitReasonGroup(null), waitReasonGroup('  '), waitReasonGroup('(만 괄호)')]).toEqual(['(까닭 없음)', '(까닭 없음)', '(까닭 없음)']);
+    expect([waitReasonGroup(null), waitReasonGroup('  '), waitReasonGroup('(만 괄호)')]).toEqual([
+      '(까닭 없음)',
+      '(까닭 없음)',
+      '(까닭 없음)',
+    ]);
   });
 });
 
@@ -164,7 +195,10 @@ describe('automationStats', () => {
     session({ mergeGate: gate(false, ['risk', 'ci']) });
     session({ mergeGate: gate(false, ['risk']), mergeKind: 'human_button' });
     // 다시 평가한 세션: 첫 평가가 통과였으면 통과로 센다(마지막이 보류여도)
-    session({ mergeGate: gate(false, ['state'], { first: { headSha: 'b'.repeat(40), wouldMerge: true, at: NOW.toISOString() } }), mergeKind: 'unexpected' });
+    session({
+      mergeGate: gate(false, ['state'], { first: { headSha: 'b'.repeat(40), wouldMerge: true, at: NOW.toISOString() } }),
+      mergeKind: 'unexpected',
+    });
     // 첫 평가가 보류였고 다시 평가함 — 걸린 항목은 마지막 평가의 것이라 세지 않는다
     session({ mergeGate: gate(false, ['brake'], { first: { headSha: 'b'.repeat(40), wouldMerge: false, at: NOW.toISOString() } }) });
     session({ mergeGate: gate(true, [], { mode: 'on' }), mergeKind: 'auto' }); // 켬 모드는 관찰이 아니다

@@ -38,7 +38,10 @@ const MODEL_TIER: Readonly<Record<string, number>> = { fable: 0, opus: 0, sonnet
  * PR 리뷰 모델·노력이 약해졌는가(순수 함수): 모델의 급이 내려갔거나 노력이 낮아졌다. 급을 모르는 모델이 끼어 바뀌었으면 약해진 것으로 본다
  * (정책 시각을 올리는 것은 앞의 PR 을 사람에게 넘길 뿐이라 모를 때는 그쪽으로).
  */
-export function reviewWeakened(before: { readonly model: string; readonly effort: string }, after: { readonly model: string; readonly effort: string }): boolean {
+export function reviewWeakened(
+  before: { readonly model: string; readonly effort: string },
+  after: { readonly model: string; readonly effort: string },
+): boolean {
   const norm = (v: string) => v.trim().toLowerCase();
   const [bm, am] = [norm(before.model), norm(after.model)];
   if (bm !== am) {

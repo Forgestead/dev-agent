@@ -124,7 +124,12 @@ export function findingsOf(row: Pick<PrReviewRow, 'findings'>): PrReviewFindingV
       continue;
     }
     const v = f as Record<string, unknown>;
-    if (typeof v.file !== 'string' || typeof v.summary !== 'string' || !SEVERITIES.includes(v.severity as string) || !ENGINES.includes(v.source as string)) {
+    if (
+      typeof v.file !== 'string' ||
+      typeof v.summary !== 'string' ||
+      !SEVERITIES.includes(v.severity as string) ||
+      !ENGINES.includes(v.source as string)
+    ) {
       continue;
     }
     out.push({

@@ -20,7 +20,9 @@ describe('PR 수정 프롬프트', () => {
     expect(p).toContain('## 반박\n');
     expect(prompts.ciFixPrompt(pr, '  ', 1, 2)).toContain('(실패 내역을 읽지 못했습니다');
     // 기준 브랜치가 없으면 기본 브랜치
-    expect(prompts.ciFixPrompt({ ...pr, baseBranch: null }, 'x', 2, 2)).toStartWith('PR #34(fix/12 → main)의 CI 가 실패했습니다. 자동 수정 2/2회차입니다.');
+    expect(prompts.ciFixPrompt({ ...pr, baseBranch: null }, 'x', 2, 2)).toStartWith(
+      'PR #34(fix/12 → main)의 CI 가 실패했습니다. 자동 수정 2/2회차입니다.',
+    );
   });
 
   test('사람 피드백·새 세션 맥락·봇 검사 반영', () => {
@@ -63,8 +65,12 @@ describe('리뷰 지적 수정 프롬프트(3.6.0)', () => {
       2,
     );
     expect(p).toStartWith('PR #34(fix/12 → develop)을 리뷰한 결과 고쳐야 할 지적이 있습니다. 자동 수정 1/2회차입니다.');
-    expect(p).toContain('--- 고칠 지적(2건) ---\n- src/stats.js:10 — mean 이 배열 끝을 하나 넘겨 읽는다 — 실패하는 경우: mean([1,2,3]) 이 NaN\n- src/log.js — 토큰을 로그에 쓴다\n');
-    expect(p).toContain('--- 참고(고치지 않아도 됩니다) ---\n- src/stats.js:3 — 이름이 모호하다\n- src/stats.js:40 — 원래 있던 버그 — 실패하는 경우: mean([1,2,3]) 이 NaN\n');
+    expect(p).toContain(
+      '--- 고칠 지적(2건) ---\n- src/stats.js:10 — mean 이 배열 끝을 하나 넘겨 읽는다 — 실패하는 경우: mean([1,2,3]) 이 NaN\n- src/log.js — 토큰을 로그에 쓴다\n',
+    );
+    expect(p).toContain(
+      '--- 참고(고치지 않아도 됩니다) ---\n- src/stats.js:3 — 이름이 모호하다\n- src/stats.js:40 — 원래 있던 버그 — 실패하는 경우: mean([1,2,3]) 이 NaN\n',
+    );
     expect(p).not.toContain('범위 밖의 지적');
     expect(p).toContain('지적이 틀렸거나 의도된 동작이면 코드를 바꾸지 말고 `## 반박` 절에');
     expect(p).toContain('테스트를 지우거나 건너뛰게 하지 마세요');
@@ -92,7 +98,12 @@ describe('리뷰 지적 수정 프롬프트(3.6.0)', () => {
   });
 
   test('참고가 없으면 그 절을 싣지 않고, 여러 줄·긴 글은 한 줄로 줄인다', () => {
-    const p = prompts.reviewFixPrompt({ ...pr, baseBranch: null }, [finding({ summary: `첫 줄\n  둘째 줄 ${'가'.repeat(700)}`, scenario: `한\n줄 ${'나'.repeat(500)}` })], 2, 2);
+    const p = prompts.reviewFixPrompt(
+      { ...pr, baseBranch: null },
+      [finding({ summary: `첫 줄\n  둘째 줄 ${'가'.repeat(700)}`, scenario: `한\n줄 ${'나'.repeat(500)}` })],
+      2,
+      2,
+    );
     expect(p).toStartWith('PR #34(fix/12 → main)을 리뷰한 결과 고쳐야 할 지적이 있습니다. 자동 수정 2/2회차입니다.');
     expect(p).not.toContain('--- 참고');
     const line = p.split('\n').find((l) => l.startsWith('- src/stats.js:10'))!;

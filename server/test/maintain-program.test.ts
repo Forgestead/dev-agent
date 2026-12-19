@@ -1,9 +1,10 @@
-import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
-import { coreSourceDir } from '@forgestead/agent-core/platform/running-build.ts';
-import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
+import { realPath, sameFile } from '@forgestead/agent-core/platform/real-path.ts';
+import { coreSourceDir } from '@forgestead/agent-core/platform/running-build.ts';
+import { afterAll, describe, expect, test } from 'bun:test';
 
 import { DEV_SOURCE_DIR, devProgram, sourceDirs } from '../src/maintain/program.ts';
 

@@ -4,22 +4,30 @@ import { join } from 'node:path';
 
 import type { CodingAgent, ReviewRequest, ReviewRun, RunInfo, RunRequest, RunResult } from '../../src/agent/coding-agent.ts';
 import type { AutoMergeMode } from '../../src/api/agent.ts';
-import { issueConfig, type IssueConfig } from '../../src/config/issue.ts';
+import { type IssueConfig, issueConfig } from '../../src/config/issue.ts';
 import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import { IssueAgentService } from '../../src/issue/agent-service.ts';
 import { type IssueAutomation, issueAutomation, KEY_AUTO_MERGE } from '../../src/issue/automation.ts';
-import { IssueEventBus, type IssueEventView } from '../../src/issue/event-bus.ts';
 import type { PullStatus, RollupCheck } from '../../src/issue/ci.ts';
+import { IssueEventBus, type IssueEventView } from '../../src/issue/event-bus.ts';
 import type { CheckTree, SyncResult } from '../../src/issue/git-runner.ts';
-import { GitHubError, type Issue, type MergeOptions, type MergeOutcome, type Project, type PullRequestRef, type RepoList } from '../../src/issue/github-client.ts';
+import {
+  GitHubError,
+  type Issue,
+  type MergeOptions,
+  type MergeOutcome,
+  type Project,
+  type PullRequestRef,
+  type RepoList,
+} from '../../src/issue/github-client.ts';
 import type { RangeShape } from '../../src/issue/merge-gate.ts';
 import { IssueNotifier, type WaitTarget } from '../../src/issue/notifier.ts';
 import { IssueProjects } from '../../src/issue/projects.ts';
 import { IssuePrompts } from '../../src/issue/prompts.ts';
 import { IssueReferences } from '../../src/issue/references.ts';
 import { PrReviewStore } from '../../src/issue/review-store.ts';
-import { IssueSessionStore } from '../../src/issue/session-store.ts';
 import type { IssueSession } from '../../src/issue/session.ts';
+import { IssueSessionStore } from '../../src/issue/session-store.ts';
 import type { Check } from '../../src/issue/verify.ts';
 import { Notifications } from '../../src/notify/notifications.ts';
 import { Settings } from '../../src/setting/settings.ts';
@@ -29,8 +37,10 @@ import { Settings } from '../../src/setting/settings.ts';
  * 세션 저장소·이벤트 버스·알림함·대상 프로젝트·참고 저장소·프롬프트는 진짜(메모리 DB)다.
  */
 
-export const DESIGN = '## 작업 유형\nfix 로그인 오류 수정\n## 원인\nA.java:10\n## 수정 설계\n1. 고친다\n## 영향/위험\n없음\n## 검증 방법\n테스트\n## 확인 필요\n없음';
-export const SUMMARY = '## 변경 요약\n- A.java: 널 확인 추가\n## 검증 결과\n- gradlew test 통과\n## 커밋 메시지\nfix: 로그인 오류 수정\n\n널 확인을 추가했다.\n\nResolves #1';
+export const DESIGN =
+  '## 작업 유형\nfix 로그인 오류 수정\n## 원인\nA.java:10\n## 수정 설계\n1. 고친다\n## 영향/위험\n없음\n## 검증 방법\n테스트\n## 확인 필요\n없음';
+export const SUMMARY =
+  '## 변경 요약\n- A.java: 널 확인 추가\n## 검증 결과\n- gradlew test 통과\n## 커밋 메시지\nfix: 로그인 오류 수정\n\n널 확인을 추가했다.\n\nResolves #1';
 
 export function result(text: string, overrides: Partial<RunResult> = {}): RunResult {
   return {
@@ -169,11 +179,21 @@ export class FakeGitHub {
     return found;
   }
 
-  async createIssue(repo: string, title: string, description: string | null | undefined, labels: string | null | undefined): Promise<Issue> {
+  async createIssue(
+    repo: string,
+    title: string,
+    description: string | null | undefined,
+    labels: string | null | undefined,
+  ): Promise<Issue> {
     this.#enter('createIssue', `${repo} ${title}`);
     this.created.push({ repo, title, description, labels });
     const list = this.issues.get(repo) ?? [];
-    const made = issue(100 + list.length, { title, description: description ?? '', labels: labels == null ? [] : [labels], webUrl: `https://github.com/${repo}/issues/${100 + list.length}` });
+    const made = issue(100 + list.length, {
+      title,
+      description: description ?? '',
+      labels: labels == null ? [] : [labels],
+      webUrl: `https://github.com/${repo}/issues/${100 + list.length}`,
+    });
     list.push(made);
     this.issues.set(repo, list);
     return made;
@@ -228,7 +248,14 @@ export class FakeGitHub {
   /** mergePullRequest 안에서(결과를 정하기 전에) 끼워 넣을 일 — 병합 호출 중의 중단·GitHub 쪽 병합을 흉내 낸다. */
   beforeMerge: (() => void | Promise<void>) | null = null;
 
-  async openPullRequest(repo: string, head: string, base: string, title: string, description: string, draft: boolean): Promise<PullRequestRef> {
+  async openPullRequest(
+    repo: string,
+    head: string,
+    base: string,
+    title: string,
+    description: string,
+    draft: boolean,
+  ): Promise<PullRequestRef> {
     this.#enter('openPullRequest', `${repo} ${head}→${base}${draft ? ' draft' : ''}`);
     this.pulls.push({ repo, head, base, title, description, draft });
     const number = this.pulls.length;
@@ -712,13 +739,24 @@ export class FakeVerifier {
     return this.on;
   }
 
-  async runChecks(worktree: string, projectPath: string | null | undefined, changedFiles: readonly string[], _aborted: () => boolean): Promise<Check[]> {
+  async runChecks(
+    worktree: string,
+    projectPath: string | null | undefined,
+    changedFiles: readonly string[],
+    _aborted: () => boolean,
+  ): Promise<Check[]> {
     this.runs.push({ worktree, projectPath, changed: changedFiles });
     await this.during?.();
     return this.checks;
   }
 
-  reviewerPrompt(s: { issueNumber: number }, _desc: string | null | undefined, _diff: string | null | undefined, _checks: readonly Check[], round: number): string {
+  reviewerPrompt(
+    s: { issueNumber: number },
+    _desc: string | null | undefined,
+    _diff: string | null | undefined,
+    _checks: readonly Check[],
+    round: number,
+  ): string {
     return `리뷰 요청 #${s.issueNumber} ${round}회차`;
   }
 
@@ -852,7 +890,16 @@ export function harness(options: HarnessOptions = {}): Harness {
     prompts,
     reviewRules: () => rules.text,
     usage: usagePort,
-    models: () => ({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'medium', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'low' }),
+    models: () => ({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'sonnet',
+      devEffort: 'medium',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'haiku',
+      reviewEffort: 'low',
+    }),
     alerts: alertPort,
     automation,
     now,

@@ -42,7 +42,13 @@ type DiffState =
   | { readonly key: string; readonly status: 'loading'; readonly again: boolean }
   | { readonly key: string; readonly status: 'error' }
   | { readonly key: string; readonly status: 'empty'; readonly origin: DiffOrigin }
-  | { readonly key: string; readonly status: 'ok'; readonly origin: DiffOrigin; readonly parsed: ParsedDiff; readonly hl: Highlighter | null };
+  | {
+      readonly key: string;
+      readonly status: 'ok';
+      readonly origin: DiffOrigin;
+      readonly parsed: ParsedDiff;
+      readonly hl: Highlighter | null;
+    };
 
 /** 고른 세션에서 Diff 탭이 쓰는 것: 지금 head(받은 diff 의 커밋과 견준다)·PR 주소·기준 브랜치 */
 type DiffSession = Pick<IssueSessionView, 'headSha' | 'prUrl' | 'baseBranch' | 'defaultBranch'>;
@@ -51,7 +57,17 @@ type DiffSession = Pick<IssueSessionView, 'headSha' | 'prUrl' | 'baseBranch' | '
 const STALE_RETRY_MS = 1500;
 const STALE_RETRIES = 2;
 
-export function DiffPane({ sessionId, version, shown, session }: { readonly sessionId: number; readonly version: string; readonly shown: boolean; readonly session: DiffSession }) {
+export function DiffPane({
+  sessionId,
+  version,
+  shown,
+  session,
+}: {
+  readonly sessionId: number;
+  readonly version: string;
+  readonly shown: boolean;
+  readonly session: DiffSession;
+}) {
   const [st, setSt] = useState<DiffState | null>(null);
   /** 묵은 응답을 다시 읽으라는 신호(값이 바뀌면 조회를 다시 건다) */
   const [again, setAgain] = useState(0);
@@ -270,7 +286,9 @@ const DiffView = memo(function DiffView({ parsed, hl }: { readonly parsed: Parse
         <span className="a">+{totals.add}</span>
         <span className="d">−{totals.del}</span>
         <span className="sp" />
-        {files.length >= FILTER_MIN_FILES ? <input className="in" placeholder="파일 이름으로 거르기" value={q} onChange={(e) => setQ(e.target.value)} /> : null}
+        {files.length >= FILTER_MIN_FILES ? (
+          <input className="in" placeholder="파일 이름으로 거르기" value={q} onChange={(e) => setQ(e.target.value)} />
+        ) : null}
         <button type="button" className="btn sm" onClick={() => all(true)}>
           모두 펼치기
         </button>
@@ -313,7 +331,14 @@ const FileList = memo(function FileList({
       {files.map((f, i) => {
         const cut = f.path.lastIndexOf('/') + 1;
         return (
-          <details key={i} className="df" data-i={i} open={autoOpen} onToggle={toggle} style={fileMatches(f, q) ? undefined : { display: 'none' }}>
+          <details
+            key={i}
+            className="df"
+            data-i={i}
+            open={autoOpen}
+            onToggle={toggle}
+            style={fileMatches(f, q) ? undefined : { display: 'none' }}
+          >
             <summary>
               <span className="p" title={f.path}>
                 <b>{f.path.slice(cut)}</b>
@@ -334,7 +359,17 @@ const FileList = memo(function FileList({
 });
 
 /** 변경 파일 트리(파일 4개 이상일 때 왼쪽에): 누르면 그 파일을 펼치고 그 자리로 간다 */
-function TreeBody({ d, visible, cur, onGo }: { readonly d: TreeDir; readonly visible: (i: number) => boolean; readonly cur: number | null; readonly onGo: (i: number) => void }) {
+function TreeBody({
+  d,
+  visible,
+  cur,
+  onGo,
+}: {
+  readonly d: TreeDir;
+  readonly visible: (i: number) => boolean;
+  readonly cur: number | null;
+  readonly onGo: (i: number) => void;
+}) {
   return (
     <>
       {d.dirs.map((c) => (

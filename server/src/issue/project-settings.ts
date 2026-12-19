@@ -18,7 +18,9 @@ export type { ProjectSettingsValues } from '../api/settings.ts';
  * 글은 화면 계약(`api/settings.ts` 의 `ProjectSettingsView.mergeMethod`)과 같다 — 아래 `satisfies` 가 맞춘다.
  */
 export type MergeMethod = 'merge' | 'squash' | 'rebase';
-export const MERGE_METHODS: readonly MergeMethod[] = ['merge', 'squash', 'rebase'] satisfies readonly NonNullable<ProjectSettingsView['mergeMethod']>[];
+export const MERGE_METHODS: readonly MergeMethod[] = ['merge', 'squash', 'rebase'] satisfies readonly NonNullable<
+  ProjectSettingsView['mergeMethod']
+>[];
 
 export function validMergeMethod(v: unknown): v is MergeMethod {
   return typeof v === 'string' && (MERGE_METHODS as readonly string[]).includes(v);
@@ -115,7 +117,8 @@ export function validVerifyCommand(command: string): boolean {
 }
 
 function cleanValues(v: RawValues): ProjectSettingsValues {
-  const out: { devBranch?: string; deployBranch?: string; verifyCommand?: string; mergeMethod?: MergeMethod; autoMergeDeploy?: boolean } = {};
+  const out: { devBranch?: string; deployBranch?: string; verifyCommand?: string; mergeMethod?: MergeMethod; autoMergeDeploy?: boolean } =
+    {};
   for (const key of ['devBranch', 'deployBranch'] as const) {
     const b = v[key];
     if (typeof b === 'string' && validBranchName(b.trim())) {

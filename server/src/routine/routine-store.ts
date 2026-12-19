@@ -19,7 +19,12 @@ export class RoutineStore {
   }
 
   count(): number {
-    return this.#db.select({ n: sql<number>`count(*)` }).from(routine).get()?.n ?? 0;
+    return (
+      this.#db
+        .select({ n: sql<number>`count(*)` })
+        .from(routine)
+        .get()?.n ?? 0
+    );
   }
 
   find(id: number): Routine | null {

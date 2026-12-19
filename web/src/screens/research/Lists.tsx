@@ -91,7 +91,13 @@ export function RoutineList({
 
   return (
     <>
-      <div className={`sec fold ${open ? '' : 'shut'}`} id="rsec" style={routines.length > 0 ? undefined : { display: 'none' }} onClick={toggle} title="접기/펴기">
+      <div
+        className={`sec fold ${open ? '' : 'shut'}`}
+        id="rsec"
+        style={routines.length > 0 ? undefined : { display: 'none' }}
+        onClick={toggle}
+        title="접기/펴기"
+      >
         <span>
           루틴
           <span className="n" id="rcount">
@@ -111,7 +117,11 @@ export function RoutineList({
               </div>
             </div>
             {r.lastJobId !== null ? (
-              <button type="button" onClick={() => onOpenJob(r.lastJobId ?? 0)} title={`마지막 실행 결과 #${r.lastJobId}${r.lastRunAt ? ` · ${ago(r.lastRunAt)}` : ''}`}>
+              <button
+                type="button"
+                onClick={() => onOpenJob(r.lastJobId ?? 0)}
+                title={`마지막 실행 결과 #${r.lastJobId}${r.lastRunAt ? ` · ${ago(r.lastRunAt)}` : ''}`}
+              >
                 ↗
               </button>
             ) : null}

@@ -21,7 +21,10 @@ export interface ParsedCommand {
  * 프로젝트는 경로 전체나 마지막 마디, 뒤에 `@브랜치` 를 붙일 수 있다. 콜론 앞이 프로젝트처럼 생기지 않았으면(공백 등)
  * 프로젝트 지정이 없는 것으로 본다. 읽지 못하면 null(사용법 안내).
  */
-export function parseMessengerCommand(text: string | null | undefined, allowed: readonly string[] | null | undefined): ParsedCommand | null {
+export function parseMessengerCommand(
+  text: string | null | undefined,
+  allowed: readonly string[] | null | undefined,
+): ParsedCommand | null {
   const t = (text ?? '').trim();
   if (t === '') {
     return null;

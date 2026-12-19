@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -155,16 +156,30 @@ describe('이슈 자동화 API', () => {
     expect(automation.prAutomation()).toBe(true);
     expect((await call('POST', '/api/issue-automation', { which: 'pr', on: 'false' })).body.result).toStartWith('PR 뒤 자동화 끔');
     await call('POST', '/api/issue-automation', { which: 'pr', on: 'true' });
-    expect((await call('POST', '/api/issue-automation', { which: 'deleteBranch', on: 'false' })).body.result).toStartWith('병합 뒤 브랜치 지우기 끔');
-    expect((await call('POST', '/api/issue-automation', { which: 'ciTimeoutMin', value: '90' })).body).toEqual({ ok: true, result: 'CI 대기 상한 90분' });
+    expect((await call('POST', '/api/issue-automation', { which: 'deleteBranch', on: 'false' })).body.result).toStartWith(
+      '병합 뒤 브랜치 지우기 끔',
+    );
+    expect((await call('POST', '/api/issue-automation', { which: 'ciTimeoutMin', value: '90' })).body).toEqual({
+      ok: true,
+      result: 'CI 대기 상한 90분',
+    });
     expect((await call('POST', '/api/issue-automation', { which: 'ciFixMax', value: '0' })).body).toEqual({
       ok: true,
       result: 'CI 수정 반복 상한 0회(CI 가 실패하면 늘 사람에게)',
     });
-    expect((await call('POST', '/api/issue-automation', { which: 'ciFixMax', value: '3' })).body).toEqual({ ok: true, result: 'CI 수정 반복 상한 3회' });
+    expect((await call('POST', '/api/issue-automation', { which: 'ciFixMax', value: '3' })).body).toEqual({
+      ok: true,
+      result: 'CI 수정 반복 상한 3회',
+    });
     expect((await call('POST', '/api/issue-automation', { which: 'ciFixMax', value: '0' })).body.ok).toBe(true);
-    expect((await call('POST', '/api/issue-automation', { which: 'ciFixMax', value: '11' })).body).toEqual({ ok: false, result: 'CI 수정 반복 상한은 0~10회입니다.' });
-    expect((await call('POST', '/api/issue-automation', { which: 'ciTimeoutMin', value: '4' })).body).toEqual({ ok: false, result: 'CI 대기 상한은 5~1440분입니다.' });
+    expect((await call('POST', '/api/issue-automation', { which: 'ciFixMax', value: '11' })).body).toEqual({
+      ok: false,
+      result: 'CI 수정 반복 상한은 0~10회입니다.',
+    });
+    expect((await call('POST', '/api/issue-automation', { which: 'ciTimeoutMin', value: '4' })).body).toEqual({
+      ok: false,
+      result: 'CI 대기 상한은 5~1440분입니다.',
+    });
     expect((await call('POST', '/api/issue-automation', { which: 'ciTimeoutMin', value: 'x' })).status).toBe(400);
     expect((await call('POST', '/api/issue-automation', { which: 'ciTimeoutMin' })).status).toBe(400);
     expect((await call('POST', '/api/issue-automation', { which: 'deleteBranch' })).status).toBe(400);
@@ -182,18 +197,26 @@ describe('이슈 자동화 API', () => {
     });
     expect(automation.reviewLevel()).toBe('medium');
     expect((await call('POST', '/api/issue-automation', { which: 'reviewLevel', value: 'off' })).body.result).toStartWith('PR 리뷰 끔');
-    expect((await call('POST', '/api/issue-automation', { which: 'reviewLevel', value: 'low' })).body.result).toStartWith('PR 리뷰 수준 low');
+    expect((await call('POST', '/api/issue-automation', { which: 'reviewLevel', value: 'low' })).body.result).toStartWith(
+      'PR 리뷰 수준 low',
+    );
     // 내지 않는 수준(high)·모르는 글·빠진 값은 400 — 저장하지 않는다
     expect((await call('POST', '/api/issue-automation', { which: 'reviewLevel', value: 'high' })).status).toBe(400);
     expect((await call('POST', '/api/issue-automation', { which: 'reviewLevel', value: 'true' })).status).toBe(400);
     expect((await call('POST', '/api/issue-automation', { which: 'reviewLevel' })).status).toBe(400);
     expect(automation.reviewLevel()).toBe('low');
-    expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: '5' })).body).toEqual({ ok: true, result: '리뷰 수정 반복 상한 5회' });
+    expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: '5' })).body).toEqual({
+      ok: true,
+      result: '리뷰 수정 반복 상한 5회',
+    });
     expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: '0' })).body).toEqual({
       ok: true,
       result: '리뷰 수정 반복 상한 0회(리뷰가 지적하면 늘 사람에게)',
     });
-    expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: '6' })).body).toEqual({ ok: false, result: '리뷰 수정 반복 상한은 0~5회입니다.' });
+    expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: '6' })).body).toEqual({
+      ok: false,
+      result: '리뷰 수정 반복 상한은 0~5회입니다.',
+    });
     expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: '-1' })).body.ok).toBe(false);
     expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax', value: 'x' })).status).toBe(400);
     expect((await call('POST', '/api/issue-automation', { which: 'reviewFixMax' })).status).toBe(400);
@@ -223,7 +246,16 @@ describe('프로젝트 설정 API — 병합 방식(§6-4)', () => {
     });
     expect((await call('GET', '/api/project-settings?path=acme/shop')).body.mergeMethod).toBe('squash');
     // 화면은 칸을 모두 보낸다 — 대소문자·공백은 고쳐 읽는다
-    expect((await call('POST', '/api/project-settings', { path: 'acme/shop', devBranch: 'develop', verifyCommand: 'make', mergeMethod: ' Rebase ' })).body.ok).toBe(true);
+    expect(
+      (
+        await call('POST', '/api/project-settings', {
+          path: 'acme/shop',
+          devBranch: 'develop',
+          verifyCommand: 'make',
+          mergeMethod: ' Rebase ',
+        })
+      ).body.ok,
+    ).toBe(true);
     expect((await call('GET', '/api/project-settings?path=acme/shop')).body).toMatchObject({
       saved: { devBranch: 'develop', verifyCommand: 'make', mergeMethod: 'rebase' },
       mergeMethod: 'rebase',
@@ -256,7 +288,12 @@ describe('자동 병합 설정 API(3.7.0)', () => {
       const res = await call('POST', '/api/issue-automation', form);
       expect([res.status, res.body]).toEqual([200, PAGE_ONLY]);
     }
-    expect([automation.autoMerge(), automation.mergeDailyCap(), automation.maxDiffLines(), automation.maxDiffFiles()]).toEqual(['observe', 10, 500, 30]);
+    expect([automation.autoMerge(), automation.mergeDailyCap(), automation.maxDiffLines(), automation.maxDiffFiles()]).toEqual([
+      'observe',
+      10,
+      500,
+      30,
+    ]);
     expect([automation.policyAt(), notices.length]).toEqual([null, 0]);
     // 있던 항목은 지금처럼 Origin 없이도 받는다
     expect((await call('POST', '/api/issue-automation', { which: 'design', on: 'true' })).body.ok).toBe(true);
@@ -304,14 +341,19 @@ describe('자동 병합 설정 API(3.7.0)', () => {
         link: '/settings#s=automation',
       },
     ]);
-    expect(sent).toEqual(['[봇] 자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬\n이 시각 전에 PR 을 올린 세션은 자동 병합하지 않고 사람에게 넘깁니다.']);
+    expect(sent).toEqual([
+      '[봇] 자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬\n이 시각 전에 PR 을 올린 세션은 자동 병합하지 않고 사람에게 넘깁니다.',
+    ]);
     // 이미 켬이면 다시 알리지 않는다
     expect((await page('/api/issue-automation', { which: 'autoMerge', value: 'on' })).body.result).toBe(
       '자동 병합 켬 — 관문을 모두 통과한 PR 은 봇이 병합합니다(하루 10건까지)',
     );
     await page('/api/issue-automation', { which: 'autoMerge', value: 'off' });
     await page('/api/issue-automation', { which: 'autoMerge', value: 'on' });
-    expect(notices.map((n) => n.title)).toEqual(['자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬', '자동 병합 설정이 바뀜: 자동 병합 모드 끔 → 켬']);
+    expect(notices.map((n) => n.title)).toEqual([
+      '자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬',
+      '자동 병합 설정이 바뀜: 자동 병합 모드 끔 → 켬',
+    ]);
   });
 
   test('모드 켬의 답: 멈춘 저장소와 돌지 않는 까닭을 함께 알린다', async () => {
@@ -321,14 +363,25 @@ describe('자동 병합 설정 API(3.7.0)', () => {
     expect(on.body.result).toBe(
       `자동 병합 켬 — 관문을 모두 통과한 PR 은 봇이 병합합니다(하루 10건까지)${TOUCHED} · 자동 병합을 멈춘 저장소 1곳(acme/shop)은 재개해야 병합합니다 · 단, PR 뒤 자동화가 꺼져 있습니다 — 자동 병합 관문이 돌지 않습니다`,
     );
-    expect((await page('/api/issue-automation', { which: 'autoMerge', value: 'observe' })).body.result).toEndWith(' · 단, PR 뒤 자동화가 꺼져 있습니다 — 자동 병합 관문이 돌지 않습니다');
+    expect((await page('/api/issue-automation', { which: 'autoMerge', value: 'observe' })).body.result).toEndWith(
+      ' · 단, PR 뒤 자동화가 꺼져 있습니다 — 자동 병합 관문이 돌지 않습니다',
+    );
   });
 
   test('숫자 셋: 범위 밖은 ok:false·그대로, 올렸을 때만 정책 시각·알림', async () => {
     const { page, automation, notices } = setup();
-    expect((await page('/api/issue-automation', { which: 'mergeDailyCap', value: '101' })).body).toEqual({ ok: false, result: '하루 자동 병합 상한은 0~100건입니다.' });
-    expect((await page('/api/issue-automation', { which: 'maxDiffLines', value: '0' })).body).toEqual({ ok: false, result: '자동 병합 변경 줄 수 상한은 1~20000줄입니다.' });
-    expect((await page('/api/issue-automation', { which: 'maxDiffFiles', value: '501' })).body).toEqual({ ok: false, result: '자동 병합 변경 파일 수 상한은 1~500개입니다.' });
+    expect((await page('/api/issue-automation', { which: 'mergeDailyCap', value: '101' })).body).toEqual({
+      ok: false,
+      result: '하루 자동 병합 상한은 0~100건입니다.',
+    });
+    expect((await page('/api/issue-automation', { which: 'maxDiffLines', value: '0' })).body).toEqual({
+      ok: false,
+      result: '자동 병합 변경 줄 수 상한은 1~20000줄입니다.',
+    });
+    expect((await page('/api/issue-automation', { which: 'maxDiffFiles', value: '501' })).body).toEqual({
+      ok: false,
+      result: '자동 병합 변경 파일 수 상한은 1~500개입니다.',
+    });
     expect([automation.mergeDailyCap(), automation.maxDiffLines(), automation.maxDiffFiles()]).toEqual([10, 500, 30]);
     expect(notices).toHaveLength(0);
 
@@ -337,12 +390,24 @@ describe('자동 병합 설정 API(3.7.0)', () => {
       ok: true,
       result: '하루 자동 병합 상한 0건(관문은 평가하지만 병합하지 않습니다)',
     });
-    expect((await page('/api/issue-automation', { which: 'maxDiffLines', value: '500' })).body).toEqual({ ok: true, result: '자동 병합 변경 줄 수 상한 500줄' });
-    expect((await page('/api/issue-automation', { which: 'maxDiffFiles', value: '10' })).body).toEqual({ ok: true, result: '자동 병합 변경 파일 수 상한 10개' });
+    expect((await page('/api/issue-automation', { which: 'maxDiffLines', value: '500' })).body).toEqual({
+      ok: true,
+      result: '자동 병합 변경 줄 수 상한 500줄',
+    });
+    expect((await page('/api/issue-automation', { which: 'maxDiffFiles', value: '10' })).body).toEqual({
+      ok: true,
+      result: '자동 병합 변경 파일 수 상한 10개',
+    });
     expect([automation.policyAt(), notices.length]).toEqual([null, 0]);
 
-    expect((await page('/api/issue-automation', { which: 'mergeDailyCap', value: '20' })).body).toEqual({ ok: true, result: `하루 자동 병합 상한 20건${TOUCHED}` });
-    expect((await page('/api/issue-automation', { which: 'maxDiffLines', value: '+800' })).body).toEqual({ ok: true, result: `자동 병합 변경 줄 수 상한 800줄${TOUCHED}` });
+    expect((await page('/api/issue-automation', { which: 'mergeDailyCap', value: '20' })).body).toEqual({
+      ok: true,
+      result: `하루 자동 병합 상한 20건${TOUCHED}`,
+    });
+    expect((await page('/api/issue-automation', { which: 'maxDiffLines', value: '+800' })).body).toEqual({
+      ok: true,
+      result: `자동 병합 변경 줄 수 상한 800줄${TOUCHED}`,
+    });
     expect((await page('/api/issue-automation', { which: 'maxDiffFiles', value: '11' })).body.ok).toBe(true);
     expect(automation.policyAt()).toBe(NOW.getTime());
     expect(notices.map((n) => n.title)).toEqual([
@@ -386,7 +451,8 @@ describe('자동 병합 설정 API(3.7.0)', () => {
     // 더하기만 하면 약하게 하지 않는다
     expect((await page('/api/issue-automation', { which: 'riskPaths', value: '# 배포\ndeploy/\nsecrets' })).body).toEqual({
       ok: true,
-      result: '위험 경로 저장 — 사용자 줄 2개(고정 목록과 함께 봅니다) · 끝에 「/」가 없는 줄 1개는 그 이름의 파일에만 맞습니다 — 폴더라면 「이름/」으로 적으세요',
+      result:
+        '위험 경로 저장 — 사용자 줄 2개(고정 목록과 함께 봅니다) · 끝에 「/」가 없는 줄 1개는 그 이름의 파일에만 맞습니다 — 폴더라면 「이름/」으로 적으세요',
     });
     expect(automation.riskPaths()).toBe('# 배포\ndeploy/\nsecrets');
     expect(notices).toHaveLength(0);
@@ -395,7 +461,9 @@ describe('자동 병합 설정 API(3.7.0)', () => {
       ok: true,
       result: `위험 경로 저장 — 사용자 줄 1개(고정 목록과 함께 봅니다)${TOUCHED}`,
     });
-    expect((await page('/api/issue-automation', { which: 'riskPaths', value: '' })).body.result).toBe(`위험 경로 저장 — 사용자 줄 0개(고정 목록과 함께 봅니다)${TOUCHED}`);
+    expect((await page('/api/issue-automation', { which: 'riskPaths', value: '' })).body.result).toBe(
+      `위험 경로 저장 — 사용자 줄 0개(고정 목록과 함께 봅니다)${TOUCHED}`,
+    );
     expect(automation.riskPaths()).toBe('');
     expect(notices.map((n) => n.title)).toEqual([
       '자동 병합 설정이 바뀜: 사용자 위험 경로 2줄 → 1줄(1줄 빠짐)',
@@ -413,7 +481,10 @@ describe('자동 병합 설정 API(3.7.0)', () => {
 
   test('재개: 멈춘 저장소만, 저장된 이름으로 알리고 정책 시각을 올린다, 목록이 손상됐으면 고치지 않는다', async () => {
     const { page, automation, settings, notices } = setup();
-    expect((await page('/api/issue-automation', { which: 'mergeResume', project: 'acme/shop' })).body).toEqual({ ok: false, result: '자동 병합을 멈춘 저장소가 아닙니다.' });
+    expect((await page('/api/issue-automation', { which: 'mergeResume', project: 'acme/shop' })).body).toEqual({
+      ok: false,
+      result: '자동 병합을 멈춘 저장소가 아닙니다.',
+    });
     automation.pauseMerge('acme/shop', '예상하지 못한 병합', NOW);
     expect((await page('/api/issue-automation', { which: 'mergeResume', project: 'other/x' })).body.ok).toBe(false);
     expect((await page('/api/issue-automation', { which: 'mergeResume', project: ' ACME/Shop/ ' })).body).toEqual({
@@ -442,12 +513,18 @@ describe('자동 병합 설정 API(3.7.0)', () => {
     expect((await page('/api/issue-automation', { which: 'reviewLevel', value: 'off' })).body.result).toBe(
       'PR 리뷰 끔 — CI 가 통과하면 리뷰 없이 병합 대기로 알립니다 — 자동 병합 관문도 돌지 않습니다',
     );
-    expect((await page('/api/issue-automation', { which: 'pr', on: 'false' })).body.result).toEndWith('사람에게 넘깁니다) — 자동 병합 관문도 돌지 않습니다');
+    expect((await page('/api/issue-automation', { which: 'pr', on: 'false' })).body.result).toEndWith(
+      '사람에게 넘깁니다) — 자동 병합 관문도 돌지 않습니다',
+    );
     await page('/api/issue-automation', { which: 'autoMerge', value: 'on' });
-    expect((await page('/api/issue-automation', { which: 'pr', on: 'true' })).body.result).toEndWith('(자동 병합 켬 — 관문을 모두 통과한 PR 은 봇이 병합합니다)');
+    expect((await page('/api/issue-automation', { which: 'pr', on: 'true' })).body.result).toEndWith(
+      '(자동 병합 켬 — 관문을 모두 통과한 PR 은 봇이 병합합니다)',
+    );
     await page('/api/issue-automation', { which: 'autoMerge', value: 'off' });
     expect((await page('/api/issue-automation', { which: 'pr', on: 'true' })).body.result).toEndWith('(병합은 사람이 합니다)');
-    expect((await page('/api/issue-automation', { which: 'reviewLevel', value: 'off' })).body.result).toBe('PR 리뷰 끔 — CI 가 통과하면 리뷰 없이 병합 대기로 알립니다');
+    expect((await page('/api/issue-automation', { which: 'reviewLevel', value: 'off' })).body.result).toBe(
+      'PR 리뷰 끔 — CI 가 통과하면 리뷰 없이 병합 대기로 알립니다',
+    );
   });
 
   test('조회의 autoMergeNote: 모드 끔이면 null, 돌 수 있으면 null, 아니면 까닭', async () => {
@@ -473,13 +550,17 @@ describe('자동 병합 설정 API(3.7.0)', () => {
 describe('프로젝트 설정 API — 배포 브랜치로도 자동 병합(3.7.0)', () => {
   test('autoMergeDeploy 는 화면에서만 — Origin 없으면 요청 전체를 받지 않는다, 틀린 값은 400', async () => {
     const { call, projects } = setup();
-    expect((await call('POST', '/api/project-settings', { path: 'acme/shop', autoMergeDeploy: 'true', devBranch: 'develop' })).body).toEqual(PAGE_ONLY);
+    expect(
+      (await call('POST', '/api/project-settings', { path: 'acme/shop', autoMergeDeploy: 'true', devBranch: 'develop' })).body,
+    ).toEqual(PAGE_ONLY);
     expect(projects.autoMergeDeploy('acme/shop')).toBe(false);
     expect((await call('GET', '/api/project-settings?path=acme/shop')).body.saved).toEqual({});
     expect((await call('POST', '/api/project-settings', { path: 'acme/shop', autoMergeDeploy: 'maybe' })).status).toBe(400);
     expect((await call('POST', '/api/project-settings', { path: 'acme/shop', autoMergeDeploy: 'maybe' }, PAGE)).status).toBe(400);
     // 빈 값은 보내지 않은 것 — 다른 칸은 지금처럼 Origin 없이도 저장한다
-    expect((await call('POST', '/api/project-settings', { path: 'acme/shop', autoMergeDeploy: '', mergeMethod: 'squash' })).body.ok).toBe(true);
+    expect((await call('POST', '/api/project-settings', { path: 'acme/shop', autoMergeDeploy: '', mergeMethod: 'squash' })).body.ok).toBe(
+      true,
+    );
   });
 
   test('켜면 정책 시각·알림, 브랜치만 저장해도 남고, 끄는 것은 알리지 않는다, 대상이 아니면 거부', async () => {
@@ -513,7 +594,10 @@ describe('프로젝트 설정 API — 배포 브랜치로도 자동 병합(3.7.0
 
   test('브랜치·검사 명령을 바꾸면 어디서 오든(Origin 없음 포함) 정책 시각·알림 — 명령의 글은 싣지 않는다', async () => {
     const { call, automation, notices, sent } = setup();
-    expect((await call('POST', '/api/project-settings', { path: 'acme/shop', deployBranch: 'release', verifyCommand: 'TOKEN=abc ./check.sh' })).body.ok).toBe(true);
+    expect(
+      (await call('POST', '/api/project-settings', { path: 'acme/shop', deployBranch: 'release', verifyCommand: 'TOKEN=abc ./check.sh' }))
+        .body.ok,
+    ).toBe(true);
     expect(automation.policyAt()).toBe(NOW.getTime());
     expect(notices.map((n) => n.title)).toEqual(['자동 병합 설정이 바뀜: acme/shop 배포 브랜치 (자동) → release · 검사 명령 정함']);
     expect(sent.join('\n')).not.toContain('abc');

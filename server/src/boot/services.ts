@@ -1,9 +1,10 @@
+import { resolve } from 'node:path';
+
 import { peerRoutes } from '@forgestead/agent-core/http/peer-routes.ts';
 import { log } from '@forgestead/agent-core/log.ts';
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
 import type { RunningProgram } from '@forgestead/agent-core/platform/running-build.ts';
 import type { Hono } from 'hono';
-import { resolve } from 'node:path';
 
 import { ClaudeSdkAgent } from '../agent/claude/sdk-agent.ts';
 import { issueChannel, researchChannel, systemSender, workspaceChannel } from '../command/channels.ts';
@@ -13,20 +14,20 @@ import { MessengerReceiver } from '../command/receiver.ts';
 import type { AppConfig } from '../config/config.ts';
 import { devSelf } from '../config/peers.ts';
 import type { AppDatabase } from '../db/open.ts';
+import { agentSettingsRoutes } from '../http/agent-settings-routes.ts';
 import { bundleRoutes } from '../http/bundle-routes.ts';
 import { doctorRoutes } from '../http/doctor-routes.ts';
-import { agentSettingsRoutes } from '../http/agent-settings-routes.ts';
 import { issueRoutes } from '../http/issue-routes.ts';
 import { issueSettingsRoutes } from '../http/issue-settings-routes.ts';
 import { maintainRoutes } from '../http/maintain-routes.ts';
 import { mcpRoutes } from '../http/mcp-routes.ts';
-import { notificationRoutes } from '../http/notification-routes.ts';
 import { messengerRoutes } from '../http/messenger-routes.ts';
+import { notificationRoutes } from '../http/notification-routes.ts';
 import { platformRoutes } from '../http/platform-routes.ts';
-import { usageRoutes } from '../http/usage-routes.ts';
 import { researchRoutes } from '../http/research-routes.ts';
 import { routineRoutes } from '../http/routine-routes.ts';
 import { skillRoutes } from '../http/skill-routes.ts';
+import { usageRoutes } from '../http/usage-routes.ts';
 import { workspaceRoutes } from '../http/workspace-routes.ts';
 import { IssueAgentService } from '../issue/agent-service.ts';
 import { issueAutomation, mergePolicyLog, prReviewWanted } from '../issue/automation.ts';
@@ -48,7 +49,7 @@ import { McpService } from '../mcp/mcp-service.ts';
 import { McpServerStore } from '../mcp/mcp-store.ts';
 import { ChoiceRegistry } from '../messenger/choices.ts';
 import { MessengerService } from '../messenger/messenger-service.ts';
-import { NO_MESSENGER_PORT, type MessengerPort } from '../messenger/port.ts';
+import { type MessengerPort, NO_MESSENGER_PORT } from '../messenger/port.ts';
 import { TelegramMessenger } from '../messenger/telegram/adapter.ts';
 import { Notifications } from '../notify/notifications.ts';
 import { AlertService } from '../ops/alerts.ts';
@@ -61,9 +62,9 @@ import { RoutineService } from '../routine/routine-service.ts';
 import { RoutineStore } from '../routine/routine-store.ts';
 import { agentSettings } from '../setting/agent-settings.ts';
 import { Settings } from '../setting/settings.ts';
+import { appliesTo } from '../skill/skill.ts';
 import { SkillService } from '../skill/skill-service.ts';
 import { SkillStore } from '../skill/skill-store.ts';
-import { appliesTo } from '../skill/skill.ts';
 import type { StatusSources } from '../system/status.ts';
 import { UsageLog } from '../usage/usage-log.ts';
 import { UsageService } from '../usage/usage-service.ts';
@@ -104,7 +105,8 @@ export function createServices(config: AppConfig, database: AppDatabase, options
   const usageService = new UsageService({ config: config.usage, log: usage, settings });
   const notifications = new Notifications(db);
   // 메신저: 어댑터를 고르는 곳은 여기뿐이다(PLATFORM_MESSENGER). 기능 코드는 메신저 서비스와 채널만 안다
-  const messengerPort: MessengerPort = config.platform.messenger === 'telegram' ? new TelegramMessenger(config.telegram) : NO_MESSENGER_PORT;
+  const messengerPort: MessengerPort =
+    config.platform.messenger === 'telegram' ? new TelegramMessenger(config.telegram) : NO_MESSENGER_PORT;
   const messenger = new MessengerService(messengerPort, settings);
   const choices = new ChoiceRegistry();
   const alerts = new AlertService(notifications, { sendSelf: systemSender(messenger) });
@@ -257,7 +259,9 @@ export function createServices(config: AppConfig, database: AppDatabase, options
     ...workspaceStore.workspaces().map((w) => ({ name: `작업 공간 「${w.name}」`, path: w.path })),
   ];
   for (const hit of readScopeOverlaps(workPlaces(), blockedReadRoots(config.peers.runDir))) {
-    log.warn(`${hit.name}(${hit.path}) 가 Claude 세션이 읽지 못하는 폴더(~/.forgestead 또는 FORGESTEAD_RUN_DIR) 안입니다 — 그 자리의 세션은 작업 폴더를 읽지 못합니다. 그 밖으로 옮기세요.`);
+    log.warn(
+      `${hit.name}(${hit.path}) 가 Claude 세션이 읽지 못하는 폴더(~/.forgestead 또는 FORGESTEAD_RUN_DIR) 안입니다 — 그 자리의 세션은 작업 폴더를 읽지 못합니다. 그 밖으로 옮기세요.`,
+    );
   }
 
   // ── 설치 점검(/api/system/doctor): 토큰 없음, 60초 캐시. 새 외부 의존(도구·서버)을 더하면 ops/doctor.ts 에 항목을 더한다
@@ -315,7 +319,10 @@ export function createServices(config: AppConfig, database: AppDatabase, options
       // 작업 중인 세션 수. 0 이 아니면 재시작을 막는다. 작업 공간은 줄 선 요청도 센다
       busy: () => issues.busySessionIds().length + (research.busy() ? 1 : 0) + workspaces.busy() + (maintain.busy() ? 1 : 0),
       // 첫 실행 길잡이(Java 와 같은 글)
-      setup: () => [...(config.issue.enabled ? [] : ['GitHub 연결(이슈 에이전트·질의)']), ...(messenger.connected ? [] : ['메신저 연결(선택)'])],
+      setup: () => [
+        ...(config.issue.enabled ? [] : ['GitHub 연결(이슈 에이전트·질의)']),
+        ...(messenger.connected ? [] : ['메신저 연결(선택)']),
+      ],
       db: () => 'embedded',
     },
     async start(options = {}) {

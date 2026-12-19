@@ -1,10 +1,20 @@
 import { describe, expect, test } from 'bun:test';
 
-import { TelegramApiError } from '../src/messenger/telegram/api.ts';
-import { CODE_ALPHABET, CODE_LENGTH, COMMANDS_RETRY_MS, MAX_CHUNK, MAX_NAME_CHARS, TelegramMessenger, UPDATE_LIMIT, sanitize, split } from '../src/messenger/telegram/adapter.ts';
-import { FEEDBACK_USAGE, TABLE, UNKNOWN_REPLY, helpText } from '../src/messenger/telegram/commands.ts';
 import type { SelfInbox } from '../src/messenger/port.ts';
-import { CHAT, FakeTelegramApi, RecordingLog, TOKEN, adapter, config, connected, update, updateWith } from './support/fake-telegram.ts';
+import {
+  CODE_ALPHABET,
+  CODE_LENGTH,
+  COMMANDS_RETRY_MS,
+  MAX_CHUNK,
+  MAX_NAME_CHARS,
+  sanitize,
+  split,
+  TelegramMessenger,
+  UPDATE_LIMIT,
+} from '../src/messenger/telegram/adapter.ts';
+import { TelegramApiError } from '../src/messenger/telegram/api.ts';
+import { FEEDBACK_USAGE, helpText, TABLE, UNKNOWN_REPLY } from '../src/messenger/telegram/commands.ts';
+import { adapter, CHAT, config, connected, FakeTelegramApi, RecordingLog, TOKEN, update, updateWith } from './support/fake-telegram.ts';
 
 /** Java `TelegramMessengerAdapterTest`(TC-018~020·TC-033·TC-034): 가짜 Bot API 로 수신 해석·거르기·분할 전송·허용 대화 미설정을 본다. */
 
@@ -27,7 +37,10 @@ async function feed(api: FakeTelegramApi, a: TelegramMessenger, chat: number, te
 
 describe('TC-018 수신', () => {
   test('허용 사용자의 글을 순서대로, 글마다 그 뒤의 커서를 단다', async () => {
-    const api = new FakeTelegramApi().updates(update(10, CHAT, 'private', 55, false, '이슈 스캔'), update(11, CHAT, 'private', 55, false, '진행'));
+    const api = new FakeTelegramApi().updates(
+      update(10, CHAT, 'private', 55, false, '이슈 스캔'),
+      update(11, CHAT, 'private', 55, false, '진행'),
+    );
     const a = await connected(api);
 
     const inbox = await a.receiveSelf('777:10', 25_000);
@@ -227,7 +240,10 @@ describe('TC-019 거르기', () => {
 
 describe('처음 시작 정책', () => {
   test('쌓인 글을 넘기지 않고 마지막 다음 커서를 준다(기다리지 않는다)', async () => {
-    const api = new FakeTelegramApi().updates(update(40, CHAT, 'private', 5, false, '옛 명령'), update(41, CHAT, 'private', 5, false, '옛 명령2'));
+    const api = new FakeTelegramApi().updates(
+      update(40, CHAT, 'private', 5, false, '옛 명령'),
+      update(41, CHAT, 'private', 5, false, '옛 명령2'),
+    );
     const a = await connected(api);
 
     const inbox = await a.receiveSelf(null, 25_000);
@@ -269,7 +285,10 @@ describe('처음 시작 정책', () => {
 describe('TC-033 허용 대화 미설정·숫자 아님', () => {
   test('어떤 글도 넘기지 않고 커서는 전진, 페어링 코드를 안내한다', async () => {
     for (const chat of ['', null, 'my_bot_name']) {
-      const api = new FakeTelegramApi().updates(update(60, CHAT, 'private', 5, false, '이슈 스캔'), update(61, 321, 'private', 9, false, '나중 글'));
+      const api = new FakeTelegramApi().updates(
+        update(60, CHAT, 'private', 5, false, '이슈 스캔'),
+        update(61, 321, 'private', 9, false, '나중 글'),
+      );
       const log = new RecordingLog();
       const a = await connected(api, { chatId: chat, log });
 
@@ -366,7 +385,13 @@ describe('TC-033 허용 대화 미설정·숫자 아님', () => {
     const evil = `A‮B​C\n\u0007${'x'.repeat(100)}`; // RLO·ZWSP·줄바꿈·제어 글자
     api.updates({
       update_id: 95,
-      message: { message_id: 1, date: 1700000000, from: { id: 5, is_bot: false, first_name: evil }, chat: { id: 321, type: 'private' }, text: a.pairingCode() },
+      message: {
+        message_id: 1,
+        date: 1700000000,
+        from: { id: 5, is_bot: false, first_name: evil },
+        chat: { id: 321, type: 'private' },
+        text: a.pairingCode(),
+      },
     });
     await a.receiveSelf('777:95', 1_000);
     const fix = String(a.health().details.fix);
@@ -565,7 +590,11 @@ describe('TC-034 / 명령 메뉴', () => {
     api.updates(updateWith(20, CHAT, '/go shop'), updateWith(21, CHAT, '/stop shop#1 지금'), updateWith(22, CHAT, '/go shop#1 좋습니다'));
     const inbox = await a.receiveSelf('777:20', 1_000);
     expect(inbox.messages).toEqual([]);
-    expect(api.of('sendMessage').map((c) => c.params.text)).toEqual(['사용법: /go [repo#n]', '사용법: /stop [repo#n]', '사용법: /go [repo#n]']);
+    expect(api.of('sendMessage').map((c) => c.params.text)).toEqual([
+      '사용법: /go [repo#n]',
+      '사용법: /stop [repo#n]',
+      '사용법: /go [repo#n]',
+    ]);
   });
 
   test('허용 대화가 없으면 등록도 변환도 하지 않는다', async () => {
@@ -604,7 +633,12 @@ describe('TC-034 / 명령 메뉴', () => {
   test('모르는 명령·도움말·빈 피드백·다른 봇 이름은 어댑터가 답하고 넘기지 않는다', async () => {
     const api = new FakeTelegramApi();
     const a = await connected(api);
-    api.updates(updateWith(20, CHAT, '/nope'), updateWith(21, CHAT, '/help'), updateWith(22, CHAT, '/feedback'), updateWith(23, CHAT, '/scan@other_bot'));
+    api.updates(
+      updateWith(20, CHAT, '/nope'),
+      updateWith(21, CHAT, '/help'),
+      updateWith(22, CHAT, '/feedback'),
+      updateWith(23, CHAT, '/scan@other_bot'),
+    );
     const inbox = await a.receiveSelf('777:20', 1_000);
     expect(inbox.messages).toEqual([]);
     expect(inbox.nextCursor).toBe('777:24');

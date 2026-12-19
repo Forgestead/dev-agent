@@ -5,8 +5,8 @@ import { api } from '../../lib/api.ts';
 import { useOnShow } from '../../lib/changes.ts';
 import { Gear } from '../../ui/icons.tsx';
 import { toast } from '../../ui/toast.tsx';
-import { AutoMergeSection } from './AutoMerge.tsx';
 import { rangeValue } from './auto-merge.ts';
+import { AutoMergeSection } from './AutoMerge.tsx';
 
 /**
  * 리뷰 확인 자동이 돌지 않는 설치의 안내(PASS 판정이 생기지 않는다). 둘 다 켜져 있으면 null.
@@ -135,7 +135,14 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
     const f = rangeValue(fixMax, 0, 10);
     const rv = rangeValue(reviewMax, 0, 5);
     if (t === null || f === null || rv === null) {
-      toast(t === null ? 'CI 대기 상한은 5~1440분입니다.' : f === null ? 'CI 수정 반복 상한은 0~10회입니다.' : '리뷰 수정 반복 상한은 0~5회입니다.', 'err');
+      toast(
+        t === null
+          ? 'CI 대기 상한은 5~1440분입니다.'
+          : f === null
+            ? 'CI 수정 반복 상한은 0~10회입니다.'
+            : '리뷰 수정 반복 상한은 0~5회입니다.',
+        'err',
+      );
       return;
     }
     setBusy(true);
@@ -195,10 +202,12 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
         <span className="ic">
           <Gear />
         </span>
-        이슈 자동화<span className="sp" />
+        이슈 자동화
+        <span className="sp" />
       </h2>
       <div className="hint">
-        Draft PR 을 올리기 전의 두 확인을 조건이 맞을 때 묻지 않고 넘깁니다. 기본은 둘 다 꺼짐 — 꺼 두면 지금처럼 매번 확인을 기다립니다. 저장하면 다음 판정부터 적용됩니다.
+        Draft PR 을 올리기 전의 두 확인을 조건이 맞을 때 묻지 않고 넘깁니다. 기본은 둘 다 꺼짐 — 꺼 두면 지금처럼 매번 확인을 기다립니다.
+        저장하면 다음 판정부터 적용됩니다.
       </div>
       <label className="autoRow">
         <input
@@ -221,7 +230,8 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
         />
         리뷰 확인 자동
         <small className="hint">
-          봇 검사가 하나라도 실제로 돌아 통과 + 독립 리뷰어 PASS 일 때만 커밋·푸시·Draft PR · 검사를 모두 건너뛰면 확인 — 빌드를 찾지 못하는 프로젝트는 대상 프로젝트의 「검사 명령」을 정해 두세요
+          봇 검사가 하나라도 실제로 돌아 통과 + 독립 리뷰어 PASS 일 때만 커밋·푸시·Draft PR · 검사를 모두 건너뛰면 확인 — 빌드를 찾지 못하는
+          프로젝트는 대상 프로젝트의 「검사 명령」을 정해 두세요
         </small>
       </label>
       {note === null ? null : (
@@ -231,12 +241,19 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
       )}
       <h3 className="autoSub">PR 뒤</h3>
       <label className="autoRow">
-        <input type="checkbox" id="autoPrChk" checked={info?.prAutomation ?? false} disabled={info === null || busy} onChange={(e) => void toggle('pr', e.target.checked)} />
+        <input
+          type="checkbox"
+          id="autoPrChk"
+          checked={info?.prAutomation ?? false}
+          disabled={info === null || busy}
+          onChange={(e) => void toggle('pr', e.target.checked)}
+        />
         PR 뒤 자동화
         <small className="hint">
-          켜면 PR 을 Draft 가 아닌 일반 PR 로 올리고(리뷰 요청·팀 알림이 바로 갑니다) CI 를 지켜봅니다 — 실패하면 같은 수정 세션이 고쳐 커밋을 더하고, 통과하면 PR 을
-          리뷰한 뒤(아래 리뷰 수준이 「끔」이면 리뷰 없이) 병합 대기로 알립니다. 병합은 사람이 합니다(에이전트 화면의 「병합」 버튼·메신저 「병합」) — 아래 「자동 병합」을
-          켜면 조건을 모두 지난 PR 은 봇이 병합합니다. 다음에 PR 을 올리는 세션부터 적용
+          켜면 PR 을 Draft 가 아닌 일반 PR 로 올리고(리뷰 요청·팀 알림이 바로 갑니다) CI 를 지켜봅니다 — 실패하면 같은 수정 세션이 고쳐
+          커밋을 더하고, 통과하면 PR 을 리뷰한 뒤(아래 리뷰 수준이 「끔」이면 리뷰 없이) 병합 대기로 알립니다. 병합은 사람이 합니다(에이전트
+          화면의 「병합」 버튼·메신저 「병합」) — 아래 「자동 병합」을 켜면 조건을 모두 지난 PR 은 봇이 병합합니다. 다음에 PR 을 올리는
+          세션부터 적용
         </small>
       </label>
       {prNote === null ? null : (
@@ -270,7 +287,13 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
         />
         <span className="hint">회(0~10) · 0 이면 CI 가 실패할 때 늘 사람에게</span>
         <label htmlFor="autoReviewLevel">리뷰 수준</label>
-        <select id="autoReviewLevel" className="in sel" value={info?.reviewLevel ?? 'low'} disabled={info === null || busy} onChange={(e) => void setLevel(e.target.value)}>
+        <select
+          id="autoReviewLevel"
+          className="in sel"
+          value={info?.reviewLevel ?? 'low'}
+          disabled={info === null || busy}
+          onChange={(e) => void setLevel(e.target.value)}
+        >
           {REVIEW_LEVELS.map((x) => (
             <option key={x.value} value={x.value}>
               {x.label}
@@ -300,8 +323,8 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
         리뷰 수준 {reviewLevelNote(info?.reviewLevel ?? 'low')}
       </div>
       <div className="hint">
-        리뷰에서 병합을 막는 지적이 나오면 같은 수정 세션이 고쳐 커밋을 더한 뒤 다시 CI·리뷰를 거칩니다(상한까지). 리뷰 기록은 에이전트 화면의 「PR」 탭과 PR 코멘트에 남습니다. PR 뒤
-        자동화가 꺼져 있으면 리뷰도 돌지 않습니다.
+        리뷰에서 병합을 막는 지적이 나오면 같은 수정 세션이 고쳐 커밋을 더한 뒤 다시 CI·리뷰를 거칩니다(상한까지). 리뷰 기록은 에이전트
+        화면의 「PR」 탭과 PR 코멘트에 남습니다. PR 뒤 자동화가 꺼져 있으면 리뷰도 돌지 않습니다.
       </div>
       <label className="autoRow">
         <input
@@ -314,7 +337,10 @@ export function AutomationCard({ reload }: { readonly reload: number }) {
         병합 뒤 브랜치 지우기
         <small className="hint">저장소의 「병합 뒤 브랜치 자동 삭제」가 켜져 있으면 GitHub 이 지웁니다</small>
       </label>
-      <div className="hint">CI 를 읽으려면 GitHub 토큰에 Checks·Actions·Commit statuses 읽기 권한이 있어야 합니다 — 설정 → 시스템의 설치 점검(GitHub)이 알려 줍니다.</div>
+      <div className="hint">
+        CI 를 읽으려면 GitHub 토큰에 Checks·Actions·Commit statuses 읽기 권한이 있어야 합니다 — 설정 → 시스템의 설치 점검(GitHub)이 알려
+        줍니다.
+      </div>
       <AutoMergeSection info={info} busy={busy} act={act} />
     </section>
   );

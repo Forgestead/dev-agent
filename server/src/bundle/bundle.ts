@@ -167,7 +167,13 @@ export async function importBundle(d: BundleDeps, b: unknown): Promise<ImportRes
   for (const n of items(b.skills)) {
     const name = text(n, 'name');
     try {
-      d.skills.save({ name, description: text(n, 'description'), body: text(n, 'body'), stages: text(n, 'stages'), enabled: bool(n.enabled, true) });
+      d.skills.save({
+        name,
+        description: text(n, 'description'),
+        body: text(n, 'body'),
+        stages: text(n, 'stages'),
+        enabled: bool(n.enabled, true),
+      });
       nSkill++;
     } catch (e) {
       errors.push(`스킬 ${name}: ${messageOf(e)}`);
@@ -260,7 +266,9 @@ async function applySettings(d: BundleDeps, st: Json): Promise<string | null> {
     verifyEffort: pick('verifyEffort', cur.verifyEffort, AGENT_EFFORTS, '노력'),
     // 옛 묶음(3.6.0 전)에는 리뷰 칸이 없다 — 없으면 저장하지 않는다(정한 적 없으면 계속 테스트 값을 따른다)
     ...((text(st, 'reviewModel') ?? '').trim() === '' ? {} : { reviewModel: pick('reviewModel', cur.reviewModel, AGENT_MODELS, '모델') }),
-    ...((text(st, 'reviewEffort') ?? '').trim() === '' ? {} : { reviewEffort: pick('reviewEffort', cur.reviewEffort, AGENT_EFFORTS, '노력') }),
+    ...((text(st, 'reviewEffort') ?? '').trim() === ''
+      ? {}
+      : { reviewEffort: pick('reviewEffort', cur.reviewEffort, AGENT_EFFORTS, '노력') }),
   };
   d.agent.setModels(next);
   if (st.subagents !== undefined && st.subagents !== null) {

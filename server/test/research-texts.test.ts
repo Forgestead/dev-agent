@@ -17,7 +17,10 @@ import { abbreviate, parseMessengerCommand, plain, section, splitEntry } from '.
 describe('메신저 명령 읽기', () => {
   test('프로젝트 접두어와 질문을 나눈다', () => {
     const allowed = ['acme/shop/batch', 'acme/scheduler'];
-    expect(parseMessengerCommand('batch: 스케줄 job 목록 정리해줘', allowed)).toEqual({ projects: ['batch'], question: '스케줄 job 목록 정리해줘' });
+    expect(parseMessengerCommand('batch: 스케줄 job 목록 정리해줘', allowed)).toEqual({
+      projects: ['batch'],
+      question: '스케줄 job 목록 정리해줘',
+    });
     expect(parseMessengerCommand('acme/shop/batch, scheduler : 두 프로젝트의 job 계약 비교', allowed)).toEqual({
       projects: ['acme/shop/batch', 'scheduler'],
       question: '두 프로젝트의 job 계약 비교',
@@ -50,12 +53,18 @@ describe('메신저 명령 읽기', () => {
 
   test('콜론 앞이 프로젝트처럼 생기지 않았으면 프로젝트 지정이 아니다', () => {
     // 공백이 든 말은 프로젝트가 아니다 → 대상이 하나면 글 전체가 질문
-    expect(parseMessengerCommand('다음 내용 정리: 배치 목록', ['a/b'])).toEqual({ projects: ['a/b'], question: '다음 내용 정리: 배치 목록' });
+    expect(parseMessengerCommand('다음 내용 정리: 배치 목록', ['a/b'])).toEqual({
+      projects: ['a/b'],
+      question: '다음 내용 정리: 배치 목록',
+    });
     expect(parseMessengerCommand('다음 내용 정리: 배치 목록', ['a/b', 'c/d'])).toBeNull();
   });
 
   test('여러 줄 질문도 통째로 받는다', () => {
-    expect(parseMessengerCommand('batch: 첫 줄\n둘째 줄', ['a/batch', 'a/api'])).toEqual({ projects: ['batch'], question: '첫 줄\n둘째 줄' });
+    expect(parseMessengerCommand('batch: 첫 줄\n둘째 줄', ['a/batch', 'a/api'])).toEqual({
+      projects: ['batch'],
+      question: '첫 줄\n둘째 줄',
+    });
   });
 });
 

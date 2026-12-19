@@ -19,7 +19,8 @@ export interface Command {
 }
 
 /** 변환 결과: 라우터로 넘길 글(forward) 또는 어댑터가 자기 대화로 답할 글(reply) 중 하나. */
-export type CommandResult = { readonly forward: string; readonly reply?: undefined } | { readonly reply: string; readonly forward?: undefined };
+export type CommandResult =
+  { readonly forward: string; readonly reply?: undefined } | { readonly reply: string; readonly forward?: undefined };
 
 const cmd = (name: string, description: string, usage: string, kind: CommandKind, korean: string | null): Command => ({
   name,

@@ -1,8 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-
 import type { AgentOverview, IssueSessionView } from '@api/agent.ts';
 import type { WorkspaceRow } from '@api/lists.ts';
 import type { PortEntry } from '@api/platform.ts';
+import { describe, expect, test } from 'bun:test';
 
 import { alerts, concurrencyHint, type HomeData, kpis, shortEntry } from '../src/screens/home/view.ts';
 
@@ -115,7 +114,16 @@ describe('홈 화면 숫자 칸', () => {
       ...empty,
       overview: overview([session(7, 'DESIGN_WAIT'), session(8, 'FIXING')]),
       platform: { ports: [port('messenger', 'down'), port('agent', 'ok')], messenger: 'none', codingAgent: 'x' },
-      workspaces: { enabled: true, workspaces: [ws(3, { waiting: 2, runningThread: 11 })], models: [], defaultModel: '', mcpServers: [], skills: [], limited: false, limitUntil: null },
+      workspaces: {
+        enabled: true,
+        workspaces: [ws(3, { waiting: 2, runningThread: 11 })],
+        models: [],
+        defaultModel: '',
+        mcpServers: [],
+        skills: [],
+        limited: false,
+        limitUntil: null,
+      },
     };
     const k = kpis(d);
     expect(k.find((x) => x.label === '확인 대기')).toMatchObject({ value: '2', sub: 'shop#7, ws3', href: '/agent#s=7', hot: true });
@@ -138,8 +146,13 @@ describe('홈 화면 숫자 칸', () => {
     expect(k.find((x) => x.label === '확인 대기')).toMatchObject({ value: '1', sub: 'shop#7', href: '/agent#s=7', hot: true });
     expect(alerts(d).map((a) => [a.kind, a.title, a.href, a.action])).toEqual([['warn', '병합 대기', '/agent#s=7', '병합 검토']]);
     // 이슈 카드 아래 한 줄도 칸을 쥔 세션만 「동시 N/M건」으로 센다(위 칸과 같은 수)
-    expect(concurrencyHint(d.overview!)).toBe('동시 1/2건 진행 중 · PR 진행 2건. 자기방에서 답할 땐 「repo#1 진행」처럼 대상을 앞에 붙입니다.');
-    const five = overview([session(1, 'MERGE_WAIT'), session(2, 'MERGE_WAIT'), session(3, 'MERGE_WAIT'), session(4, 'FIXING'), session(5, 'ANALYZING')], { slotIds: [4, 5], prIds: [1, 2, 3] });
+    expect(concurrencyHint(d.overview!)).toBe(
+      '동시 1/2건 진행 중 · PR 진행 2건. 자기방에서 답할 땐 「repo#1 진행」처럼 대상을 앞에 붙입니다.',
+    );
+    const five = overview(
+      [session(1, 'MERGE_WAIT'), session(2, 'MERGE_WAIT'), session(3, 'MERGE_WAIT'), session(4, 'FIXING'), session(5, 'ANALYZING')],
+      { slotIds: [4, 5], prIds: [1, 2, 3] },
+    );
     expect(concurrencyHint(five)).toStartWith('동시 2/2건 진행 중 · PR 진행 3건.'); // 「동시 5/2건」이 아니다
     expect(concurrencyHint(overview([session(4, 'FIXING'), session(5, 'DESIGN_WAIT')]))).toStartWith('동시 2/2건 진행 중. ');
     expect(concurrencyHint(overview([session(4, 'FIXING')], { concurrency: 0 }))).toStartWith('동시 1/1건 진행 중. ');
@@ -154,7 +167,16 @@ describe('홈 화면 주의할 것', () => {
       ...empty,
       overview: overview([session(9, 'REVIEW_WAIT')]),
       platform: { ports: [port('messenger', 'warn')], messenger: 'none', codingAgent: 'x' },
-      workspaces: { enabled: true, workspaces: [ws(4, { waiting: 1, runningThread: 12 })], models: [], defaultModel: '', mcpServers: [], skills: [], limited: false, limitUntil: null },
+      workspaces: {
+        enabled: true,
+        workspaces: [ws(4, { waiting: 1, runningThread: 12 })],
+        models: [],
+        defaultModel: '',
+        mcpServers: [],
+        skills: [],
+        limited: false,
+        limitUntil: null,
+      },
       usage: {
         windows: { '5h': { calls: 0, in: 0, out: 0 }, '24h': { calls: 0, in: 0, out: 0 }, '7d': { calls: 0, in: 0, out: 0 } },
         byModel24h: [],

@@ -1,6 +1,18 @@
+import './workspace.css';
+
 import type { WorkspaceOverview, WorkspaceRow, WorkspaceThreadRow } from '@api/lists.ts';
 import type { WorkspaceThread, WorkspaceTurnView } from '@api/workspace.ts';
-import { type ChangeEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { api, errorText } from '../../lib/api.ts';
 import { useAsleep, useEvery } from '../../lib/awake.tsx';
@@ -43,7 +55,6 @@ import {
   type ViewMode,
 } from './view.ts';
 import { type DialogOpen, WorkspaceDialog } from './WorkspaceDialog.tsx';
-import './workspace.css';
 
 /**
  * 작업 공간 화면(옛 `workspace.html`): 왼쪽 작업 공간 목록(고른 것 아래에 대화 목록), 오른쪽 대화 | 파일 패널.
@@ -235,7 +246,13 @@ export function Workspace({ hash }: ScreenProps) {
     if (!inc && fullPending.current === my) {
       fullPending.current = null;
     }
-    if (id !== convRef.current.thread || ws !== selRef.current || my < convApplied.current || (inc && fullPending.current !== null) || d === undefined) {
+    if (
+      id !== convRef.current.thread ||
+      ws !== selRef.current ||
+      my < convApplied.current ||
+      (inc && fullPending.current !== null) ||
+      d === undefined
+    ) {
       return; // 그 사이 다른 대화로 옮겼거나, 나중에 보낸 조회가 먼저 반영됐거나, 처음부터 읽는 중이다
     }
     if (d === null || d.workspaceId !== ws) {
@@ -520,7 +537,13 @@ export function Workspace({ hash }: ScreenProps) {
   };
   const putPath = (path: string, mention: number | null) => {
     const el = inputRef.current;
-    const r = insertPath(textRef.current, el?.selectionStart ?? textRef.current.length, el?.selectionEnd ?? textRef.current.length, path, mention);
+    const r = insertPath(
+      textRef.current,
+      el?.selectionStart ?? textRef.current.length,
+      el?.selectionEnd ?? textRef.current.length,
+      path,
+      mention,
+    );
     setText(r.value);
     showChat();
     afterText.current = (x) => {
@@ -894,7 +917,13 @@ export function Workspace({ hash }: ScreenProps) {
     <SplitBody storageKey={SCREEN} def={320} className={rootCls}>
       <div className="wroot" ref={rootRef} style={{ display: 'contents' }}>
         <aside className="panel-card wside">
-          <button type="button" className="btn add" disabled={off} onClick={() => setDlg({ editId: null, n: Date.now() })} title="작업할 폴더를 등록합니다">
+          <button
+            type="button"
+            className="btn add"
+            disabled={off}
+            onClick={() => setDlg({ editId: null, n: Date.now() })}
+            title="작업할 폴더를 등록합니다"
+          >
             <Plus />
             작업 공간 추가
           </button>
@@ -918,7 +947,8 @@ export function Workspace({ hash }: ScreenProps) {
             ) : list.length === 0 ? (
               <div className="wnone">
                 등록된 작업 공간이 없습니다.
-                <br />위의 「작업 공간 추가」로 폴더를 등록하세요.
+                <br />
+                위의 「작업 공간 추가」로 폴더를 등록하세요.
               </div>
             ) : (
               list.map((w) => (
@@ -928,7 +958,11 @@ export function Workspace({ hash }: ScreenProps) {
                       <b>{w.name}</b>
                       <span>&lrm;{w.path}</span>
                     </div>
-                    {w.waiting ? <span className="wdot ask" title="확인을 기다리는 중" /> : w.runningThread !== null ? <span className="wdot" title="작업 중" /> : null}
+                    {w.waiting ? (
+                      <span className="wdot ask" title="확인을 기다리는 중" />
+                    ) : w.runningThread !== null ? (
+                      <span className="wdot" title="작업 중" />
+                    ) : null}
                     <button
                       type="button"
                       className="wgear"
@@ -980,7 +1014,12 @@ export function Workspace({ hash }: ScreenProps) {
           <div className="wcol">
             {cur !== null ? (
               <div className="whead">
-                <button type="button" className={`icon-btn btnside${offEff ? '' : ' on'}`} onClick={toggleSide} title="작업 목록 접기/펴기 (Alt+B)">
+                <button
+                  type="button"
+                  className={`icon-btn btnside${offEff ? '' : ' on'}`}
+                  onClick={toggleSide}
+                  title="작업 목록 접기/펴기 (Alt+B)"
+                >
                   <Sidebar />
                 </button>
                 <div
@@ -998,7 +1037,13 @@ export function Workspace({ hash }: ScreenProps) {
                 <span className={`badge ${MODE_CLS[cur.mode] ?? ''}`} title={modeTitle(cur)}>
                   {MODE_KO[cur.mode] ?? cur.mode}
                 </span>
-                <select className="in" id="wsModel" title="이 요청에 쓸 모델" value={info?.models.includes(model) === true ? model : ''} onChange={(e) => setModel(e.target.value)}>
+                <select
+                  className="in"
+                  id="wsModel"
+                  title="이 요청에 쓸 모델"
+                  value={info?.models.includes(model) === true ? model : ''}
+                  onChange={(e) => setModel(e.target.value)}
+                >
                   <option value="">기본 ({info?.defaultModel ?? ''})</option>
                   {(info?.models ?? []).map((m) => (
                     <option key={m} value={m}>
@@ -1006,7 +1051,12 @@ export function Workspace({ hash }: ScreenProps) {
                     </option>
                   ))}
                 </select>
-                <button type="button" className={`icon-btn${filesOpen ? ' on' : ''}`} onClick={() => setFilesOpen(!filesOpen)} title="파일 패널 열기/닫기 (Alt+P)">
+                <button
+                  type="button"
+                  className={`icon-btn${filesOpen ? ' on' : ''}`}
+                  onClick={() => setFilesOpen(!filesOpen)}
+                  title="파일 패널 열기/닫기 (Alt+P)"
+                >
                   <Folder />
                 </button>
               </div>
@@ -1025,7 +1075,9 @@ export function Workspace({ hash }: ScreenProps) {
                 <span className="ic">
                   <Warn />
                 </span>
-                <span>Claude 사용량 한도에 걸려 있습니다{info.limitUntil ? ` (리셋 ${info.limitUntil})` : ''}. 리셋 뒤에 보낼 수 있습니다.</span>
+                <span>
+                  Claude 사용량 한도에 걸려 있습니다{info.limitUntil ? ` (리셋 ${info.limitUntil})` : ''}. 리셋 뒤에 보낼 수 있습니다.
+                </span>
               </div>
             ) : null}
             <div
@@ -1076,7 +1128,8 @@ export function Workspace({ hash }: ScreenProps) {
                     </div>
                     <b>{cur.name}</b>
                     <div>
-                      이 폴더에서 할 일을 적으면 세션이 바로 시작합니다. 같은 대화는 맥락을 이어 가고, 왼쪽의 「새 대화」는 새 세션으로 시작합니다.
+                      이 폴더에서 할 일을 적으면 세션이 바로 시작합니다. 같은 대화는 맥락을 이어 가고, 왼쪽의 「새 대화」는 새 세션으로
+                      시작합니다.
                       <br />
                       실행 방식: <b>{MODE_KO[cur.mode] ?? cur.mode}</b>
                       {cur.mode === 'ask' ? ' — 파일 수정·명령 실행 전에 여기서 허용/거부를 묻습니다.' : ' — 확인 없이 바로 진행됩니다.'}
@@ -1111,7 +1164,13 @@ export function Workspace({ hash }: ScreenProps) {
                       <div className="bub">{t.question}</div>
                     </div>
                     {isLiveTurn(t) ? (
-                      <LiveTurn t={t} events={t === lastTurn ? conv.events : []} running={conv.running} aborting={busyTurns.has(t.id)} actions={actions} />
+                      <LiveTurn
+                        t={t}
+                        events={t === lastTurn ? conv.events : []}
+                        running={conv.running}
+                        aborting={busyTurns.has(t.id)}
+                        actions={actions}
+                      />
                     ) : (
                       <DoneTurn t={t} canRegister={projects.length > 0} reverting={busyTurns.has(t.id)} actions={actions} />
                     )}
@@ -1132,19 +1191,31 @@ export function Workspace({ hash }: ScreenProps) {
                   onChange={onInput}
                   onKeyDown={onKeyInput}
                 />
-                <button type="button" className="btn primary" id="wsSend" title="보내기 (Enter)" disabled={live || sending || !cur.exists} onClick={() => void send()}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  id="wsSend"
+                  title="보내기 (Enter)"
+                  disabled={live || sending || !cur.exists}
+                  onClick={() => void send()}
+                >
                   <Send />
                 </button>
               </div>
             ) : null}
           </div>
-          <div className="wsplit" title="끌어서 대화·파일 폭 조절 · 더블클릭하면 기본 폭" onPointerDown={onSplitDown} onDoubleClick={() => {
-            writeText(KEYS.wsSplit, null);
-            if (selRef.current !== null) {
-              writeText(KEYS.wsSplitPrefix + selRef.current, null);
-            }
-            applySplit();
-          }} />
+          <div
+            className="wsplit"
+            title="끌어서 대화·파일 폭 조절 · 더블클릭하면 기본 폭"
+            onPointerDown={onSplitDown}
+            onDoubleClick={() => {
+              writeText(KEYS.wsSplit, null);
+              if (selRef.current !== null) {
+                writeText(KEYS.wsSplitPrefix + selRef.current, null);
+              }
+              applySplit();
+            }}
+          />
           <FilePanel
             ws={sel}
             panel={panel}

@@ -1,3 +1,5 @@
+import './workspace.css';
+
 import { useEffect, useRef, useState } from 'react';
 
 import { api } from '../../lib/api.ts';
@@ -7,8 +9,7 @@ import { toast } from '../../ui/toast.tsx';
 import { FilePanel, useFilePanel } from './FilePanel.tsx';
 import { Finder } from './Finder.tsx';
 import { SelAsk } from './SelAsk.tsx';
-import { type ChangeKind, changedMap, followThread, isLiveTurn, parseHash, readPopOpen } from './view.ts';
-import './workspace.css';
+import { changedMap, type ChangeKind, followThread, isLiveTurn, parseHash, readPopOpen } from './view.ts';
 
 const NO_CHANGES: ReadonlyMap<string, ChangeKind> = new Map();
 /** 대화 상세를 활동 로그 없이 받는다(차례만 본다 — afterId 가 마지막 이벤트보다 크면 로그가 비어 온다) */
@@ -40,7 +41,8 @@ export function WorkspacePop({ hash }: { readonly hash: string }) {
 
   const applyFollow = (next: Follow) => {
     const prev = followRef.current;
-    const same = prev.live === next.live && prev.changed.size === next.changed.size && [...next.changed].every(([k, v]) => prev.changed.get(k) === v);
+    const same =
+      prev.live === next.live && prev.changed.size === next.changed.size && [...next.changed].every(([k, v]) => prev.changed.get(k) === v);
     if (same) {
       return; // 그대로면 다시 그리지 않는다
     }
@@ -151,7 +153,17 @@ export function WorkspacePop({ hash }: { readonly hash: string }) {
             <div>주소에 작업 공간이 없습니다(#w=번호&amp;pop=1).</div>
           </div>
         ) : (
-          <FilePanel ws={ws} panel={panel} changed={follow.changed} pop fmax={false} onMax={() => {}} onPop={() => {}} onClose={() => {}} onFind={() => setFinder(true)} />
+          <FilePanel
+            ws={ws}
+            panel={panel}
+            changed={follow.changed}
+            pop
+            fmax={false}
+            onMax={() => {}}
+            onPop={() => {}}
+            onClose={() => {}}
+            onFind={() => setFinder(true)}
+          />
         )}
       </main>
       {finder && ws !== null ? (

@@ -199,8 +199,8 @@ export function AutoMergeSection({
         </div>
       ) : null}
       <div className="hint">
-        CI·리뷰를 통과한 PR 을 병합 관문(대상 · 같은 변경 · CI · 리뷰 · 위험 규칙 · 병합 가능 상태 · 브레이크)에 비춰 봅니다. 기본은 관찰 — 병합하지 않고 「자동이었다면」만
-        남깁니다. 이 설정은 화면에서만 바꾸고 구성 묶음에 싣지 않습니다.
+        CI·리뷰를 통과한 PR 을 병합 관문(대상 · 같은 변경 · CI · 리뷰 · 위험 규칙 · 병합 가능 상태 · 브레이크)에 비춰 봅니다. 기본은 관찰 —
+        병합하지 않고 「자동이었다면」만 남깁니다. 이 설정은 화면에서만 바꾸고 구성 묶음에 싣지 않습니다.
       </div>
       <div className="autoNums">
         <label htmlFor="amMode">자동 병합</label>
@@ -262,7 +262,9 @@ export function AutoMergeSection({
         <label className="amLbl" htmlFor="amRiskPaths">
           위험 경로
         </label>
-        <div className="hint">이 경로를 바꾼 PR 은 자동 병합하지 않고 사람에게 넘깁니다. 아래 고정 목록에 더할 줄을 적으세요 — {RISK_GUIDE}</div>
+        <div className="hint">
+          이 경로를 바꾼 PR 은 자동 병합하지 않고 사람에게 넘깁니다. 아래 고정 목록에 더할 줄을 적으세요 — {RISK_GUIDE}
+        </div>
         <details className="amBuiltin" id="amRiskBuiltin">
           <summary>고정 목록 {builtin.length}줄 — 지울 수 없음</summary>
           <pre>{builtin.join('\n')}</pre>

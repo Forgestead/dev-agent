@@ -24,7 +24,8 @@ export const cut = (s: string | null | undefined, n: number): string => {
 };
 
 /** 진행 중인 차례(NEW·RUNNING)인가 */
-export const isLiveTurn = (t: Pick<WorkspaceTurnView, 'state'> | undefined): boolean => t !== undefined && (t.state === 'NEW' || t.state === 'RUNNING');
+export const isLiveTurn = (t: Pick<WorkspaceTurnView, 'state'> | undefined): boolean =>
+  t !== undefined && (t.state === 'NEW' || t.state === 'RUNNING');
 
 // ---------------------------------------------------------------- 주소
 
@@ -75,7 +76,16 @@ export interface Conv {
   readonly loaded: boolean;
 }
 
-export const emptyConv = (thread: number | null): Conv => ({ thread, turns: [], events: [], lastEv: 0, liveId: 0, running: null, pending: [], loaded: false });
+export const emptyConv = (thread: number | null): Conv => ({
+  thread,
+  turns: [],
+  events: [],
+  lastEv: 0,
+  liveId: 0,
+  running: null,
+  pending: [],
+  loaded: false,
+});
 
 /**
  * 대화 상세를 앞 상태에 합친다. 처음부터(`inc=false`)면 활동 로그를 새로, 증분이면 새 이벤트만 더한다(보여 주는 차례가 바뀌었으면 새로).
@@ -291,7 +301,12 @@ export function qoScore(path: string, q: string): number {
  * 찾기 목록. 찾는 말이 없으면 최근에 연 파일 → 이 대화에서 바뀐 파일(지운 것 빼고) → 앞쪽 파일(40개까지),
  * 있으면 점수순 60개(같으면 짧은 경로가 앞).
  */
-export function finderList(files: readonly string[], query: string, recent: readonly string[], changed: ReadonlyMap<string, ChangeKind>): readonly string[] {
+export function finderList(
+  files: readonly string[],
+  query: string,
+  recent: readonly string[],
+  changed: ReadonlyMap<string, ChangeKind>,
+): readonly string[] {
   const q = query.toLowerCase().replace(/\s+/g, '');
   if (q === '') {
     const have = new Set(files);
@@ -325,7 +340,13 @@ export function finderList(files: readonly string[], query: string, recent: read
 // ---------------------------------------------------------------- 입력칸
 
 /** 입력칸에 파일 경로를 넣는다(`@` 로 찾기를 열었으면 그 `@` 를 바꾼다). 새 글과 커서 위치. */
-export function insertPath(value: string, selStart: number, selEnd: number, path: string, mentionPos: number | null): { readonly value: string; readonly caret: number } {
+export function insertPath(
+  value: string,
+  selStart: number,
+  selEnd: number,
+  path: string,
+  mentionPos: number | null,
+): { readonly value: string; readonly caret: number } {
   const ins = `\`${path}\` `;
   let a = selStart;
   let b = selEnd;
@@ -456,13 +477,18 @@ export function readQuote(raw: unknown): { readonly ws: number; readonly text: s
     return null;
   }
   const d = raw as { ws?: unknown; text?: unknown; inline?: unknown };
-  return typeof d.ws === 'number' && typeof d.text === 'string' && d.text !== '' ? { ws: d.ws, text: d.text, inline: d.inline === true } : null;
+  return typeof d.ws === 'number' && typeof d.text === 'string' && d.text !== ''
+    ? { ws: d.ws, text: d.text, inline: d.inline === true }
+    : null;
 }
 
 // ---------------------------------------------------------------- 답변 → 이슈
 
 /** 답변을 이슈 초안으로: 첫 제목 줄(#~###)이 제목(없으면 요청), 나머지가 본문 + 요청·작업 공간 표시. */
-export function answerIssue(t: Pick<WorkspaceTurnView, 'answerMd' | 'question'>, wsName: string | null): { readonly title: string; readonly body: string } {
+export function answerIssue(
+  t: Pick<WorkspaceTurnView, 'answerMd' | 'question'>,
+  wsName: string | null,
+): { readonly title: string; readonly body: string } {
   const md = t.answerMd ?? '';
   const lines = md.replace(/\r/g, '').split('\n');
   const ti = lines.findIndex((l) => /^#{1,3}\s+\S/.test(l));
@@ -473,8 +499,7 @@ export function answerIssue(t: Pick<WorkspaceTurnView, 'answerMd' | 'question'>,
           .filter((_, i) => i !== ti)
           .join('\n')
           .trim()
-      : md.trim()) +
-    `\n\n---\n요청: ${cut(t.question, 400)}${wsName !== null ? `\n(작업 공간 「${wsName}」 대화에서 정리)` : ''}`;
+      : md.trim()) + `\n\n---\n요청: ${cut(t.question, 400)}${wsName !== null ? `\n(작업 공간 「${wsName}」 대화에서 정리)` : ''}`;
   return { title, body };
 }
 
@@ -486,7 +511,11 @@ export function modeTitle(w: Pick<WorkspaceRow, 'mcp' | 'skills'>): string {
 }
 
 /** 처음 고를 작업 공간: 주소 → 마지막으로 보던 것 → 맨 위. 주소의 것이 목록에 없으면 `missing`. */
-export function pickWorkspace(list: readonly Pick<WorkspaceRow, 'id'>[], hashW: number | null, saved: number | null): { readonly id: number | null; readonly missing: number | null } {
+export function pickWorkspace(
+  list: readonly Pick<WorkspaceRow, 'id'>[],
+  hashW: number | null,
+  saved: number | null,
+): { readonly id: number | null; readonly missing: number | null } {
   const has = (id: number | null) => id !== null && list.some((w) => w.id === id);
   if (has(hashW)) {
     return { id: hashW, missing: null };

@@ -18,7 +18,11 @@ import { maintainDialog, useMaintain } from './maintain-store.ts';
  * 창이 떠 있으면 토스트가 가려지므로 안내는 창 안의 한 줄(`.mnote`)로 보인다(알림함에도 남는다).
  */
 const STATE_NAMES: Readonly<Record<string, string>> = { DONE: '완료', FAILED: '실패', ABORTED: '중단됨' };
-const HINTS = ['최근 로그에서 오류를 찾아 원인을 알려 줘', '지금 저장소에 남아 있는 변경을 요약해 줘', '테스트와 빌드가 통과하는지 확인해 줘'];
+const HINTS = [
+  '최근 로그에서 오류를 찾아 원인을 알려 줘',
+  '지금 저장소에 남아 있는 변경을 요약해 줘',
+  '테스트와 빌드가 통과하는지 확인해 줘',
+];
 const MAX_EVENTS = 300;
 const TICK_MS = 2000;
 
@@ -104,30 +108,33 @@ export function Maintain() {
     }
   }, []);
 
-  const loadThread = useCallback(async (inc: boolean) => {
-    const id = convRef.current.thread;
-    if (id === null) {
-      return;
-    }
-    let d: MaintainThread | null;
-    try {
-      d = await api.maintain.thread(id, inc ? convRef.current.lastEv : 0);
-    } catch {
-      return;
-    }
-    if (d === null || convRef.current.thread !== id) {
-      return; // 그 사이 다른 대화로 옮겼다
-    }
-    const wasLive = isLive(convRef.current.turns.at(-1));
-    const next = mergeThread(convRef.current, d, inc);
-    convRef.current = next;
-    setConv(next);
-    if (wasLive && !isLive(next.turns.at(-1))) {
-      // 방금 끝났다: 저장소 상태·버튼 갱신
-      void loadStatus();
-      void maintainDialog.refresh();
-    }
-  }, [loadStatus]);
+  const loadThread = useCallback(
+    async (inc: boolean) => {
+      const id = convRef.current.thread;
+      if (id === null) {
+        return;
+      }
+      let d: MaintainThread | null;
+      try {
+        d = await api.maintain.thread(id, inc ? convRef.current.lastEv : 0);
+      } catch {
+        return;
+      }
+      if (d === null || convRef.current.thread !== id) {
+        return; // 그 사이 다른 대화로 옮겼다
+      }
+      const wasLive = isLive(convRef.current.turns.at(-1));
+      const next = mergeThread(convRef.current, d, inc);
+      convRef.current = next;
+      setConv(next);
+      if (wasLive && !isLive(next.turns.at(-1))) {
+        // 방금 끝났다: 저장소 상태·버튼 갱신
+        void loadStatus();
+        void maintainDialog.refresh();
+      }
+    },
+    [loadStatus],
+  );
 
   const select = useCallback(
     (id: number | null) => {
@@ -250,7 +257,11 @@ export function Maintain() {
   const push = async () => {
     const st = s ?? { branch: '', ahead: 0, unpushed: [] };
     const list = st.unpushed ?? [];
-    if (!confirm(`${st.branch} 브랜치${st.ahead ? `의 커밋 ${st.ahead}건` : ''}을 origin 에 올릴까요?${list.length ? `\n\n${list.join('\n')}` : ''}`)) {
+    if (
+      !confirm(
+        `${st.branch} 브랜치${st.ahead ? `의 커밋 ${st.ahead}건` : ''}을 origin 에 올릴까요?${list.length ? `\n\n${list.join('\n')}` : ''}`,
+      )
+    ) {
       return;
     }
     setNote('올리는 중…');
@@ -331,7 +342,13 @@ export function Maintain() {
           <Tool />
         </span>
         <b>플랫폼 관리</b>
-        <select className="in" id="mtThread" title="대화 선택" value={String(conv.thread ?? '')} onChange={(e) => select(Number(e.target.value) || null)}>
+        <select
+          className="in"
+          id="mtThread"
+          title="대화 선택"
+          value={String(conv.thread ?? '')}
+          onChange={(e) => select(Number(e.target.value) || null)}
+        >
           <option value="">새 대화</option>
           {threads.map((t) => (
             <option key={t.id} value={String(t.id)}>
@@ -370,7 +387,13 @@ export function Maintain() {
             </option>
           ))}
         </select>
-        <button type="button" className="icon-btn" id="mtClose" title="닫기 (Esc) — 닫아도 작업은 계속됩니다" onClick={() => dlg.current?.close()}>
+        <button
+          type="button"
+          className="icon-btn"
+          id="mtClose"
+          title="닫기 (Esc) — 닫아도 작업은 계속됩니다"
+          onClick={() => dlg.current?.close()}
+        >
           <X />
         </button>
       </div>
@@ -416,7 +439,14 @@ export function Maintain() {
         <RepoLine status={status} />
         <span className="sp" />
         {s !== null && ((s.ahead ?? 0) > 0 || (s.branch && !s.upstream && !s.error)) ? (
-          <button type="button" className="btn sm" id="mtPush" disabled={busy} title={busy ? '작업이 끝난 뒤에 누를 수 있습니다' : undefined} onClick={() => void push()}>
+          <button
+            type="button"
+            className="btn sm"
+            id="mtPush"
+            disabled={busy}
+            title={busy ? '작업이 끝난 뒤에 누를 수 있습니다' : undefined}
+            onClick={() => void push()}
+          >
             푸시{s.ahead ? ` ${s.ahead}건` : ''}
           </button>
         ) : null}
@@ -443,7 +473,14 @@ export function Maintain() {
           onKeyDown={onKey}
           placeholder="플랫폼에 대해 물어보거나 고칠 것을 적으세요. 예) 리서치 탭에서 후속 질문이 안 보내져 — 원인 찾아서 고쳐 줘   (Enter 전송 · Shift+Enter 줄바꿈)"
         />
-        <button type="button" className="btn primary" id="mtSend" title="보내기 (Enter)" disabled={live || sending} onClick={() => void send()}>
+        <button
+          type="button"
+          className="btn primary"
+          id="mtSend"
+          title="보내기 (Enter)"
+          disabled={live || sending}
+          onClick={() => void send()}
+        >
           <Send />
         </button>
       </div>

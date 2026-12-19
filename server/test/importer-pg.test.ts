@@ -1,12 +1,13 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+
 import { listen } from '@forgestead/agent-core/http/listen.ts';
 import { capture } from '@forgestead/agent-core/platform/capture.ts';
 import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { SQL } from 'bun';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { openDatabase } from '../src/db/open.ts';
 import * as schema from '../src/db/schema.ts';
@@ -24,7 +25,8 @@ import { IMPORT_BACKUP_PREFIX, runImport } from '../src/importer/cli.ts';
 const EXE = process.platform === 'win32' ? '.exe' : '';
 
 function pgBinDir(): string | null {
-  const has = (dir: string | undefined | null): dir is string => !!dir && existsSync(join(dir, `initdb${EXE}`)) && existsSync(join(dir, `pg_ctl${EXE}`));
+  const has = (dir: string | undefined | null): dir is string =>
+    !!dir && existsSync(join(dir, `initdb${EXE}`)) && existsSync(join(dir, `pg_ctl${EXE}`));
   for (const dir of [process.env.PG_BIN, process.env.PGBIN]) {
     if (has(dir)) {
       return dir;
@@ -38,7 +40,12 @@ function pgBinDir(): string | null {
       return dir;
     }
   }
-  const linux = existsSync('/usr/lib/postgresql') ? readdirSync('/usr/lib/postgresql').sort().reverse().map((v) => `/usr/lib/postgresql/${v}/bin`) : [];
+  const linux = existsSync('/usr/lib/postgresql')
+    ? readdirSync('/usr/lib/postgresql')
+        .sort()
+        .reverse()
+        .map((v) => `/usr/lib/postgresql/${v}/bin`)
+    : [];
   const initdb = Bun.which(`initdb${EXE}`);
   for (const dir of [...linux, '/opt/homebrew/bin', '/usr/local/bin', initdb === null ? null : dirname(initdb)]) {
     if (has(dir)) {
@@ -70,7 +77,12 @@ function freePort(): number {
 
 /** 출력은 받지 않는다 — `pg_ctl start` 가 띄운 서버가 파이프를 물려받으면(Windows) 끝나지 않는다. 이유는 서버 로그로 본다. */
 async function pgCtl(...args: string[]): Promise<void> {
-  const child = Bun.spawn([join(BIN!, `pg_ctl${EXE}`), '-D', dataDir, ...args], { env: cleanEnv(), stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' });
+  const child = Bun.spawn([join(BIN!, `pg_ctl${EXE}`), '-D', dataDir, ...args], {
+    env: cleanEnv(),
+    stdin: 'ignore',
+    stdout: 'ignore',
+    stderr: 'ignore',
+  });
   const code = await child.exited;
   if (code !== 0) {
     const log = existsSync(join(root, 'pg.log')) ? readFileSync(join(root, 'pg.log'), 'utf8').slice(-2000) : '';
@@ -92,7 +104,14 @@ const T0 = '2026-11-01 09:00:00.123456+00';
 
 /** Java 판 스키마 + 옛 설치의 흔적(옛 이름 컬럼·옛 값·없앤 테이블·지운 끝 번호)이 있는 데이터. */
 async function seed(port: number): Promise<void> {
-  const sql = new SQL({ url: `postgres://postgres@127.0.0.1:${port}/postgres`, hostname: '127.0.0.1', port, database: 'postgres', username: 'postgres', max: 1 });
+  const sql = new SQL({
+    url: `postgres://postgres@127.0.0.1:${port}/postgres`,
+    hostname: '127.0.0.1',
+    port,
+    database: 'postgres',
+    username: 'postgres',
+    max: 1,
+  });
   try {
     // 첫 기동 때처럼 DROP 문은 빼고 실행(Bootstrap 과 같다)
     const ddl = readFileSync(REPO_SCHEMA, 'utf8')
@@ -145,7 +164,10 @@ beforeAll(async () => {
   // zonky 의 배치: pg-bin/PG-<해시>/bin/pg_ctl — 이 PC 의 설치 폴더를 가리키는 링크로 흉내 낸다(Windows 는 정션)
   mkdirSync(join(oldHome, 'pg-bin'), { recursive: true });
   symlinkSync(dirname(BIN), join(oldHome, 'pg-bin', 'PG-test'), process.platform === 'win32' ? 'junction' : 'dir');
-  const init = await capture([join(BIN, `initdb${EXE}`), '-D', dataDir, '-A', 'trust', '-U', 'postgres', '-E', 'UTF8', '--locale=C'], 120_000);
+  const init = await capture(
+    [join(BIN, `initdb${EXE}`), '-D', dataDir, '-A', 'trust', '-U', 'postgres', '-E', 'UTF8', '--locale=C'],
+    120_000,
+  );
   if (init.kind !== 'done' || init.code !== 0) {
     throw new Error(`initdb 실패: ${init.kind === 'done' ? init.out + init.err : init.kind}`);
   }
@@ -183,17 +205,43 @@ run('데이터 이전 — 실제 PostgreSQL', () => {
     const d = openDatabase(home);
     try {
       const [s] = d.db.select().from(schema.issueSession).all();
-      expect(s).toMatchObject({ id: 1, issueNumber: 12, issueTitle: '로그인 버튼이 안 눌림 🐛', prUrl: 'https://github.com/acme/shop/pull/13' });
+      expect(s).toMatchObject({
+        id: 1,
+        issueNumber: 12,
+        issueTitle: '로그인 버튼이 안 눌림 🐛',
+        prUrl: 'https://github.com/acme/shop/pull/13',
+      });
       expect(s!.createdAt.toISOString()).toBe('2026-11-01T09:00:00.123Z');
-      expect(d.db.select().from(schema.issueEvent).all().map((e) => [e.sessionId, e.kind, e.detail])).toEqual([[1, 'REMOTE', '긴 본문\n두 줄'], [3_000_000_001, 'TEXT', null]]);
+      expect(
+        d.db
+          .select()
+          .from(schema.issueEvent)
+          .all()
+          .map((e) => [e.sessionId, e.kind, e.detail]),
+      ).toEqual([
+        [1, 'REMOTE', '긴 본문\n두 줄'],
+        [3_000_000_001, 'TEXT', null],
+      ]);
       expect(d.db.select().from(schema.claudeUsage).all()[0]).toMatchObject({ inputTokens: 9_876_543_210, limitHit: true });
-      expect(d.db.select().from(schema.researchJob).all()[0]).toMatchObject({ projects: 'acme/shop@develop', verify: true, kind: 'issue', startedAt: null });
+      expect(d.db.select().from(schema.researchJob).all()[0]).toMatchObject({
+        projects: 'acme/shop@develop',
+        verify: true,
+        kind: 'issue',
+        startedAt: null,
+      });
       expect(d.db.select().from(schema.workspace).all()[0]).toMatchObject({ mode: 'ask', opsMcp: false });
       expect(d.db.select().from(schema.workspaceTurn).all()[0]).toMatchObject({ origin: 'messenger' });
-      expect(d.db.select().from(schema.mcpServer).all()[0]).toMatchObject({ enabled: false, headers: 'Authorization: Bearer ${DB_MCP_TOKEN}' });
+      expect(d.db.select().from(schema.mcpServer).all()[0]).toMatchObject({
+        enabled: false,
+        headers: 'Authorization: Bearer ${DB_MCP_TOKEN}',
+      });
       expect(d.db.select().from(schema.routine).all()[0]).toMatchObject({ verify: null, enabled: true, days: 'MON,TUE' });
       // 지운 끝 번호(issue_session 2)를 다시 쓰지 않는다
-      const next = d.db.insert(schema.issueSession).values({ projectPath: 'acme/api', issueNumber: 1, state: 'NEW' }).returning({ id: schema.issueSession.id }).get();
+      const next = d.db
+        .insert(schema.issueSession)
+        .values({ projectPath: 'acme/api', issueNumber: 1, state: 'NEW' })
+        .returning({ id: schema.issueSession.id })
+        .get();
       expect(next.id).toBe(3);
     } finally {
       d.close();
@@ -222,46 +270,53 @@ run('데이터 이전 — 실제 PostgreSQL', () => {
       const viaUrl = join(root, 'new-3');
       writeEnv(viaUrl, [`ADMIN_PORT=${freePort()}`]);
       const out: string[] = [];
-      expect(await runImport(['--import', `postgres://postgres@127.0.0.1:${port}/postgres`], viaUrl, (l) => out.push(l)), out.join('\n')).toBe(0);
+      expect(
+        await runImport(['--import', `postgres://postgres@127.0.0.1:${port}/postgres`], viaUrl, (l) => out.push(l)),
+        out.join('\n'),
+      ).toBe(0);
       expect(out).toContain('옮겼습니다: 14건');
     } finally {
       await stopOld();
     }
   }, 180_000);
 
-  test.skipIf(process.platform === 'win32')('옮기는 중에 중단(Ctrl+C·SIGTERM)하면 잠깐 띄운 옛 DB 를 내리고 끝낸다', async () => {
-    writeEnv(oldHome, [`ADMIN_PORT=${freePort()}`, `DB_EMBEDDED_PORT=${freePort()}`]);
-    const home = join(root, 'new-5');
-    writeEnv(home, [`ADMIN_PORT=${freePort()}`]);
-    const child = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.dir, '../src/main.ts'), '--import', oldHome], {
-      cwd: home,
-      env: cleanEnv(),
-      stdout: 'pipe',
-      stderr: 'ignore',
-    });
-    // 「잠깐 띄웁니다」가 나오면(pg_ctl start 를 부르는 중) 중단 신호를 보낸다
-    const reader = child.stdout.getReader();
-    let seen = '';
-    while (!seen.includes('잠깐 띄웁니다')) {
-      const { value, done } = await reader.read();
-      if (done) {
-        break;
+  test.skipIf(process.platform === 'win32')(
+    '옮기는 중에 중단(Ctrl+C·SIGTERM)하면 잠깐 띄운 옛 DB 를 내리고 끝낸다',
+    async () => {
+      writeEnv(oldHome, [`ADMIN_PORT=${freePort()}`, `DB_EMBEDDED_PORT=${freePort()}`]);
+      const home = join(root, 'new-5');
+      writeEnv(home, [`ADMIN_PORT=${freePort()}`]);
+      const child = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.dir, '../src/main.ts'), '--import', oldHome], {
+        cwd: home,
+        env: cleanEnv(),
+        stdout: 'pipe',
+        stderr: 'ignore',
+      });
+      // 「잠깐 띄웁니다」가 나오면(pg_ctl start 를 부르는 중) 중단 신호를 보낸다
+      const reader = child.stdout.getReader();
+      let seen = '';
+      while (!seen.includes('잠깐 띄웁니다')) {
+        const { value, done } = await reader.read();
+        if (done) {
+          break;
+        }
+        seen += new TextDecoder().decode(value);
       }
-      seen += new TextDecoder().decode(value);
-    }
-    child.kill('SIGINT');
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) {
-        break;
+      child.kill('SIGINT');
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) {
+          break;
+        }
+        seen += new TextDecoder().decode(value);
       }
-      seen += new TextDecoder().decode(value);
-    }
-    const code = await child.exited;
-    expect(code, seen).toBe(130);
-    expect(seen).toContain('중단합니다 — 옛 내장 DB 를 내립니다');
-    expect(existsSync(join(dataDir, 'postmaster.pid'))).toBe(false);
-  }, 120_000);
+      const code = await child.exited;
+      expect(code, seen).toBe(130);
+      expect(seen).toContain('중단합니다 — 옛 내장 DB 를 내립니다');
+      expect(existsSync(join(dataDir, 'postmaster.pid'))).toBe(false);
+    },
+    120_000,
+  );
 
   test('옛 앱이 아직 돌고 있으면(화면 포트가 열려 있음) 옮기지 않는다', async () => {
     const running = listen(0);

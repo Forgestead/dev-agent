@@ -20,11 +20,7 @@ import {
   RISK_PATTERN_MAX_CHARS,
   riskHits,
 } from '../src/issue/merge-gate.ts';
-import {
-  REASON_AUTO_TRIED_PASSED,
-  REASON_LOCAL_OBSERVE_WOULD_MERGE,
-  REASON_OBSERVE_WOULD_MERGE,
-} from '../src/issue/texts.ts';
+import { REASON_AUTO_TRIED_PASSED, REASON_LOCAL_OBSERVE_WOULD_MERGE, REASON_OBSERVE_WOULD_MERGE } from '../src/issue/texts.ts';
 
 /** 한 줄을 정규화해 그 glob 하나로 경로들을 견준다 — 걸린 경로만. */
 function hits(line: string, paths: readonly string[]): string[] {
@@ -93,7 +89,10 @@ describe('견주기(riskHits)', () => {
   });
 
   test('「**/」 로 시작하는 줄도 루트의 것에 맞는다(겹쳐 붙이지 않음)', () => {
-    expect(hits('**/migrations/**', ['migrations/1.sql', 'db/migrations/001.sql', 'src/migrate.ts'])).toEqual(['migrations/1.sql', 'db/migrations/001.sql']);
+    expect(hits('**/migrations/**', ['migrations/1.sql', 'db/migrations/001.sql', 'src/migrate.ts'])).toEqual([
+      'migrations/1.sql',
+      'db/migrations/001.sql',
+    ]);
   });
 
   test('「*」 는 점으로 시작하는 이름·폴더에도 맞는다(Bun.Glob 실측 — 따로 옵션을 주지 않는다)', () => {
@@ -103,7 +102,11 @@ describe('견주기(riskHits)', () => {
   });
 
   test('대소문자를 가리지 않는다 — 받은 경로 글자 그대로 돌려준다', () => {
-    expect(hits('CODEOWNERS', ['codeowners', '.github/CODEOWNERS', 'docs/CodeOwners'])).toEqual(['codeowners', '.github/CODEOWNERS', 'docs/CodeOwners']);
+    expect(hits('CODEOWNERS', ['codeowners', '.github/CODEOWNERS', 'docs/CodeOwners'])).toEqual([
+      'codeowners',
+      '.github/CODEOWNERS',
+      'docs/CodeOwners',
+    ]);
     expect(hits('dockerfile', ['Dockerfile'])).toEqual(['Dockerfile']);
   });
 
@@ -214,7 +217,16 @@ describe('고정 목록(RISK_PATHS_BUILTIN)', () => {
   });
 
   test('평범한 소스·문서·스크립트는 걸리지 않는다', () => {
-    const plain = ['src/app.ts', 'src/components/Button.tsx', 'README.md', 'docs/guide.md', 'scripts/deploy.sh', 'test/app.test.ts', 'src/key.ts', 'lib/stats.js'];
+    const plain = [
+      'src/app.ts',
+      'src/components/Button.tsx',
+      'README.md',
+      'docs/guide.md',
+      'scripts/deploy.sh',
+      'test/app.test.ts',
+      'src/key.ts',
+      'lib/stats.js',
+    ];
     expect(riskHits(plain, builtinRiskGlobs())).toEqual([]);
   });
 });
@@ -223,17 +235,35 @@ describe('범위 모양(parseRangeShape)', () => {
   const Z = '\0';
   test('모드로 종류·모드 변경을, numstat 으로 줄 수·이진을 읽는다', () => {
     const raw = [
-      ':100644 100644 aaa bbb M', 'src/a.ts',
-      ':000000 100644 000 ccc A', 'src/new.ts',
-      ':100644 100755 aaa bbb M', 'bin/run.sh',
-      ':000000 100755 000 ddd A', 'bin/tool',
-      ':160000 160000 aaa bbb M', 'vendor/lib',
-      ':000000 120000 000 eee A', 'link',
-      ':100644 000000 aaa 000 D', 'old.txt',
-      ':000000 100644 000 fff A', 'img/logo.png',
+      ':100644 100644 aaa bbb M',
+      'src/a.ts',
+      ':000000 100644 000 ccc A',
+      'src/new.ts',
+      ':100644 100755 aaa bbb M',
+      'bin/run.sh',
+      ':000000 100755 000 ddd A',
+      'bin/tool',
+      ':160000 160000 aaa bbb M',
+      'vendor/lib',
+      ':000000 120000 000 eee A',
+      'link',
+      ':100644 000000 aaa 000 D',
+      'old.txt',
+      ':000000 100644 000 fff A',
+      'img/logo.png',
       '',
     ].join(Z);
-    const numstat = ['3\t1\tsrc/a.ts', '10\t0\tsrc/new.ts', '0\t0\tbin/run.sh', '2\t0\tbin/tool', '1\t1\tvendor/lib', '1\t0\tlink', '0\t5\told.txt', '-\t-\timg/logo.png', ''].join(Z);
+    const numstat = [
+      '3\t1\tsrc/a.ts',
+      '10\t0\tsrc/new.ts',
+      '0\t0\tbin/run.sh',
+      '2\t0\tbin/tool',
+      '1\t1\tvendor/lib',
+      '1\t0\tlink',
+      '0\t5\told.txt',
+      '-\t-\timg/logo.png',
+      '',
+    ].join(Z);
     const shape = parseRangeShape(raw, numstat, 1234);
     expect(shape.bytes).toBe(1234);
     expect(shape.files).toEqual([
@@ -249,7 +279,11 @@ describe('범위 모양(parseRangeShape)', () => {
   });
 
   test('공백·탭이 든 경로도 그대로, numstat 에만 있는 경로는 뒤에, 빈 출력은 빈 모양', () => {
-    const shape = parseRangeShape([':100644 100644 a b M', 'a b\tc.txt', ''].join(Z), ['1\t2\ta b\tc.txt', '4\t0\tonly.txt', ''].join(Z), null);
+    const shape = parseRangeShape(
+      [':100644 100644 a b M', 'a b\tc.txt', ''].join(Z),
+      ['1\t2\ta b\tc.txt', '4\t0\tonly.txt', ''].join(Z),
+      null,
+    );
     expect(shape.files.map((f) => [f.path, f.added, f.deleted])).toEqual([
       ['a b\tc.txt', 1, 2],
       ['only.txt', 4, 0],
@@ -300,7 +334,14 @@ function facts(o: Partial<GateFacts> = {}): GateFacts {
     mergeTried: false,
     pushedShas: [HEAD],
     ciState: 'success',
-    ciDetail: { headSha: HEAD, mergeState: 'CLEAN', presence: { kind: 'workflow', names: ['ci.yml'] }, checks: [], local: null, failure: null },
+    ciDetail: {
+      headSha: HEAD,
+      mergeState: 'CLEAN',
+      presence: { kind: 'workflow', names: ['ci.yml'] },
+      checks: [],
+      local: null,
+      failure: null,
+    },
     prOpenedAt: AT - 60_000,
     policyAt: null,
     basis: { dev: 'develop', devSaved: true, deploy: 'main', deployGuessed: false },
@@ -352,7 +393,9 @@ describe('관문 판정(judgeGate)', () => {
   test('target: PR base·세션 기준·개발 브랜치·hotfix·병합 대기를 거침·시도한 커밋·이슈·정책 시각', () => {
     expect(held({ status: status({ baseRef: 'main' }) })).toEqual({ target: 'PR 기준 브랜치(main)가 세션 기준(develop)과 다름' });
     expect(held({ status: status({ baseRef: null }) })).toEqual({ target: 'PR 기준 브랜치(?)가 세션 기준(develop)과 다름' });
-    expect(held({ basis: { dev: 'dev', devSaved: true, deploy: 'main', deployGuessed: false } })).toEqual({ target: '세션 기준(develop)이 지금 개발 브랜치(dev)와 다름' });
+    expect(held({ basis: { dev: 'dev', devSaved: true, deploy: 'main', deployGuessed: false } })).toEqual({
+      target: '세션 기준(develop)이 지금 개발 브랜치(dev)와 다름',
+    });
     expect(held({ basis: { error: 'GitHubError' } })).toEqual({ target: '개발·배포 브랜치를 읽지 못함(GitHubError)' });
     expect(held({ workType: 'hotfix' })).toEqual({ target: 'hotfix 작업' });
     expect(held({ mergeManual: true })).toEqual({ target: '병합 대기를 거친 세션' });
@@ -371,18 +414,31 @@ describe('관문 판정(judgeGate)', () => {
 
   test('target: 개발 브랜치를 저장하지 않았거나 배포 브랜치와 같으면 걸림 — autoMergeDeploy 면 지난다(추측한 배포 브랜치는 detail 에)', () => {
     const unsaved = { dev: 'main', devSaved: false, deploy: 'main', deployGuessed: true };
-    expect(held({ baseBranch: 'main', status: status({ baseRef: 'main' }), basis: unsaved })).toEqual({ target: '개발 브랜치를 프로젝트 설정에 정하세요' });
+    expect(held({ baseBranch: 'main', status: status({ baseRef: 'main' }), basis: unsaved })).toEqual({
+      target: '개발 브랜치를 프로젝트 설정에 정하세요',
+    });
     const same = { dev: 'main', devSaved: true, deploy: 'main', deployGuessed: false };
-    expect(held({ baseBranch: 'main', status: status({ baseRef: 'main' }), basis: same })).toEqual({ target: '개발 브랜치가 배포 브랜치(main)와 같음' });
+    expect(held({ baseBranch: 'main', status: status({ baseRef: 'main' }), basis: same })).toEqual({
+      target: '개발 브랜치가 배포 브랜치(main)와 같음',
+    });
     const allowed = judgeGate(facts({ baseBranch: 'main', status: status({ baseRef: 'main' }), basis: unsaved, autoMergeDeploy: true }));
-    expect(allowed.items[0]).toEqual({ key: 'target', name: '자동 병합 대상', ok: true, detail: '개발 main → 배포 main(추측) · 배포 브랜치 자동 병합 허용' });
+    expect(allowed.items[0]).toEqual({
+      key: 'target',
+      name: '자동 병합 대상',
+      ok: true,
+      detail: '개발 main → 배포 main(추측) · 배포 브랜치 자동 병합 허용',
+    });
     // 개발 브랜치를 저장했고 배포 브랜치가 추측이어도 다르면 지난다
-    expect(judgeGate(facts({ basis: { dev: 'develop', devSaved: true, deploy: 'master', deployGuessed: true } })).items[0]!.detail).toBe('개발 develop → 배포 master(추측)');
+    expect(judgeGate(facts({ basis: { dev: 'develop', devSaved: true, deploy: 'master', deployGuessed: true } })).items[0]!.detail).toBe(
+      '개발 develop → 배포 master(추측)',
+    );
   });
 
   test('same: 봇이 올린 head·이 커밋의 CI 기록과 통과·리뷰 통과·PR 열림·head 그대로', () => {
     expect(held({ pushedShas: [OTHER] })).toEqual({ same: '봇이 올리지 않은 head(aaaaaaa)' });
-    expect(held({ ciDetail: { headSha: OTHER, mergeState: null, presence: null, checks: [], local: null, failure: null } })).toEqual({ same: 'CI 기록이 이 커밋의 것이 아님' });
+    expect(held({ ciDetail: { headSha: OTHER, mergeState: null, presence: null, checks: [], local: null, failure: null } })).toEqual({
+      same: 'CI 기록이 이 커밋의 것이 아님',
+    });
     expect(held({ ciState: 'pending' })).toEqual({ same: 'CI 상태 pending' });
     expect(held({ review: null })).toEqual({ same: '이 커밋의 리뷰 통과 기록 없음', review: '이 커밋의 리뷰 기록 없음' });
     expect(held({ status: status({ state: 'CLOSED' }) })).toEqual({ same: 'PR 이 열려 있지 않음(CLOSED)' });
@@ -396,28 +452,61 @@ describe('관문 판정(judgeGate)', () => {
     expect(held({ status: status({ checksError: 'FORBIDDEN' }) })).toEqual({ ci: '체크를 읽지 못함' });
     expect(held({ status: status({ checks: [] }) })).toEqual({ ci: '체크가 없음' });
     // 필수 체크가 아직 없으면 도는 중
-    const required = { headSha: HEAD, mergeState: 'CLEAN', presence: { kind: 'required' as const, names: ['build'] }, checks: [], local: null, failure: null };
+    const required = {
+      headSha: HEAD,
+      mergeState: 'CLEAN',
+      presence: { kind: 'required' as const, names: ['build'] },
+      checks: [],
+      local: null,
+      failure: null,
+    };
     expect(held({ ciDetail: required })).toEqual({ ci: '도는 중: build' });
-    expect(judgeGate(facts({ ciDetail: required, status: status({ checks: [check('build', 'SUCCESS'), check('lint', 'FAILURE')] }) })).items[2]).toMatchObject({ ok: true, detail: '필수 체크 1개 통과' });
+    expect(
+      judgeGate(facts({ ciDetail: required, status: status({ checks: [check('build', 'SUCCESS'), check('lint', 'FAILURE')] }) })).items[2],
+    ).toMatchObject({ ok: true, detail: '필수 체크 1개 통과' });
     // 검사 명령으로 통과한 PR: 체크가 없으면 지나고, 그 뒤 체크가 생겨 돌면 걸린다
     const local = { ciState: 'local_success' };
-    expect(judgeGate(facts({ ...local, status: status({ checks: [] }) })).items[2]).toMatchObject({ ok: true, detail: '검사 명령 통과(CI 없음)' });
-    expect(held({ ...local, status: status({ checks: [check('ci', '', { status: 'QUEUED' })] }) })).toEqual({ ci: '검사 명령 통과 뒤 체크가 생김(도는 중: ci)' });
+    expect(judgeGate(facts({ ...local, status: status({ checks: [] }) })).items[2]).toMatchObject({
+      ok: true,
+      detail: '검사 명령 통과(CI 없음)',
+    });
+    expect(held({ ...local, status: status({ checks: [check('ci', '', { status: 'QUEUED' })] }) })).toEqual({
+      ci: '검사 명령 통과 뒤 체크가 생김(도는 중: ci)',
+    });
     // 다 읽지 못한 응답(체크 없음 + truncated)은 도는 중
     expect(held({ ...local, status: status({ checks: [], truncated: true }) })).toEqual({ ci: '체크를 다 읽지 못함' });
   });
 
   test('review: code-review 의 통과·거부 0·low 면 범위에 시험 파일이 없을 때만', () => {
     expect(held({ review: { verdict: 'pass', engine: 'builtin', level: 'medium', denials: 0 } })).toEqual({ review: '내장 리뷰어의 통과' });
-    expect(held({ review: { verdict: 'pass', engine: 'code-review', level: 'medium', denials: 2 } })).toEqual({ review: '거부 2건이 있는 통과' });
-    expect(held({ rangeFiles: ['src/app.ts', 'test/app.test.ts', 'src/b.spec.ts'] })).toEqual({ review: 'low 리뷰는 시험 파일 2개를 읽지 않음' });
+    expect(held({ review: { verdict: 'pass', engine: 'code-review', level: 'medium', denials: 2 } })).toEqual({
+      review: '거부 2건이 있는 통과',
+    });
+    expect(held({ rangeFiles: ['src/app.ts', 'test/app.test.ts', 'src/b.spec.ts'] })).toEqual({
+      review: 'low 리뷰는 시험 파일 2개를 읽지 않음',
+    });
     // medium 이면 시험 파일이 있어도 지난다
-    expect(judgeGate(facts({ rangeFiles: ['test/app.test.ts'], review: { verdict: 'pass', engine: 'code-review', level: 'medium', denials: 0 } })).items[3]).toMatchObject({ ok: true, detail: 'code-review/medium · 거부 0' });
-    expect(held({ review: { verdict: 'fail', engine: 'code-review', level: 'low', denials: 0 } })).toEqual({ same: '이 커밋의 리뷰 통과 기록 없음', review: '리뷰 판정 fail' });
+    expect(
+      judgeGate(
+        facts({ rangeFiles: ['test/app.test.ts'], review: { verdict: 'pass', engine: 'code-review', level: 'medium', denials: 0 } }),
+      ).items[3],
+    ).toMatchObject({ ok: true, detail: 'code-review/medium · 거부 0' });
+    expect(held({ review: { verdict: 'fail', engine: 'code-review', level: 'low', denials: 0 } })).toEqual({
+      same: '이 커밋의 리뷰 통과 기록 없음',
+      review: '리뷰 판정 fail',
+    });
   });
 
   test('risk: 이진·서브모듈·링크·모드·줄 수·파일 수·바이트·넘침·위험 경로·규칙을 읽지 못함', () => {
-    const f = (o: Partial<RangeShape['files'][number]>) => ({ path: 'src/x', added: 1, deleted: 0, binary: false, kind: 'file' as const, modeChanged: false, ...o });
+    const f = (o: Partial<RangeShape['files'][number]>) => ({
+      path: 'src/x',
+      added: 1,
+      deleted: 0,
+      binary: false,
+      kind: 'file' as const,
+      modeChanged: false,
+      ...o,
+    });
     expect(held({ shape: shape({ files: [f({ path: 'a.png', binary: true })] }) })).toEqual({ risk: '이진 파일: a.png' });
     expect(held({ shape: shape({ files: [f({ path: 'vendor/lib', kind: 'gitlink' })] }) })).toEqual({ risk: '서브모듈: vendor/lib' });
     expect(held({ shape: shape({ files: [f({ path: 'link', kind: 'symlink' })] }) })).toEqual({ risk: '심볼릭 링크: link' });
@@ -428,11 +517,15 @@ describe('관문 판정(judgeGate)', () => {
     expect(held({ shape: shape({ bytes: 100_001 }) })).toEqual({ risk: 'diff 100001바이트(상한 100000바이트)' });
     expect(held({ shape: shape({ bytes: 100_000 }) })).toEqual({});
     expect(held({ shape: shape({ bytes: null }) })).toEqual({ risk: `diff 가 ${RANGE_BYTES_MAX / 1024 / 1024}MB 를 넘음` });
-    expect(held({ rangeFiles: ['src/app.ts', 'db/migrations/001.sql', 'Makefile'] })).toEqual({ risk: '위험 경로: db/migrations/001.sql, Makefile' });
+    expect(held({ rangeFiles: ['src/app.ts', 'db/migrations/001.sql', 'Makefile'] })).toEqual({
+      risk: '위험 경로: db/migrations/001.sql, Makefile',
+    });
     expect(held({ riskPatterns: { ok: false } })).toEqual({ risk: '위험 경로 규칙을 읽지 못함' });
     expect(held({ shape: { error: 'Error' } })).toEqual({ risk: '범위를 읽지 못함(Error)' });
     // 범위 모양에만 있는 경로도 위험 경로로 본다
-    expect(held({ shape: shape({ files: [f({ path: '.github/workflows/ci.yml' })] }) })).toEqual({ risk: '위험 경로: .github/workflows/ci.yml' });
+    expect(held({ shape: shape({ files: [f({ path: '.github/workflows/ci.yml' })] }) })).toEqual({
+      risk: '위험 경로: .github/workflows/ci.yml',
+    });
   });
 
   test('state: CLEAN·HAS_HOOKS 만 — UNKNOWN 을 다시 읽었으면 읽은 횟수를 적는다', () => {
@@ -454,7 +547,11 @@ describe('관문 판정(judgeGate)', () => {
   });
 
   test('앞에서 걸려도 나머지 항목을 모두 본다', () => {
-    expect(Object.keys(held({ workType: 'hotfix', status: status({ mergeStateStatus: 'BLOCKED' }), todayAuto: 99 }))).toEqual(['target', 'state', 'brake']);
+    expect(Object.keys(held({ workType: 'hotfix', status: status({ mergeStateStatus: 'BLOCKED' }), todayAuto: 99 }))).toEqual([
+      'target',
+      'state',
+      'brake',
+    ]);
   });
 
   test('first: 처음 평가에는 없고, 다시 평가하면 앞 평가의 first(없으면 앞 평가 자신)를 잇는다', () => {
@@ -485,7 +582,11 @@ describe('관문 결과의 글', () => {
 
   test('알림 줄(gateLines): 머리 + 걸린 항목만', () => {
     expect(gateLines(observe)).toEqual(['자동 병합 관문(관찰 모드): 자동이었다면 병합']);
-    expect(gateLines(observeHeld)).toEqual(['자동 병합 관문(관찰 모드): 자동이었다면 보류', '· 위험 규칙 — 위험 경로: Makefile', '· 병합 가능 상태 — BLOCKED']);
+    expect(gateLines(observeHeld)).toEqual([
+      '자동 병합 관문(관찰 모드): 자동이었다면 보류',
+      '· 위험 규칙 — 위험 경로: Makefile',
+      '· 병합 가능 상태 — BLOCKED',
+    ]);
     expect(gateLines(onHeld)).toEqual(['자동 병합 관문: 보류', '· 브레이크 — 오늘 자동 병합 10건(하루 상한 10건)']);
     // 알림 첫 줄의 수준을 바꾸는 낱말이 관문 줄 머리에 없다
     for (const v of [observe, observeHeld, onHeld, onPass]) {
@@ -496,7 +597,17 @@ describe('관문 결과의 글', () => {
   test('parseMergeGate: 쓴 것을 그대로 읽고, 깨졌거나 모양이 틀리면 null', () => {
     const again = judgeGate(facts({ previous: observeHeld }));
     expect(parseMergeGate(JSON.stringify(again))).toEqual(again);
-    for (const bad of [null, '', '   ', '{', '[]', '"x"', JSON.stringify({ ...again, mode: 'off' }), JSON.stringify({ ...again, items: [{ key: 'nope', ok: true }] }), JSON.stringify({ ...again, wouldMerge: 'yes' })]) {
+    for (const bad of [
+      null,
+      '',
+      '   ',
+      '{',
+      '[]',
+      '"x"',
+      JSON.stringify({ ...again, mode: 'off' }),
+      JSON.stringify({ ...again, items: [{ key: 'nope', ok: true }] }),
+      JSON.stringify({ ...again, wouldMerge: 'yes' }),
+    ]) {
       expect(parseMergeGate(bad)).toBeNull();
     }
   });

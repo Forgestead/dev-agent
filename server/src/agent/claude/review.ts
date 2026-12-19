@@ -2,8 +2,17 @@ import type { StreamMessage } from '@forgestead/agent-core/claude/stream.ts';
 import { realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
 
 import type { ReviewEngine } from '../../api/agent.ts';
-import { AgentError, AgentTimeoutError, type Listener, type ReviewPass, type ReviewRequest, type ReviewRun, type RunResult, UsageLimitError } from '../coding-agent.ts';
-import { codeReviewAvailable, type DetectContext, detectCodeReview, detectDiffReview } from './review-detect.ts';
+import {
+  AgentError,
+  AgentTimeoutError,
+  type Listener,
+  type ReviewPass,
+  type ReviewRequest,
+  type ReviewRun,
+  type RunResult,
+  UsageLimitError,
+} from '../coding-agent.ts';
+import { codeReviewAvailable, detectCodeReview, type DetectContext, detectDiffReview } from './review-detect.ts';
 import { builtinReviewPrompt, codeReviewPrompt, rulesReviewPrompt } from './review-prompts.ts';
 
 /**
@@ -87,7 +96,12 @@ export async function runReview(host: ReviewHost, request: ReviewRequest): Promi
       stopIfKilled();
       const unavailable = run.result.error && (run.modelMissing || host.modelUnavailable(run.result.text));
       if (unavailable && model.toLowerCase() !== host.fallbackModel) {
-        emit(listener, 'ERROR', `⚠ 모델 '${model}' 사용 불가(권한 없음 또는 미지원) → '${host.fallbackModel}' 로 대체 실행`, run.result.text);
+        emit(
+          listener,
+          'ERROR',
+          `⚠ 모델 '${model}' 사용 불가(권한 없음 또는 미지원) → '${host.fallbackModel}' 로 대체 실행`,
+          run.result.text,
+        );
         model = host.fallbackModel;
         continue;
       }
@@ -139,7 +153,10 @@ export async function runReview(host: ReviewHost, request: ReviewRequest): Promi
       if (host.killed() || !(e instanceof AgentError)) {
         throw e;
       }
-      const why = e instanceof AgentTimeoutError ? `규칙 검토가 실행 상한을 넘겼습니다: ${oneLine(e.message)}` : `규칙 검토 세션이 실패했습니다: ${oneLine(e.message)}`;
+      const why =
+        e instanceof AgentTimeoutError
+          ? `규칙 검토가 실행 상한을 넘겼습니다: ${oneLine(e.message)}`
+          : `규칙 검토 세션이 실패했습니다: ${oneLine(e.message)}`;
       emit(listener, 'ERROR', why, e.message);
       passes.push({ engine: 'rules', ran: false, why, raw: null, findings: null, capped: false, denials: 0, toolErrors: 0 });
       return { passes, result: { ...total, text: main.pass.raw ?? '', error: false, sessionId: request.sessionId } };
@@ -157,7 +174,19 @@ export async function runReview(host: ReviewHost, request: ReviewRequest): Promi
 }
 
 function emptyResult(): RunResult {
-  return { text: '', sessionId: null, error: false, costUsd: 0, turns: 0, toolCalls: 0, elapsedMs: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreateTokens: 0 };
+  return {
+    text: '',
+    sessionId: null,
+    error: false,
+    costUsd: 0,
+    turns: 0,
+    toolCalls: 0,
+    elapsedMs: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheCreateTokens: 0,
+  };
 }
 
 function add(a: RunResult, b: RunResult): RunResult {

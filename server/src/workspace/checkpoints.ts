@@ -1,10 +1,11 @@
-import { log } from '@forgestead/agent-core/log.ts';
-import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import { readFileSync, statSync } from 'node:fs';
-import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { type Snapshot, resolveInside, snapshot, stampOf } from './files.ts';
+import { log } from '@forgestead/agent-core/log.ts';
+import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
+
+import { resolveInside, type Snapshot, snapshot, stampOf } from './files.ts';
 
 /**
  * 차례별 되돌리기 지점: 요청 한 건이 바꾼 파일의 "요청 전 내용"과 "요청 후 내용"을 플랫폼 작업 디렉터리에 따로 보관한다.

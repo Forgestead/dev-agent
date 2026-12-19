@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import type { RunRequest, RunResult } from '../src/agent/coding-agent.ts';
-import { DESIGN, SUMMARY, harness, issue, result, type Harness, type HarnessOptions } from './support/issue-harness.ts';
+import { DESIGN, type Harness, harness, type HarnessOptions, issue, result, SUMMARY } from './support/issue-harness.ts';
 
 /**
  * 메신저로 온 글이 확인 대기 세션에 전달되는 규칙(Java `ReplyDeliveryTest`, TC-012)과
@@ -191,7 +191,14 @@ describe('확인 답변 전달(TC-012)', () => {
   // Java: tc012_disabledAgentHasNoWaitingSession
   test('에이전트가 꺼져 있으면 대기 세션이 있어도 NO_WAITING', async () => {
     const h = setup({ env: { ISSUE_ENABLED: 'false' } });
-    const s = h.sessions.insertIgnore({ projectPath: 'acme/shop', issueNumber: 7, issueTitle: '이슈 7', issueUrl: '', defaultBranch: 'develop', state: 'DESIGN_WAIT' })!;
+    const s = h.sessions.insertIgnore({
+      projectPath: 'acme/shop',
+      issueNumber: 7,
+      issueTitle: '이슈 7',
+      issueUrl: '',
+      defaultBranch: 'develop',
+      state: 'DESIGN_WAIT',
+    })!;
 
     expect(h.service.deliverReply('진행')).toBe('NO_WAITING');
     await h.settle();

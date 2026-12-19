@@ -1,6 +1,6 @@
 import { type TelegramConfig, telegramConfig } from '../../src/config/telegram.ts';
+import { type TelegramLog, TelegramMessenger } from '../../src/messenger/telegram/adapter.ts';
 import type { TelegramApi } from '../../src/messenger/telegram/api.ts';
-import { TelegramMessenger, type TelegramLog } from '../../src/messenger/telegram/adapter.ts';
 
 /** 시험용 가짜 값(실제 토큰 아님). */
 export const TOKEN = '111111:FAKE-token-for-tests';
@@ -139,7 +139,14 @@ export async function connected(api: FakeTelegramApi, o: AdapterOptions = {}): P
 }
 
 /** 사람(또는 봇)이 보낸 message update. text 가 null 이면 글 없음(사진 등). */
-export function update(id: number, chatId: number, type: string, fromId: number, bot: boolean, text: string | null): Record<string, unknown> {
+export function update(
+  id: number,
+  chatId: number,
+  type: string,
+  fromId: number,
+  bot: boolean,
+  text: string | null,
+): Record<string, unknown> {
   return {
     update_id: id,
     message: {

@@ -1,6 +1,7 @@
-import { log } from '@forgestead/agent-core/log.ts';
 import { mkdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { log } from '@forgestead/agent-core/log.ts';
 
 import type { Settings } from '../setting/settings.ts';
 import { DEFAULT_SKILLS } from './default-skills.ts';

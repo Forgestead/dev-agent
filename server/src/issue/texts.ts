@@ -14,8 +14,8 @@ import {
   PUSHING,
   READY,
   REVIEW_WAIT,
-  VERIFYING,
   sessionRef,
+  VERIFYING,
 } from './session.ts';
 
 /**
@@ -29,13 +29,64 @@ export function hasScanLabel(label: string | null | undefined): boolean {
 }
 
 export const APPROVE: ReadonlySet<string> = new Set([
-  '진행', '진행해', '진행해줘', '진행해주세요', '진행하자', '진행할게', '승인', '승인해', '승인해줘', '승인합니다',
-  'ok', 'okay', '네', '예', '응', '좋아', '좋아요', '좋습니다', 'go', '확인', '그대로', '그대로진행', '그대로진행해',
-  'yes', 'y', 'lgtm', 'ㅇㅋ', 'ㄱㄱ', '고', '푸시', '푸시해', '푸쉬', '커밋', '커밋해', '적용', '적용해', '반영', '반영해',
+  '진행',
+  '진행해',
+  '진행해줘',
+  '진행해주세요',
+  '진행하자',
+  '진행할게',
+  '승인',
+  '승인해',
+  '승인해줘',
+  '승인합니다',
+  'ok',
+  'okay',
+  '네',
+  '예',
+  '응',
+  '좋아',
+  '좋아요',
+  '좋습니다',
+  'go',
+  '확인',
+  '그대로',
+  '그대로진행',
+  '그대로진행해',
+  'yes',
+  'y',
+  'lgtm',
+  'ㅇㅋ',
+  'ㄱㄱ',
+  '고',
+  '푸시',
+  '푸시해',
+  '푸쉬',
+  '커밋',
+  '커밋해',
+  '적용',
+  '적용해',
+  '반영',
+  '반영해',
 ]);
 export const ABORT: ReadonlySet<string> = new Set([
-  '중단', '중단해', '취소', '취소해', '보류', '보류해', '스킵', 'skip', 'stop', '그만', '중지', '패스', 'pass',
-  '안해', '하지마', '하지마세요', 'abort', 'cancel',
+  '중단',
+  '중단해',
+  '취소',
+  '취소해',
+  '보류',
+  '보류해',
+  '스킵',
+  'skip',
+  'stop',
+  '그만',
+  '중지',
+  '패스',
+  'pass',
+  '안해',
+  '하지마',
+  '하지마세요',
+  'abort',
+  'cancel',
 ]);
 export const STATUS: ReadonlySet<string> = new Set(['상태', 'status', '진행상황', '현황']);
 export const DIFF: ReadonlySet<string> = new Set(['diff', '디프', '변경내용', '변경내용보여줘', '코드보여줘', 'diff보여줘']);
@@ -48,7 +99,8 @@ const FEEDBACK_PREFIX: readonly string[] = ['피드백:', '피드백 :', '피드
 const VERIFY_ONLY = /(재검증|검증|verify|recheck|리뷰만)/;
 const CHANGE_WORDS = /(수정|고쳐|고치|바꿔|바꾸|변경|추가|삭제|제거|구현|반영|적용|리팩터|리팩토|rename|fix|change|add|remove)/;
 /** 잘못된 것을 짚는 말. 「검증 로직이 틀렸어요」「입력값 검증이 빠졌어요」는 검증을 다시 돌려 달라는 말이 아니라 피드백이다. */
-const COMPLAINT_WORDS = /(틀렸|틀린|틀림|빠졌|빠진|빠져|누락|잘못|오류|에러|버그|문제|이상하|이상해|안\s?돼|안\s?됨|안\s?되|없어|없네|없다|없음|왜|wrong|missing|bug|error|broken)/;
+const COMPLAINT_WORDS =
+  /(틀렸|틀린|틀림|빠졌|빠진|빠져|누락|잘못|오류|에러|버그|문제|이상하|이상해|안\s?돼|안\s?됨|안\s?되|없어|없네|없다|없음|왜|wrong|missing|bug|error|broken)/;
 
 /**
  * 「검증만 한번 더」「재검증」처럼 검증 재실행만 바라는 짧은 문장인지. 수정을 뜻하는 말이나 잘못을 짚는 말이 섞이면 피드백이고,
@@ -83,7 +135,10 @@ type SessionRefFields = Pick<IssueSession, 'id' | 'projectPath' | 'issueNumber'>
  * 글 앞의 세션 참조를 떼어 낸다: `#1 진행`, `shop#1 피드백: …`, `acme/shop#1 중단`.
  * 참조가 없거나 대기 세션과 맞지 않으면 null. 같은 번호의 이슈가 두 프로젝트에 대기 중이면 프로젝트까지 써야 한다.
  */
-export function splitSessionRef(text: string | null | undefined, waiting: readonly SessionRefFields[]): { sessionId: number; rest: string } | null {
+export function splitSessionRef(
+  text: string | null | undefined,
+  waiting: readonly SessionRefFields[],
+): { sessionId: number; rest: string } | null {
   if (text == null) {
     return null;
   }
@@ -208,7 +263,12 @@ export function parseWorkType(design: string | null | undefined, allowed: readon
   if (sec === design.trim()) {
     return null; // 절 없음
   }
-  const first = (sec.split('\n').map((l) => l.trim()).find((l) => l !== '') ?? '').toLowerCase();
+  const first = (
+    sec
+      .split('\n')
+      .map((l) => l.trim())
+      .find((l) => l !== '') ?? ''
+  ).toLowerCase();
   for (const token of first.split(/[^a-z0-9가-힣]+/)) {
     if (token === '') {
       continue;
@@ -225,7 +285,11 @@ export function parseWorkType(design: string | null | undefined, allowed: readon
  * 푸시할 브랜치 이름 정하기: 원격에 같은 이름이 있으면(사람이 쓰는 중이거나 다시 실행) 덮지 않고 `-ai`,
  * 그것도 있으면 `-ai-r<MMddHHmm>`(이 PC 의 시각)으로 구분한다.
  */
-export async function uniqueBranch(branch: string, remoteExists: (branch: string) => boolean | Promise<boolean>, now: Date): Promise<string> {
+export async function uniqueBranch(
+  branch: string,
+  remoteExists: (branch: string) => boolean | Promise<boolean>,
+  now: Date,
+): Promise<string> {
   if (!(await remoteExists(branch))) {
     return branch;
   }
@@ -328,7 +392,13 @@ export function parseReferenceRepos(description: string | null | undefined): Ref
       if (path.includes('..') || path.endsWith('.')) {
         continue; // `resources/.../dsl` 같은 생략 표기
       }
-      if (FILE_LIKE.test(path) || path.startsWith('src/') || path.startsWith('docs/') || path.startsWith('jobs/') || path.startsWith('http')) {
+      if (
+        FILE_LIKE.test(path) ||
+        path.startsWith('src/') ||
+        path.startsWith('docs/') ||
+        path.startsWith('jobs/') ||
+        path.startsWith('http')
+      ) {
         continue; // 파일 경로·URL 은 저장소가 아니다
       }
       if (!out.some((r) => r.path === path)) {
@@ -610,7 +680,9 @@ export function isCiReason(reason: string | null | undefined): boolean {
     r === REASON_NO_RUN ||
     r === REASON_CI_RUNNING ||
     isTriedFailedReason(r) ||
-    [TIMEOUT_HEAD, CANCELLED_HEAD, CI_CHANGED_HEAD, READ_FAILED_HEAD, CHECKS_UNREADABLE_HEAD, BOT_HEAD_HEAD].some((head) => r.startsWith(head))
+    [TIMEOUT_HEAD, CANCELLED_HEAD, CI_CHANGED_HEAD, READ_FAILED_HEAD, CHECKS_UNREADABLE_HEAD, BOT_HEAD_HEAD].some((head) =>
+      r.startsWith(head),
+    )
   );
 }
 
@@ -804,7 +876,9 @@ export function mergeWaitText(i: MergeWaitInfo): string {
     lines.push('「피드백」으로 수정을 시킬 수는 있지만 봇이 기준 브랜치를 합쳐 주지 않습니다 — 충돌은 GitHub 에서 풀어 주세요.');
   }
   // 세 답 모두 대상을 붙여 안내한다: 다른 대기가 함께 있으면 대상 없는 답은 받지 않는다(엉뚱한 세션이 중단·수정되지 않게)
-  lines.push(`답변: 「병합 ${i.ref}」 / 「${i.ref} 피드백: …」 / 「${i.ref} 중단」  (화면 http://localhost:${i.port}/agent#s=${i.sessionId})`);
+  lines.push(
+    `답변: 「병합 ${i.ref}」 / 「${i.ref} 피드백: …」 / 「${i.ref} 중단」  (화면 http://localhost:${i.port}/agent#s=${i.sessionId})`,
+  );
   return lines.join('\n');
 }
 
@@ -855,7 +929,17 @@ export function reasonReviewRebuttal(text: string): string {
  * 시험 폴더 조각. `/code-review` low 가 빼는 목록을 다 알 수 없어 넓게 잡는다(PR #33 리뷰: 넓을수록 관문은 low 가 읽지 않았을 수 있는 파일이
  * 있다고 보고 medium 으로 돌리거나 보류한다 — 좁으면 low 가 읽지 않은 파일을 읽었다고 본다).
  */
-const TEST_DIRS: ReadonlySet<string> = new Set(['test', 'tests', 'spec', '__tests__', 'fixtures', '__fixtures__', 'testdata', '__mocks__', '__snapshots__']);
+const TEST_DIRS: ReadonlySet<string> = new Set([
+  'test',
+  'tests',
+  'spec',
+  '__tests__',
+  'fixtures',
+  '__fixtures__',
+  'testdata',
+  '__mocks__',
+  '__snapshots__',
+]);
 
 function pathParts(path: string): string[] {
   return path
@@ -1005,7 +1089,12 @@ function firstSentence(text: string): string {
  * - 비밀 꼴(토큰·키·긴 16진/base64 덩어리)은 `[가림]` 으로(`maskSecrets`) — 자르기 전에 가린다(잘린 토큰의 앞부분이 남지 않게).
  */
 export function commentSafe(text: string | null | undefined, roots: readonly string[] = [], max: number = COMMENT_SUMMARY_MAX): string {
-  let t = maskSecrets(stripRoots(text ?? '', roots).replace(CONTROL_CHARS, ' ').replace(/\s+/g, ' ').trim());
+  let t = maskSecrets(
+    stripRoots(text ?? '', roots)
+      .replace(CONTROL_CHARS, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
   t = firstSentence(t);
   if (t.length > max) {
     t = `${t.slice(0, max)}…`;

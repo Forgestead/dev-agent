@@ -1,4 +1,4 @@
-import { SCREENS, type Screen, screenOf } from '@api/screens.ts';
+import { type Screen, screenOf, SCREENS } from '@api/screens.ts';
 
 /** 탭 이동의 목적지: 화면 + 주소의 `#…`. */
 export interface Target {

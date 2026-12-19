@@ -1,6 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-
 import { SCREENS } from '@api/screens.ts';
+import { describe, expect, test } from 'bun:test';
 
 import { SCREEN_VIEWS, SUBTITLES } from '../src/shell/screen-views.tsx';
 import { TAB_ICONS } from '../src/ui/icons.tsx';

@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -49,15 +50,39 @@ describe('에이전트 설정 화면 API', () => {
       subagents: true,
       teams: true,
     });
-    expect((await call('POST', '/api/agent-models', { devModel: ' Opus ', devEffort: 'HIGH', verifyModel: 'haiku', verifyEffort: 'low' })).body).toEqual({
-      result: '저장했습니다: 기획  Opus /HIGH · 개발  Opus /HIGH · 테스트 haiku/low · 리뷰 haiku/low (다음 실행부터 적용, 사용 불가 모델은 opus 로 대체)',
+    expect(
+      (await call('POST', '/api/agent-models', { devModel: ' Opus ', devEffort: 'HIGH', verifyModel: 'haiku', verifyEffort: 'low' })).body,
+    ).toEqual({
+      result:
+        '저장했습니다: 기획  Opus /HIGH · 개발  Opus /HIGH · 테스트 haiku/low · 리뷰 haiku/low (다음 실행부터 적용, 사용 불가 모델은 opus 로 대체)',
     });
     // 리뷰 칸 없이 저장하면(옛 화면) 리뷰는 저장하지 않는다 — 계속 테스트 값을 따른다
-    expect(agent.models()).toEqual({ designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'low' });
-    expect((await call('POST', '/api/agent-models', { devModel: 'gpt', devEffort: 'low', verifyModel: 'haiku', verifyEffort: 'low' })).body).toEqual({
+    expect(agent.models()).toEqual({
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'haiku',
+      verifyEffort: 'low',
+      reviewModel: 'haiku',
+      reviewEffort: 'low',
+    });
+    expect(
+      (await call('POST', '/api/agent-models', { devModel: 'gpt', devEffort: 'low', verifyModel: 'haiku', verifyEffort: 'low' })).body,
+    ).toEqual({
       result: '모델은 [fable, opus, sonnet, haiku] 중 하나여야 합니다: gpt',
     });
-    expect((await call('POST', '/api/agent-models', { devModel: 'opus', devEffort: 'max', verifyModel: 'haiku', verifyEffort: 'low', designModel: 'fable' })).body).toEqual({
+    expect(
+      (
+        await call('POST', '/api/agent-models', {
+          devModel: 'opus',
+          devEffort: 'max',
+          verifyModel: 'haiku',
+          verifyEffort: 'low',
+          designModel: 'fable',
+        })
+      ).body,
+    ).toEqual({
       result: '노력 단계는 [low, medium, high] 중 하나여야 합니다: max',
     });
     expect(agent.models().designModel).toBe('opus'); // 거부된 저장은 반영하지 않는다
@@ -68,7 +93,8 @@ describe('에이전트 설정 화면 API', () => {
     const { agent, settings, call } = setup();
     const six = { devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low' };
     expect((await call('POST', '/api/agent-models', { ...six, reviewModel: ' Sonnet ', reviewEffort: 'MEDIUM' })).body).toEqual({
-      result: '저장했습니다: 기획 opus/high · 개발 opus/high · 테스트 haiku/low · 리뷰 sonnet/medium (다음 실행부터 적용, 사용 불가 모델은 opus 로 대체)',
+      result:
+        '저장했습니다: 기획 opus/high · 개발 opus/high · 테스트 haiku/low · 리뷰 sonnet/medium (다음 실행부터 적용, 사용 불가 모델은 opus 로 대체)',
     });
     expect(agent.models()).toMatchObject({ verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'sonnet', reviewEffort: 'medium' });
     expect([settings.get('agent_review_model'), settings.get('agent_review_effort')]).toEqual(['sonnet', 'medium']);
@@ -87,10 +113,31 @@ describe('에이전트 설정 화면 API', () => {
   test('리뷰 값이 틀리면 아무것도 저장하지 않는다', async () => {
     const { agent, settings, call } = setup();
     const before = agent.models();
-    expect((await call('POST', '/api/agent-models', { devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'gpt' })).body).toEqual({
+    expect(
+      (
+        await call('POST', '/api/agent-models', {
+          devModel: 'opus',
+          devEffort: 'high',
+          verifyModel: 'haiku',
+          verifyEffort: 'low',
+          reviewModel: 'gpt',
+        })
+      ).body,
+    ).toEqual({
       result: '모델은 [fable, opus, sonnet, haiku] 중 하나여야 합니다: gpt',
     });
-    expect((await call('POST', '/api/agent-models', { devModel: 'opus', devEffort: 'high', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'max' })).body).toEqual({
+    expect(
+      (
+        await call('POST', '/api/agent-models', {
+          devModel: 'opus',
+          devEffort: 'high',
+          verifyModel: 'haiku',
+          verifyEffort: 'low',
+          reviewModel: 'haiku',
+          reviewEffort: 'max',
+        })
+      ).body,
+    ).toEqual({
       result: '노력 단계는 [low, medium, high] 중 하나여야 합니다: max',
     });
     expect(agent.models()).toEqual(before);
@@ -131,7 +178,13 @@ describe('PR 리뷰 모델이 약해짐(자동 병합 정책 — PR #33 리뷰)'
     const { agent, call } = setup();
     const changed: string[] = [];
     agent.setOnReviewWeakened((what) => changed.push(what));
-    const form = (extra: Record<string, string>) => ({ devModel: 'sonnet', devEffort: 'medium', verifyModel: 'opus', verifyEffort: 'high', ...extra });
+    const form = (extra: Record<string, string>) => ({
+      devModel: 'sonnet',
+      devEffort: 'medium',
+      verifyModel: 'opus',
+      verifyEffort: 'high',
+      ...extra,
+    });
     await call('POST', '/api/agent-models', form({})); // sonnet/medium → opus/high: 강해짐
     await call('POST', '/api/agent-models', form({ devModel: 'haiku' })); // 리뷰와 무관
     expect(changed).toEqual([]);

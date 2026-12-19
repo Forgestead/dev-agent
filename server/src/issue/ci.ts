@@ -427,7 +427,8 @@ export function toCheckViews(checks: readonly RollupCheck[]): CiCheckView[] {
   return checks.map((c) => ({
     name: c.name,
     outcome: checkOutcome(c),
-    status: c.kind === 'run' ? (c.status === 'COMPLETED' ? (c.conclusion ?? 'COMPLETED') : (c.status ?? 'PENDING')) : (c.conclusion ?? 'PENDING'),
+    status:
+      c.kind === 'run' ? (c.status === 'COMPLETED' ? (c.conclusion ?? 'COMPLETED') : (c.status ?? 'PENDING')) : (c.conclusion ?? 'PENDING'),
     required: c.required,
     url: c.url,
   }));
@@ -441,7 +442,9 @@ export function ciFailureText(detail: Pick<CiDetail, 'failure' | 'checks' | 'loc
   }
   const failed = detail.checks.filter((c) => c.outcome === 'fail');
   if (failed.length > 0) {
-    out.push(`## 실패한 CI 체크\n${failed.map((c) => `- ${c.name} (${c.status}${c.required ? ', 필수' : ''})${c.url === null ? '' : ` ${c.url}`}`).join('\n')}`);
+    out.push(
+      `## 실패한 CI 체크\n${failed.map((c) => `- ${c.name} (${c.status}${c.required ? ', 필수' : ''})${c.url === null ? '' : ` ${c.url}`}`).join('\n')}`,
+    );
   }
   for (const l of detail.failure?.logs ?? []) {
     if (l.tail !== null && l.tail.trim() !== '') {

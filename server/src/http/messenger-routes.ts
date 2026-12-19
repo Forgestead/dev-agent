@@ -25,7 +25,10 @@ export function messengerRoutes(messenger: Pick<MessengerService, 'connected' | 
         return c.json({ ok: false, result: `알 수 없는 알림 유형: ${key}` } satisfies ActionResult);
       }
       messenger.setNotify(key, on);
-      return c.json({ ok: true, result: `메신저 알림 「${label}」 ${on ? '켬' : '끔 — 화면(알림함·각 탭)에서만 확인합니다'}` } satisfies ActionResult);
+      return c.json({
+        ok: true,
+        result: `메신저 알림 「${label}」 ${on ? '켬' : '끔 — 화면(알림함·각 탭)에서만 확인합니다'}`,
+      } satisfies ActionResult);
     });
   };
 }

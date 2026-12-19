@@ -1,0 +1,78 @@
+# main 의 server CI 가 통과하면, server/package.json 의 버전에 맞는 태그(v<버전>)가 없을 때 그 커밋에 태그와 릴리스를 만들고
+# 릴리스 워크플로(release.yml)를 그 태그로 돌려 실행 파일을 올린다. 태그가 이미 있으면 아무것도 하지 않는다.
+# GITHUB_TOKEN 으로 만든 태그는 push 이벤트를 내지 않으므로 release.yml 을 workflow_dispatch 로 직접 부른다.
+# 손으로 다시 돌릴 때는 Actions 의 「tag」에서 Run workflow(main 의 최신 커밋을 본다).
+name: tag
+
+on:
+  workflow_run:
+    workflows: [server]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    # main 에 푸시해서 돈 CI 가 통과했을 때만(PR 의 CI 는 보지 않는다)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.event.workflow_run.head_sha }}
+      - name: 버전과 태그 확인
+        id: version
+        run: |
+          version=$(jq -r .version server/package.json)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "server/package.json 의 version 이 major.minor.patch 꼴이 아닙니다: $version" >&2
+            exit 1
+          fi
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "태그 $tag 이 이미 있습니다. 만들지 않습니다."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 릴리스 글 뽑기(그 커밋을 병합한 PR)
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          sha=$(git rev-parse HEAD)
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" --jq '[.[] | select(.merged_at != null)][0] // empty')
+          if [ -n "$pr" ]; then
+            {
+              echo "$pr" | jq -r '"\(.title) (#\(.number))"'
+              echo
+              # 끝의 서명 줄(생성 도구 표시, 세션 주소)은 릴리스 글에 옮기지 않는다
+              echo "$pr" | jq -r '.body // ""' | grep -v -e '^🤖 Generated with' -e '^https://claude.ai/code/session'
+            } > notes.md
+          else
+            echo "이 커밋을 병합한 PR 을 찾지 못했습니다. 변경은 커밋 기록을 봅니다." > notes.md
+          fi
+      - name: 태그와 릴리스 만들고 실행 파일 빌드 돌리기
+        if: steps.version.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          gh release create "$TAG" --target "$sha" --title "$TAG" --notes-file notes.md
+          echo "$TAG 을 $sha 에 만들었습니다."
+          gh workflow run release.yml --ref "$TAG"

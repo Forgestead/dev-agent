@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { FEEDBACK_USAGE, TABLE, UNKNOWN_REPLY, helpText, menu, translate } from '../src/messenger/telegram/commands.ts';
+import { FEEDBACK_USAGE, helpText, menu, TABLE, translate, UNKNOWN_REPLY } from '../src/messenger/telegram/commands.ts';
 
 /** Java `TelegramCommandsTest`(TC-034): / 명령 → 한글 명령 변환(순수 함수). */
 

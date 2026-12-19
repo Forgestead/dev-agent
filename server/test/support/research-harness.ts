@@ -10,8 +10,8 @@ import { IssueProjects } from '../../src/issue/projects.ts';
 import { IssueSessionStore } from '../../src/issue/session-store.ts';
 import { Notifications } from '../../src/notify/notifications.ts';
 import { ResearchAttachments } from '../../src/research/attachments.ts';
+import { eventId, type ResearchJob } from '../../src/research/job.ts';
 import { ResearchJobStore } from '../../src/research/job-store.ts';
-import { type ResearchJob, eventId } from '../../src/research/job.ts';
 import { ResearchService } from '../../src/research/service.ts';
 import type { AgentModels } from '../../src/setting/agent-settings.ts';
 import { Settings } from '../../src/setting/settings.ts';
@@ -22,9 +22,11 @@ import { FakeAgent, FakeGit, FakeGitHub } from './issue-harness.ts';
  * 질의 저장소·이벤트 버스·알림함·대상 프로젝트·첨부 보관은 진짜(메모리 DB·임시 폴더)다.
  */
 
-export const DOC = '# Batch job 목록\n## 요약\n- **총 3개** job\n## 내용\n| 이름 | 주기 |\n|---|---|\n| a | 1h |\n## 근거\n- src/Jobs.java\n## 미확인·주의\n없음';
+export const DOC =
+  '# Batch job 목록\n## 요약\n- **총 3개** job\n## 내용\n| 이름 | 주기 |\n|---|---|\n| a | 1h |\n## 근거\n- src/Jobs.java\n## 미확인·주의\n없음';
 export const PASS = '## 판정\nPASS\n## 확인한 항목\n| 주장 | 확인 방법 | 결과 |\n|---|---|---|\n| 3개 | Grep | 일치 |\n## 문제\n없음';
-export const FAIL = '## 판정\nFAIL\n## 확인한 항목\n| 주장 | 확인 방법 | 결과 |\n|---|---|---|\n| 3개 | Grep | 불일치 |\n## 문제\n- job 은 4개다(Jobs.java:40 의 d 가 빠졌다)';
+export const FAIL =
+  '## 판정\nFAIL\n## 확인한 항목\n| 주장 | 확인 방법 | 결과 |\n|---|---|---|\n| 3개 | Grep | 불일치 |\n## 문제\n- job 은 4개다(Jobs.java:40 의 d 가 빠졌다)';
 
 /** PNG 앞머리가 붙은 작은 파일. */
 export function png(size = 32): Uint8Array {

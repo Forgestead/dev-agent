@@ -1,6 +1,7 @@
-import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
 
 /**
  * `schema.ts` 의 변경으로 마이그레이션을 만든다.  사용: `bun run db:generate <이름>`  (예: `bun run db:generate add_workspace_tag`)

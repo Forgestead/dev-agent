@@ -33,7 +33,8 @@ export const AUTO_MERGE_RANGES = {
 } as const;
 
 /** 위험 경로 입력칸의 안내(서버의 `normalizeRiskPattern` 규칙). */
-export const RISK_GUIDE = '한 줄에 하나 · / 로 시작하면 저장소 루트 기준(아니면 어느 깊이든) · 폴더째는 끝에 / · # 로 시작하는 줄은 주석 · 대소문자 무시 · 줄 머리의 !, 그리고 ?·+·[]·{}·\\ 는 쓸 수 없음 · ** 는 조각 하나를 통째로(a/**/b)';
+export const RISK_GUIDE =
+  '한 줄에 하나 · / 로 시작하면 저장소 루트 기준(아니면 어느 깊이든) · 폴더째는 끝에 / · # 로 시작하는 줄은 주석 · 대소문자 무시 · 줄 머리의 !, 그리고 ?·+·[]·{}·\\ 는 쓸 수 없음 · ** 는 조각 하나를 통째로(a/**/b)';
 
 /** 고른 모드가 무엇을 하는지(선택 상자 아래 안내). 모르는 값이면 관찰의 글. */
 export function autoMergeModeNote(mode: string): string {
@@ -74,7 +75,11 @@ export function resumeConfirm(p: IssueAutomationView['mergePaused'][number]): st
 }
 
 /** 멈춘 저장소 한 줄(화면용) — 까닭은 서버의 글 그대로. */
-export function pausedRow(p: IssueAutomationView['mergePaused'][number]): { readonly project: string; readonly at: string; readonly reason: string } {
+export function pausedRow(p: IssueAutomationView['mergePaused'][number]): {
+  readonly project: string;
+  readonly at: string;
+  readonly reason: string;
+} {
   return { project: p.project, at: fmt(p.at), reason: typeof p.reason === 'string' ? p.reason : '' };
 }
 
@@ -156,7 +161,9 @@ export function autoMergeDeployNotes(
     );
   }
   if (v.deployGuessed === true) {
-    notes.push(`배포 브랜치는 추측한 값입니다${v.deployBranch ? `(${v.deployBranch})` : ''} — 다르면 위의 「배포 브랜치」 칸에 정해 두세요.`);
+    notes.push(
+      `배포 브랜치는 추측한 값입니다${v.deployBranch ? `(${v.deployBranch})` : ''} — 다르면 위의 「배포 브랜치」 칸에 정해 두세요.`,
+    );
   }
   return notes;
 }

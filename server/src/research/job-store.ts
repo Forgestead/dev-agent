@@ -2,7 +2,7 @@ import { asc, desc, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
 
 import type { Db } from '../db/open.ts';
 import { researchJob } from '../db/schema.ts';
-import { NEW, RUNNING, type ResearchJob } from './job.ts';
+import { NEW, type ResearchJob, RUNNING } from './job.ts';
 
 /** 새 질의에 넣는 값. `parentId` 가 없으면 루트다(넣은 뒤 `rootId` = 자기 id). */
 export interface NewJob {

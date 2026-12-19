@@ -1,5 +1,6 @@
 # 새 백엔드(server/)의 실행 파일 릴리스. v3.* 태그를 달면 다섯 가지 실행 파일을 각 OS 의 실행기에서 빌드·확인한 뒤 그 태그의 릴리스에 올린다.
-# (v2.* 는 Java 판 릴리스라 건드리지 않는다.) 릴리스 파일을 바꾸는 PR 과 손으로 돌릴 때(workflow_dispatch)는 빌드·확인까지만 한다.
+# (v2.* 는 Java 판 릴리스라 건드리지 않는다.) 릴리스 파일을 바꾸는 PR 과 main 에서 손으로 돌릴 때는 빌드·확인까지만 한다.
+# 버전을 올린 PR 을 병합하면 tag.yml 이 태그와 릴리스를 만들고 이 워크플로를 그 태그로 부른다(workflow_dispatch).
 name: release
 
 on:
@@ -96,7 +97,8 @@ jobs:
   release:
     name: 릴리스에 올리기
     needs: build
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # 태그를 밀었을 때와, tag.yml 이 만든 태그로 이 워크플로를 부를 때(workflow_dispatch, ref 가 태그)
+    if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write

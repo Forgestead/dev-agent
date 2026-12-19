@@ -32,7 +32,13 @@ export interface ResearchOverview {
   readonly threads: readonly ResearchThreadRow[];
   readonly runningId: number | null;
   /** 실행 중일 때만 */
-  readonly running?: { readonly id: number; readonly rootId: number; readonly model: string; readonly effort: string; readonly startedAt: number };
+  readonly running?: {
+    readonly id: number;
+    readonly rootId: number;
+    readonly model: string;
+    readonly effort: string;
+    readonly startedAt: number;
+  };
   readonly limited: boolean;
   readonly limitUntil: string | null;
 }

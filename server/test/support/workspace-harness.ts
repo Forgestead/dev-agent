@@ -1,7 +1,8 @@
-import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { realPath } from '@forgestead/agent-core/platform/real-path.ts';
 
 import { type WorkspaceConfig, workspaceConfig } from '../../src/config/workspace.ts';
 import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
@@ -12,7 +13,7 @@ import { WorkspaceApprovals } from '../../src/workspace/approvals.ts';
 import { WorkspaceCheckpoints } from '../../src/workspace/checkpoints.ts';
 import { type SaveInput, type WorkspaceCatalog, WorkspaceService } from '../../src/workspace/service.ts';
 import { WorkspaceStore } from '../../src/workspace/store.ts';
-import { type Workspace, type WorkspaceTurn, eventId } from '../../src/workspace/workspace.ts';
+import { eventId, type Workspace, type WorkspaceTurn } from '../../src/workspace/workspace.ts';
 import { FakeAgent } from './issue-harness.ts';
 
 /**

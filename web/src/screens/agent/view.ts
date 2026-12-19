@@ -31,7 +31,18 @@ export const STEPS: readonly { readonly k: string; readonly n: string; readonly 
   { k: 'PUSHING', n: '푸시 · PR' },
   { k: 'DONE', n: '완료' },
 ];
-export const ORDER: Readonly<Record<string, number>> = { NEW: 0, PREPARING: 1, ANALYZING: 1, READY: 2, DESIGN_WAIT: 2, FIXING: 3, VERIFYING: 4, REVIEW_WAIT: 5, PUSHING: 6, DONE: 7 };
+export const ORDER: Readonly<Record<string, number>> = {
+  NEW: 0,
+  PREPARING: 1,
+  ANALYZING: 1,
+  READY: 2,
+  DESIGN_WAIT: 2,
+  FIXING: 3,
+  VERIFYING: 4,
+  REVIEW_WAIT: 5,
+  PUSHING: 6,
+  DONE: 7,
+};
 /**
  * PR 뒤 자동화를 켠 세션의 스테퍼(§7, 열 칸): … 푸시 · PR → CI(↔ PR 수정, 「n회차」) → 리뷰(3.6.0, 「n회차」) → 병합 확인 → 완료.
  * 리뷰 수준이 「끔」이거나 CI 가 통과하지 못해 리뷰 없이 병합 대기로 간 세션은 리뷰 칸을 시간 없이 지나간다(자동으로 넘어간 설계 확인 칸과 같다).
@@ -43,7 +54,15 @@ export const PR_STEPS: readonly { readonly k: string; readonly n: string; readon
   { k: 'MERGE_WAIT', n: '병합 확인', wait: true },
   { k: 'DONE', n: '완료' },
 ];
-export const PR_ORDER: Readonly<Record<string, number>> = { ...ORDER, CI_WAIT: 7, PR_FIXING: 7, PR_REVIEWING: 8, MERGE_WAIT: 9, MERGING: 9, DONE: 10 };
+export const PR_ORDER: Readonly<Record<string, number>> = {
+  ...ORDER,
+  CI_WAIT: 7,
+  PR_FIXING: 7,
+  PR_REVIEWING: 8,
+  MERGE_WAIT: 9,
+  MERGING: 9,
+  DONE: 10,
+};
 /** 스테퍼에서 다른 칸에 함께 드는 상태: PR 수정(CI 실패·리뷰 지적·피드백)은 CI 칸, 병합 중은 병합 확인 칸. */
 const STEP_OF_STATE: Readonly<Record<string, string>> = { PR_FIXING: 'CI_WAIT', MERGING: 'MERGE_WAIT' };
 const PR_STATES: ReadonlySet<string> = new Set(['CI_WAIT', 'PR_REVIEWING', 'PR_FIXING', 'MERGE_WAIT', 'MERGING']);
@@ -55,7 +74,18 @@ export function stepsFor(s: StepSession): { readonly steps: typeof STEPS; readon
   return s.prAutomation === true || PR_STATES.has(s.state) ? { steps: PR_STEPS, order: PR_ORDER } : { steps: STEPS, order: ORDER };
 }
 /** 활동 로그 줄 머리의 기호 */
-export const ICON: Readonly<Record<string, string>> = { STATE: '⇢', INFO: 'ℹ', REPLY: '💬', CLAUDE: '✦', TOOL: '›', TOOL_RESULT: '↳', TEXT: '…', GIT: '⎇', REMOTE: '⬡', ERROR: '✖' };
+export const ICON: Readonly<Record<string, string>> = {
+  STATE: '⇢',
+  INFO: 'ℹ',
+  REPLY: '💬',
+  CLAUDE: '✦',
+  TOOL: '›',
+  TOOL_RESULT: '↳',
+  TEXT: '…',
+  GIT: '⎇',
+  REMOTE: '⬡',
+  ERROR: '✖',
+};
 /** 타임라인에서 빼는 종류(활동 로그에만) */
 export const HIDDEN_TL: ReadonlySet<string> = new Set(['TOOL', 'TOOL_RESULT', 'TEXT']);
 /** 이슈 세션 이벤트의 세션 id 는 이보다 작다(리서치·플랫폼 관리·작업 공간은 10억 이상) */
@@ -90,7 +120,10 @@ export function parseHash(hash: string): HashTarget {
 }
 
 /** 주소가 가리키는 세션 id. `#ref=` 는 목록에서 찾는다(없으면 null). `#s=` 는 목록에 없어도 그 id. */
-export function hashSession(hash: string, sessions: readonly Pick<IssueSessionView, 'id' | 'projectPath' | 'issueNumber'>[]): number | null {
+export function hashSession(
+  hash: string,
+  sessions: readonly Pick<IssueSessionView, 'id' | 'projectPath' | 'issueNumber'>[],
+): number | null {
   const t = parseHash(hash);
   if (t === null) {
     return null;
@@ -110,7 +143,11 @@ export function refSession(ref: string, sessions: readonly Pick<IssueSessionView
  * 처음 고를 세션: 주소의 세션(목록에 있을 때) → 대표 세션(확인 대기 먼저) → 맨 위. 목록이 비었으면 null.
  * `exclude` 는 열어 보니 없던 세션(주소가 가리킨 지워진 세션 — 다시 고르지 않는다).
  */
-export function initialSession(hash: string, ov: Pick<AgentOverview, 'sessions' | 'activeId'>, exclude: number | null = null): number | null {
+export function initialSession(
+  hash: string,
+  ov: Pick<AgentOverview, 'sessions' | 'activeId'>,
+  exclude: number | null = null,
+): number | null {
   const sessions = ov.sessions.filter((s) => s.id !== exclude);
   const h = hashSession(hash, sessions);
   if (h !== null && sessions.some((s) => s.id === h)) {
@@ -133,7 +170,11 @@ export interface FilterChoices {
 }
 
 /** 거르기 선택지: 대상 프로젝트 + 세션에 남아 있는 프로젝트(이름 옆에 세션 수). */
-export function filterChoices(projects: readonly string[], sessions: readonly Pick<IssueSessionView, 'projectPath'>[], chosen: string): FilterChoices {
+export function filterChoices(
+  projects: readonly string[],
+  sessions: readonly Pick<IssueSessionView, 'projectPath'>[],
+  chosen: string,
+): FilterChoices {
   const counts = new Map<string, number>();
   sessions.forEach((s) => counts.set(s.projectPath, (counts.get(s.projectPath) ?? 0) + 1));
   const all = [...new Set([...projects, ...counts.keys()])];
@@ -143,7 +184,10 @@ export function filterChoices(projects: readonly string[], sessions: readonly Pi
   return {
     show: true,
     value: all.includes(chosen) ? chosen : '',
-    options: [{ value: '', label: `전체 프로젝트 (${sessions.length})` }, ...all.map((p) => ({ value: p, label: `${repoName(p)} (${counts.get(p) ?? 0})` }))],
+    options: [
+      { value: '', label: `전체 프로젝트 (${sessions.length})` },
+      ...all.map((p) => ({ value: p, label: `${repoName(p)} (${counts.get(p) ?? 0})` })),
+    ],
   };
 }
 
@@ -225,7 +269,10 @@ export function addLiveEvent(prev: SessionData, e: IssueEventView): SessionData 
  * 목록 조회로 본 세션이 화면의 것과 다를 때 어떻게 다시 읽을지: 같으면 none, 바뀌었으면 증분(inc),
  * 끝난 세션이 다시 시작됐으면 처음부터(full — 다시 시작하면 서버가 앞 회차의 이벤트를 지운다).
  */
-export function reloadNeed(shown: Pick<IssueSessionView, 'state' | 'updatedAt'>, row: Pick<IssueSessionView, 'state' | 'updatedAt'>): 'none' | 'inc' | 'full' {
+export function reloadNeed(
+  shown: Pick<IssueSessionView, 'state' | 'updatedAt'>,
+  row: Pick<IssueSessionView, 'state' | 'updatedAt'>,
+): 'none' | 'inc' | 'full' {
   if (shown.state === row.state && shown.updatedAt === row.updatedAt) {
     return 'none';
   }
@@ -240,7 +287,11 @@ export function reloadNeed(shown: Pick<IssueSessionView, 'state' | 'updatedAt'>,
  *   (합치면 앞 회차의 로그가 남고, 그 뒤 목록 조회는 이미 진행 중인 상태를 보고 다시 읽지 않는다).
  * - apply: 합친다.
  */
-export function incrementalVerdict(shown: Pick<IssueSessionView, 'state'>, fetched: Pick<IssueSessionView, 'state'>, fullInFlight: boolean): 'apply' | 'drop' | 'full' {
+export function incrementalVerdict(
+  shown: Pick<IssueSessionView, 'state'>,
+  fetched: Pick<IssueSessionView, 'state'>,
+  fullInFlight: boolean,
+): 'apply' | 'drop' | 'full' {
   if (fullInFlight) {
     return 'drop';
   }
@@ -327,7 +378,10 @@ export interface StepView {
  * 지금까지의 리뷰 회차: 리뷰 기록(`pr_review` 행)의 가장 큰 회차와 활동 줄 「▶ PR 리뷰 n회차 시작」의 가장 큰 n 중 큰 쪽.
  * 기록은 리뷰가 끝난 뒤에 생기므로 도는 중인 회차는 활동 줄에서 읽는다. 없으면 0.
  */
-export function reviewRound(events: readonly Pick<IssueEventView, 'kind' | 'message'>[], reviews: readonly Pick<PrReviewView, 'round'>[] = []): number {
+export function reviewRound(
+  events: readonly Pick<IssueEventView, 'kind' | 'message'>[],
+  reviews: readonly Pick<PrReviewView, 'round'>[] = [],
+): number {
   let n = reviews.reduce((a, r) => Math.max(a, Number.isInteger(r.round) ? r.round : 0), 0);
   for (const e of events) {
     const m = e.kind === 'CLAUDE' ? /^▶\s*PR 리뷰\s*(\d+)\s*회차/.exec(e.message ?? '') : null;
@@ -413,7 +467,12 @@ export function stepsView(
   return { steps, progress: prog / segs };
 }
 
-export const STAGE_KO: Readonly<Record<string, string>> = { ANALYZE: '기획 · 분석/설계', FIX: '개발 · 코드 수정', VERIFY: '테스트 · 독립 리뷰', REVIEW: '리뷰 · PR 리뷰' };
+export const STAGE_KO: Readonly<Record<string, string>> = {
+  ANALYZE: '기획 · 분석/설계',
+  FIX: '개발 · 코드 수정',
+  VERIFY: '테스트 · 독립 리뷰',
+  REVIEW: '리뷰 · PR 리뷰',
+};
 const STAGE_STEP: Readonly<Record<string, string>> = { ANALYZE: 'ANALYZING', FIX: 'FIXING', VERIFY: 'VERIFYING', REVIEW: 'PR_REVIEWING' };
 /** 단계별 통상 소요(분석 6분·개발 40분·검증 8분·PR 리뷰 3분) — 지나면 85% 근처에서 멈춘다 */
 const STAGE_TAU: Readonly<Record<string, number>> = { ANALYZE: 6 * 60e3, FIX: 40 * 60e3, VERIFY: 8 * 60e3, REVIEW: 3 * 60e3 };
@@ -435,14 +494,20 @@ export interface RiderView {
  * 스테퍼 위의 아바타: 실행 중이면 그 단계 위에서 다음 노드 쪽으로 천천히(1-e^(-경과/τ), 최대 85% — 도착은 상태 전이 때만),
  * 확인 대기면 그 단계 위에 서 있다. 끝난 세션은 null. 모델은 실행 중 모델 > 마지막으로 돌린 단계의 모델 > opus.
  */
-export function riderView(s: StepSession, ri: RunningInfo | null, events: readonly Pick<IssueEventView, 'kind' | 'message'>[], now: number): RiderView | null {
+export function riderView(
+  s: StepSession,
+  ri: RunningInfo | null,
+  events: readonly Pick<IssueEventView, 'kind' | 'message'>[],
+  now: number,
+): RiderView | null {
   if (!isActive(s.state)) {
     return null;
   }
   const { steps: list, order } = stepsFor(s);
   // PR 수정의 실행 단계는 FIX(봇 검사 뒤의 재수정 포함)지만 아바타는 CI 칸에, PR 리뷰는 어느 차례든 리뷰 칸에 선다.
   // 실행 단계의 칸이 이 세션의 스테퍼에 없으면(-1) 상태의 칸으로
-  const stepKey = s.state === 'PR_FIXING' ? 'CI_WAIT' : s.state === 'PR_REVIEWING' ? 'PR_REVIEWING' : ri === null ? undefined : STAGE_STEP[ri.stage];
+  const stepKey =
+    s.state === 'PR_FIXING' ? 'CI_WAIT' : s.state === 'PR_REVIEWING' ? 'PR_REVIEWING' : ri === null ? undefined : STAGE_STEP[ri.stage];
   const byStage = stepKey !== undefined ? list.findIndex((x) => x.k === stepKey) : -1;
   let idx = byStage >= 0 ? byStage : (order[s.state] || 1) - 1;
   idx = Math.max(0, Math.min(list.length - 1, idx));
@@ -472,7 +537,11 @@ export interface Stats {
 }
 
 /** 구독제라 비용 대신 토큰: Claude 실행 완료 이벤트(「■ …」)의 「토큰 in=N out=M」 합. 걸린 시간은 첫 이벤트부터(진행 중이면 지금까지). */
-export function statsOf(s: Pick<IssueSessionView, 'state' | 'createdAt' | 'updatedAt'>, events: readonly Pick<IssueEventView, 'kind' | 'message' | 'createdAt'>[], now: number): Stats {
+export function statsOf(
+  s: Pick<IssueSessionView, 'state' | 'createdAt' | 'updatedAt'>,
+  events: readonly Pick<IssueEventView, 'kind' | 'message' | 'createdAt'>[],
+  now: number,
+): Stats {
   const claude = events.filter((e) => e.kind === 'CLAUDE' && (e.message ?? '').startsWith('■'));
   let tin = 0;
   let tout = 0;
@@ -502,7 +571,10 @@ export interface ActionView {
   readonly note: string;
 }
 
-export function actionView(s: Pick<IssueSessionView, 'id' | 'state' | 'projectPath' | 'issueNumber'>, ov: Pick<AgentOverview, 'activeIds' | 'busyIds'> | null): ActionView {
+export function actionView(
+  s: Pick<IssueSessionView, 'id' | 'state' | 'projectPath' | 'issueNumber'>,
+  ov: Pick<AgentOverview, 'activeIds' | 'busyIds'> | null,
+): ActionView {
   const waiting = isWaiting(s.state);
   const mine = ov !== null && ov.activeIds.includes(s.id);
   const busyMine = ov !== null && ov.busyIds.includes(s.id);
@@ -576,7 +648,12 @@ const CI_STATE: Readonly<Record<string, readonly [string, string]>> = {
   no_run: ['CI 가 돌지 않음', 'wait'],
   none: ['CI 없음 · 기계로 확인할 수 없음', 'gray'],
 };
-const PRESENCE: Readonly<Record<string, string>> = { required: '필수 체크', workflow: '워크플로', other: '다른 CI 설정', none: 'CI 없음 → 검사 명령' };
+const PRESENCE: Readonly<Record<string, string>> = {
+  required: '필수 체크',
+  workflow: '워크플로',
+  other: '다른 CI 설정',
+  none: 'CI 없음 → 검사 명령',
+};
 const MERGE_STATE: Readonly<Record<string, string>> = {
   CLEAN: '병합 가능',
   BLOCKED: '보호 규칙에 막힘',
@@ -685,14 +762,22 @@ export function prView(s: IssueSessionView, now: number): PrView | null {
     ci: s.prAutomation && s.ciFixRounds > 0 ? `${ci} · CI 수정 ${s.ciFixRounds}회` : ci,
     ciCls,
     since: s.prAutomation && s.ciSince ? `${fmt(s.ciSince)} (${ago(s.ciSince, now)})` : null,
-    presence: d?.presence ? `${PRESENCE[d.presence.kind] ?? d.presence.kind}${d.presence.names.length ? `: ${d.presence.names.join(', ')}` : ''}` : null,
+    presence: d?.presence
+      ? `${PRESENCE[d.presence.kind] ?? d.presence.kind}${d.presence.names.length ? `: ${d.presence.names.join(', ')}` : ''}`
+      : null,
     mergeState: d?.mergeState ? `${MERGE_STATE[d.mergeState] ?? d.mergeState} (${d.mergeState})` : null,
     checks: (d?.checks ?? []).map((c) => ({ ...c, cls: OUTCOME_CLS[c.outcome] ?? 'gray', link: httpUrl(c.url) })),
     local: d?.local ? { command: d.local.command, ok: d.local.ok, output: d.local.output, elapsed: dur(d.local.elapsedMs) } : null,
     logs: (d?.failure?.logs ?? []).map((l) => ({ name: l.name, tail: l.tail, url: httpUrl(l.url) })),
-    stale: stale !== null ? `head ${sha7(s.headSha)} 의 CI 결과가 아직 없습니다 — 저장된 체크는 앞 커밋(${sha7(stale.headSha)})의 것이라 보여 주지 않습니다.` : null,
+    stale:
+      stale !== null
+        ? `head ${sha7(s.headSha)} 의 CI 결과가 아직 없습니다 — 저장된 체크는 앞 커밋(${sha7(stale.headSha)})의 것이라 보여 주지 않습니다.`
+        : null,
     reason: s.state === 'MERGE_WAIT' ? s.waitReason : null,
-    merged: s.mergeKind !== null ? `${MERGE_KIND[s.mergeKind] ?? s.mergeKind} · ${sha7(s.mergeSha)}${s.mergedAt ? ` · ${fmt(s.mergedAt)}` : ''}` : null,
+    merged:
+      s.mergeKind !== null
+        ? `${MERGE_KIND[s.mergeKind] ?? s.mergeKind} · ${sha7(s.mergeSha)}${s.mergedAt ? ` · ${fmt(s.mergedAt)}` : ''}`
+        : null,
     autoAttempt: autoAttemptNote(s),
   };
 }
@@ -701,8 +786,15 @@ export function prView(s: IssueSessionView, now: number): PrView | null {
  * 봇의 자동 병합 요청이 결과를 모른 채 남았다(응답을 못 받았거나 재시작 — 시도 기록이 지금 head 그대로인 병합 대기·CI 확인).
  * 다음 PR 확인이 병합 여부를 맞추지만, 그 사이 사람이 「병합」을 누르기 전에 GitHub 에서 PR 을 보게 한다.
  */
-function autoAttemptNote(s: Pick<IssueSessionView, 'state' | 'headSha' | 'mergeAttemptSha' | 'mergeAttemptAt' | 'mergeAttemptKind'>): string | null {
-  if (s.mergeAttemptKind !== 'auto' || !s.mergeAttemptSha || s.mergeAttemptSha !== s.headSha || (s.state !== 'MERGE_WAIT' && s.state !== 'CI_WAIT')) {
+function autoAttemptNote(
+  s: Pick<IssueSessionView, 'state' | 'headSha' | 'mergeAttemptSha' | 'mergeAttemptAt' | 'mergeAttemptKind'>,
+): string | null {
+  if (
+    s.mergeAttemptKind !== 'auto' ||
+    !s.mergeAttemptSha ||
+    s.mergeAttemptSha !== s.headSha ||
+    (s.state !== 'MERGE_WAIT' && s.state !== 'CI_WAIT')
+  ) {
     return null;
   }
   return `자동 병합을 시도했으나 결과를 확인하지 못했습니다(head ${sha7(s.mergeAttemptSha)}${s.mergeAttemptAt ? ` · ${fmt(s.mergeAttemptAt)}` : ''}) — 다음 확인이 병합 여부를 맞춥니다. 병합하기 전에 GitHub 에서 PR 을 확인하세요.`;
@@ -772,7 +864,13 @@ export function parseMergeGate(raw: string | null | undefined): MergeGateView | 
     return null;
   }
   const g = v as Partial<Record<keyof MergeGateView, unknown>>;
-  if (typeof g.headSha !== 'string' || typeof g.mode !== 'string' || !GATE_MODES.has(g.mode) || typeof g.wouldMerge !== 'boolean' || !Array.isArray(g.items)) {
+  if (
+    typeof g.headSha !== 'string' ||
+    typeof g.mode !== 'string' ||
+    !GATE_MODES.has(g.mode) ||
+    typeof g.wouldMerge !== 'boolean' ||
+    !Array.isArray(g.items)
+  ) {
     return null;
   }
   return v as MergeGateView;
@@ -811,7 +909,10 @@ export function mergeGateView(s: Pick<IssueSessionView, 'mergeGate' | 'headSha' 
     });
   const current = !s.headSha || g.headSha === s.headSha;
   const ciChanged = current && !CI_PASSED.has(s.ciState ?? '');
-  const f = g.first !== null && typeof g.first === 'object' && typeof g.first.headSha === 'string' && typeof g.first.wouldMerge === 'boolean' ? g.first : null;
+  const f =
+    g.first !== null && typeof g.first === 'object' && typeof g.first.headSha === 'string' && typeof g.first.wouldMerge === 'boolean'
+      ? g.first
+      : null;
   const firstDiffers = f !== null && (f.headSha !== g.headSha || f.wouldMerge !== g.wouldMerge);
   const verdict = gateVerdict(g.mode, g.wouldMerge);
   let note: string | null = null;
@@ -830,7 +931,10 @@ export function mergeGateView(s: Pick<IssueSessionView, 'mergeGate' | 'headSha' 
     current,
     ciChanged,
     note,
-    first: firstDiffers && f !== null ? `처음 평가: ${sha7(f.headSha)} · ${f.wouldMerge ? '조건 모두 통과' : '보류'}${f.at ? ` · ${fmt(f.at)}` : ''}` : null,
+    first:
+      firstDiffers && f !== null
+        ? `처음 평가: ${sha7(f.headSha)} · ${f.wouldMerge ? '조건 모두 통과' : '보류'}${f.at ? ` · ${fmt(f.at)}` : ''}`
+        : null,
     at: fmt(g.at),
     rows,
     held: rows.filter((r) => !r.ok).map((r) => r.name),
@@ -950,7 +1054,10 @@ export function reviewsView(reviews: readonly PrReviewView[] | null | undefined,
         verdictCls,
         incomplete: r.ranOk !== true,
         why: strOrNull(r.why),
-        counts: raw.length === 0 ? '지적 없음' : [`지적 ${raw.length}건`, `병합을 막는 지적 ${blocking}건`, ...(outside > 0 ? [`범위 밖 ${outside}건`] : [])].join(' · '),
+        counts:
+          raw.length === 0
+            ? '지적 없음'
+            : [`지적 ${raw.length}건`, `병합을 막는 지적 ${blocking}건`, ...(outside > 0 ? [`범위 밖 ${outside}건`] : [])].join(' · '),
         findings,
         rebuttal: strOrNull(r.rebuttal),
         raw: strOrNull(r.raw),
@@ -1002,7 +1109,9 @@ export function mergeCardView(
 }
 
 /** 「병합」 확인 창의 글. */
-export function mergeConfirm(s: Pick<IssueSessionView, 'projectPath' | 'issueNumber' | 'prNumber' | 'headSha' | 'baseBranch' | 'defaultBranch'>): string {
+export function mergeConfirm(
+  s: Pick<IssueSessionView, 'projectPath' | 'issueNumber' | 'prNumber' | 'headSha' | 'baseBranch' | 'defaultBranch'>,
+): string {
   return (
     `${s.projectPath}#${s.issueNumber} 의 PR #${s.prNumber ?? '?'} 를 ${s.baseBranch ?? s.defaultBranch ?? '기준 브랜치'} 에 병합할까요?\n` +
     `head ${sha7(s.headSha)} — PR head 가 이 SHA 그대로일 때만 병합합니다. 병합하면 이슈를 닫고, 설정에 따라 브랜치를 지웁니다.`
@@ -1031,11 +1140,23 @@ export interface DiffHeadView {
  * 이 PC 에 그 커밋의 변경이 없으면(`missing` — 다른 사람의 커밋이 들어온 직후) 다른 커밋의 diff 로 대신하지 않고 GitHub 에서 보라고 알린다.
  * 받은 diff 의 커밋이 세션의 지금 head 와 다르면 `mismatch`(화면이 다시 읽는다). PR 단계가 아니면(작업트리·커밋 diff) null.
  */
-export function diffHeadView(d: Partial<Pick<AgentDiff, 'head' | 'missing'>>, s: Pick<IssueSessionView, 'headSha' | 'prUrl' | 'baseBranch' | 'defaultBranch'>): DiffHeadView | null {
+export function diffHeadView(
+  d: Partial<Pick<AgentDiff, 'head' | 'missing'>>,
+  s: Pick<IssueSessionView, 'headSha' | 'prUrl' | 'baseBranch' | 'defaultBranch'>,
+): DiffHeadView | null {
   const missing = d.missing === true;
   const full = d.head || (missing ? s.headSha : null) || null;
   if (full === null) {
-    return missing ? { kind: 'missing', sha7: '—', full: '', now: null, text: '이 PC 에 PR head 의 변경이 없어 diff 를 보여 주지 못합니다. 병합하기 전에 GitHub 에서 변경 내용을 확인하세요.', prUrl: httpUrl(s.prUrl) } : null;
+    return missing
+      ? {
+          kind: 'missing',
+          sha7: '—',
+          full: '',
+          now: null,
+          text: '이 PC 에 PR head 의 변경이 없어 diff 를 보여 주지 못합니다. 병합하기 전에 GitHub 에서 변경 내용을 확인하세요.',
+          prUrl: httpUrl(s.prUrl),
+        }
+      : null;
   }
   const base = { sha7: sha7(full), full, prUrl: httpUrl(s.prUrl) };
   if (s.headSha && s.headSha !== full) {
@@ -1086,7 +1207,13 @@ export function subagentList(events: readonly IssueEventView[], alive: boolean, 
       starts.push({ id: e.id, desc: m.replace(/^(Agent|Task)\s+/, '').trim(), at: new Date(e.createdAt).getTime() });
     } else if (e.kind === 'TOOL_RESULT' && /^(↳|⚠) (Agent|Task) 완료/.test(m)) {
       const mm = /완료 \((.*)\) · (\d+)s( · 오류)?/.exec(m);
-      done.push({ desc: mm ? (mm[1] ?? '').trim() : '', sec: mm ? Number(mm[2]) : 0, err: !!mm?.[3], at: new Date(e.createdAt).getTime(), ev: e });
+      done.push({
+        desc: mm ? (mm[1] ?? '').trim() : '',
+        sec: mm ? Number(mm[2]) : 0,
+        err: !!mm?.[3],
+        at: new Date(e.createdAt).getTime(),
+        ev: e,
+      });
     }
   }
   return starts.map((s) => {
@@ -1138,7 +1265,10 @@ export interface RepoEntry {
   readonly archived: boolean;
 }
 
-export function repoEntries(targets: readonly string[], repos: readonly Pick<RepoListItem, 'path' | 'private' | 'archived'>[]): RepoEntry[] {
+export function repoEntries(
+  targets: readonly string[],
+  repos: readonly Pick<RepoListItem, 'path' | 'private' | 'archived'>[],
+): RepoEntry[] {
   const tset = new Set(targets.map((p) => p.toLowerCase()));
   const mine = new Map(repos.map((r) => [r.path.toLowerCase(), r]));
   const out: RepoEntry[] = targets.map((p) => {
@@ -1154,7 +1284,8 @@ export function repoEntries(targets: readonly string[], repos: readonly Pick<Rep
 }
 
 /** 저장소 이름: 내 저장소면 소유자를 뗀다. */
-export const repoEntryName = (e: Pick<RepoEntry, 'path' | 'mine'>): string => (e.mine ? e.path.split('/').slice(1).join('/') || e.path : e.path);
+export const repoEntryName = (e: Pick<RepoEntry, 'path' | 'mine'>): string =>
+  e.mine ? e.path.split('/').slice(1).join('/') || e.path : e.path;
 
 const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -1169,14 +1300,20 @@ export const findRepo = (list: readonly RepoEntry[], path: string): RepoEntry | 
 type IssueListOk = Extract<OpenIssueList, { ok: true }>;
 
 /** 고른 저장소의 상태 줄 */
-export function repoStatus(d: Pick<IssueListOk, 'archived' | 'target' | 'label'>, e: RepoEntry): { readonly kind: 'archived' | 'target' | 'other'; readonly text: string } {
+export function repoStatus(
+  d: Pick<IssueListOk, 'archived' | 'target' | 'label'>,
+  e: RepoEntry,
+): { readonly kind: 'archived' | 'target' | 'other'; readonly text: string } {
   const archived = d.archived || e.archived;
   const target = d.target ?? e.target;
   if (archived && !target) {
     return { kind: 'archived', text: '보관된 저장소는 시작할 수 없습니다' };
   }
   if (target) {
-    return { kind: 'target', text: ` 대상 — '${d.label}' 라벨 이슈 자동 처리 중${archived ? ' · 보관된 저장소는 시작할 수 없습니다' : ''}` };
+    return {
+      kind: 'target',
+      text: ` 대상 — '${d.label}' 라벨 이슈 자동 처리 중${archived ? ' · 보관된 저장소는 시작할 수 없습니다' : ''}`,
+    };
   }
   return { kind: 'other', text: '대상 아님 — 시작하면 대상에 추가됩니다' };
 }
@@ -1185,7 +1322,10 @@ export function repoStatus(d: Pick<IssueListOk, 'archived' | 'target' | 'label'>
  * 이슈 한 줄의 버튼: 진행 중·완료면 보기(완료는 다시 시작을 두지 않는다 — 올라간 브랜치·PR 과 겹치는 두 번째 PR 이 생긴다),
  * 처리하지 않는 이슈는 없음, 보관 저장소면 비활성, 그 밖에는 시작(세션이 있었으면 다시 시작).
  */
-export function issueAction(it: Pick<OpenIssueItem, 'active' | 'state' | 'blocked'>, archived: boolean): { readonly kind: 'go' | 'start' | 'none'; readonly label: string; readonly disabled: boolean; readonly primary: boolean } {
+export function issueAction(
+  it: Pick<OpenIssueItem, 'active' | 'state' | 'blocked'>,
+  archived: boolean,
+): { readonly kind: 'go' | 'start' | 'none'; readonly label: string; readonly disabled: boolean; readonly primary: boolean } {
   if (it.active || it.state === 'DONE') {
     return { kind: 'go', label: '보기', disabled: false, primary: false };
   }
@@ -1208,7 +1348,9 @@ export function startConfirm(
   }
   if (!d.target) {
     const n = d.issues.filter((x) => x.labels.includes(d.label)).length;
-    parts.push(`${d.project} 를 대상 프로젝트에 추가하고 #${it.iid} 을 시작합니다. 대상이 되면 '${d.label}' 라벨 이슈(지금 목록에 ${n}건)도 자동으로 처리됩니다.`);
+    parts.push(
+      `${d.project} 를 대상 프로젝트에 추가하고 #${it.iid} 을 시작합니다. 대상이 되면 '${d.label}' 라벨 이슈(지금 목록에 ${n}건)도 자동으로 처리됩니다.`,
+    );
   }
   return parts.join('\n\n');
 }

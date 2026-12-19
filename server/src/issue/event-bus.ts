@@ -2,7 +2,6 @@ import { log } from '@forgestead/agent-core/log.ts';
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 
 import type { IssueEventView } from '../api/common.ts';
-
 import type { Db } from '../db/open.ts';
 import { issueEvent } from '../db/schema.ts';
 

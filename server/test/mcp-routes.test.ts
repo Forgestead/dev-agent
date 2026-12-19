@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -24,7 +25,11 @@ afterEach(() => {
 
 function setup(env: Record<string, string> = {}): void {
   database = openMemoryDatabase();
-  service = new McpService(new McpServerStore(database.db, () => Date.UTC(2026, 11, 4)), { enabled: true, agentEnabled: true, env: (n) => env[n] });
+  service = new McpService(new McpServerStore(database.db, () => Date.UTC(2026, 11, 4)), {
+    enabled: true,
+    agentEnabled: true,
+    env: (n) => env[n],
+  });
   handler = createHandler(config, { routes: [mcpRoutes(service)] });
 }
 
@@ -52,9 +57,21 @@ describe('MCP 서버 화면 API', () => {
   test('저장 → 목록(사용 안 함 포함, 허용 도구·「env 없음」 이름)', async () => {
     setup({ JIRA_TOKEN: 'secret-value' });
     expect(
-      (await post('/api/mcp-servers', form({ url: 'https://jira/mcp', headers: 'Authorization: Bearer ${JIRA_TOKEN}\nX-Org: ${JIRA_ORG}', tools: 'get_issue', description: '이슈 조회' }))).body,
+      (
+        await post(
+          '/api/mcp-servers',
+          form({
+            url: 'https://jira/mcp',
+            headers: 'Authorization: Bearer ${JIRA_TOKEN}\nX-Org: ${JIRA_ORG}',
+            tools: 'get_issue',
+            description: '이슈 조회',
+          }),
+        )
+      ).body,
     ).toEqual({ ok: true, result: "MCP 서버 'jira' 저장 — 다음 실행부터 반영 (주의: .env 에 [JIRA_ORG] 가 없습니다. 추가 후 재시작)" });
-    expect((await post('/api/mcp-servers', form({ name: 'files', type: 'stdio', command: 'node', args: 'srv.js', enabled: 'false' }))).body).toEqual({
+    expect(
+      (await post('/api/mcp-servers', form({ name: 'files', type: 'stdio', command: 'node', args: 'srv.js', enabled: 'false' }))).body,
+    ).toEqual({
       ok: true,
       result: "MCP 서버 'files' 저장 — 다음 실행부터 반영",
     });

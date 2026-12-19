@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { createHandler, type Handler } from '../src/http/app.ts';
 import { researchRoutes } from '../src/http/research-routes.ts';
 import { EVENT_BASE } from '../src/research/job.ts';
 import { result } from './support/issue-harness.ts';
-import { DOC, type ResearchHarness, png, researchHarness } from './support/research-harness.ts';
+import { DOC, png, type ResearchHarness, researchHarness } from './support/research-harness.ts';
 
 const config = loadConfig({}, new Map(), tmpdir());
 const BASE = `http://127.0.0.1:${config.port}`;
@@ -38,7 +39,13 @@ async function post(path: string, form?: Record<string, string>): Promise<{ stat
 }
 
 async function upload(data: Uint8Array, headers: Record<string, string> = {}): Promise<any> {
-  const res = await handler(new Request(`${BASE}/api/research/attach`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...headers }, body: data }));
+  const res = await handler(
+    new Request(`${BASE}/api/research/attach`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', ...headers },
+      body: data,
+    }),
+  );
   return res.json();
 }
 
@@ -48,15 +55,37 @@ describe('질의 화면 API', () => {
     h.agent.script.push(result(DOC));
     const att = await upload(png());
     expect(att.ok).toBe(true);
-    const r = await post('/api/research', { question: '목록', projects: ' batch , ', model: 'sonnet', effort: 'low', verify: 'false', kind: 'issue', attachments: att.name });
+    const r = await post('/api/research', {
+      question: '목록',
+      projects: ' batch , ',
+      model: 'sonnet',
+      effort: 'low',
+      verify: 'false',
+      kind: 'issue',
+      attachments: att.name,
+    });
     expect(r).toEqual({ status: 200, body: { ok: true, id: 1, rootId: 1, result: '#1 접수' } });
     const j = h.job(1);
-    expect([j.projects, j.model, j.effort, j.verify, j.kind, j.notify, j.requester, j.attachments]).toEqual(['acme/batch', 'sonnet', 'low', false, 'issue', false, 'dashboard', '1.png']);
+    expect([j.projects, j.model, j.effort, j.verify, j.kind, j.notify, j.requester, j.attachments]).toEqual([
+      'acme/batch',
+      'sonnet',
+      'low',
+      false,
+      'issue',
+      false,
+      'dashboard',
+      '1.png',
+    ]);
     await h.settle();
 
     // 후속 질문: 검증 값을 주지 않으면 첫 질문의 값
     h.agent.script.push(result(DOC));
-    expect((await post('/api/research', { question: '이어서', parentId: '1', attachments: '' })).body).toEqual({ ok: true, id: 2, rootId: 1, result: '#2 접수' });
+    expect((await post('/api/research', { question: '이어서', parentId: '1', attachments: '' })).body).toEqual({
+      ok: true,
+      id: 2,
+      rootId: 1,
+      result: '#2 접수',
+    });
     expect(h.job(2).verify).toBe(false);
     await h.settle();
   });
@@ -87,7 +116,11 @@ describe('질의 화면 API', () => {
   test('브랜치: 목록, 실패하면 이유와 빈 목록', async () => {
     setup();
     h.github.branchNames.set('acme/batch', ['develop', 'main']);
-    expect(await (await get('/api/research/branches?project=batch')).json()).toEqual({ project: 'acme/batch', defaultBranch: 'main', branches: ['main', 'develop'] });
+    expect(await (await get('/api/research/branches?project=batch')).json()).toEqual({
+      project: 'acme/batch',
+      defaultBranch: 'main',
+      branches: ['main', 'develop'],
+    });
     expect(await (await get('/api/research/branches?project=batch&q=dev')).json()).toMatchObject({ branches: ['develop'] });
     h.github.failing.set('branches', new Error('GitHub API 500'));
     expect(await (await get('/api/research/branches?project=batch')).json()).toEqual({ error: 'GitHub API 500', branches: [] });
@@ -112,7 +145,10 @@ describe('질의 화면 API', () => {
 
   test('첨부: 이미지가 아니거나 크면 거부, 올린 그림은 안전한 머리줄로 내준다', async () => {
     setup();
-    expect(await upload(new TextEncoder().encode('<svg onload=alert(1)>'))).toEqual({ ok: false, result: '이미지 파일만 첨부할 수 있습니다(PNG · JPG · GIF · WebP).' });
+    expect(await upload(new TextEncoder().encode('<svg onload=alert(1)>'))).toEqual({
+      ok: false,
+      result: '이미지 파일만 첨부할 수 있습니다(PNG · JPG · GIF · WebP).',
+    });
     expect(await upload(new Uint8Array(0))).toEqual({ ok: false, result: '빈 파일입니다.' });
     expect(await upload(png(10 * 1024 * 1024 + 1))).toEqual({ ok: false, result: '이미지가 너무 큽니다(10MB 이내).' });
 

@@ -105,10 +105,13 @@ async function main(): Promise<void> {
     throw new Error('빌드 실패');
   }
   const out = result.outputs[0]?.path ?? outfile;
-  console.log(`${relative(process.cwd(), out)} (${target ?? '이 PC'}) — 화면 파일 ${files.length}개, ${(statSync(out).size / 1024 / 1024).toFixed(1)}MB`);
+  console.log(
+    `${relative(process.cwd(), out)} (${target ?? '이 PC'}) — 화면 파일 ${files.length}개, ${(statSync(out).size / 1024 / 1024).toFixed(1)}MB`,
+  );
 
   // 빌드 메타 정보는 버전에 따라 글(JSON) 또는 객체로 온다
-  const meta = (typeof result.metafile === 'string' ? JSON.parse(result.metafile) : result.metafile) as { inputs?: Record<string, unknown> } | undefined;
+  const meta = (typeof result.metafile === 'string' ? JSON.parse(result.metafile) : result.metafile) as
+    { inputs?: Record<string, unknown> } | undefined;
   const inputs = Object.keys(meta?.inputs ?? {});
   if (inputs.length === 0) {
     throw new Error('빌드 메타 정보에 입력 파일이 없어 서드파티 목록을 만들 수 없습니다');

@@ -5,8 +5,8 @@ import type { PrReviewFindingView } from '../src/api/agent.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
 import { prReview } from '../src/db/schema.ts';
 import { findingsOf, type NewPrReview, PrReviewStore, reviewView } from '../src/issue/review-store.ts';
-import { IssueSessionStore } from '../src/issue/session-store.ts';
 import { DONE, FIXING, NEW } from '../src/issue/session.ts';
+import { IssueSessionStore } from '../src/issue/session-store.ts';
 
 const databases: AppDatabase[] = [];
 afterEach(() => {
@@ -128,7 +128,15 @@ describe('PR 리뷰 저장소', () => {
     expect(findingsOf(reviews.find(made.id)!)).toEqual([]);
     write('{"a":1}');
     expect(findingsOf(reviews.find(made.id)!)).toEqual([]);
-    write(JSON.stringify([null, 3, { file: 'a.js' }, { ...finding(), severity: 'critical' }, { ...finding(), line: 'x', scenario: 7, inRange: 'yes', disposition: 'done' }]));
+    write(
+      JSON.stringify([
+        null,
+        3,
+        { file: 'a.js' },
+        { ...finding(), severity: 'critical' },
+        { ...finding(), line: 'x', scenario: 7, inRange: 'yes', disposition: 'done' },
+      ]),
+    );
     expect(findingsOf(reviews.find(made.id)!)).toEqual([finding({ line: null, scenario: null, inRange: false, disposition: null })]);
     // 모르는 엔진·판정 글은 화면 계약의 값으로 접는다
     db.db.update(prReview).set({ engine: '???', verdict: '???' }).where(eq(prReview.id, made.id)).run();
@@ -138,7 +146,14 @@ describe('PR 리뷰 저장소', () => {
   test('끝난 세션을 다시 시작하면 그 세션의 리뷰 행을 지운다 — 다른 세션·거부된 재시작은 그대로', () => {
     const { reviews, sessions } = open();
     const make = (n: number, state: string) =>
-      sessions.insertIgnore({ projectPath: 'acme/shop', issueNumber: n, issueTitle: `이슈 ${n}`, issueUrl: null, defaultBranch: 'main', state })!;
+      sessions.insertIgnore({
+        projectPath: 'acme/shop',
+        issueNumber: n,
+        issueTitle: `이슈 ${n}`,
+        issueUrl: null,
+        defaultBranch: 'main',
+        state,
+      })!;
     const done = make(1, DONE);
     const other = make(2, DONE);
     const running = make(3, FIXING);

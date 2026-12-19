@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { githubConfig } from '../src/config/github.ts';
 import { EXPIRATION_HEADER, GitHubClient, type Probe } from '../src/issue/github-client.ts';
 import type { Check } from '../src/ops/check.ts';
-import { type GitHubProbe, TOKEN_EXPIRY_WARN_DAYS, githubCheck, parseExpiry } from '../src/ops/github-check.ts';
+import { githubCheck, type GitHubProbe, parseExpiry, TOKEN_EXPIRY_WARN_DAYS } from '../src/ops/github-check.ts';
 
 /**
  * 설치 점검의 GitHub 항목(Java `GitHubCheckTest` 를 옮김): 토큰 없음·401·저장소 404·한도·만료 임박/없음/해석 불가.
@@ -57,7 +57,8 @@ function header(days: number): string {
 }
 
 const text = (c: Check) => `${c.detail} | ${c.hint}`;
-const healthyUser = (gh: FakeFetch, expiry?: string) => gh.on('GET /user', 200, '{"login": "alice"}', expiry === undefined ? {} : { [EXPIRATION_HEADER]: expiry });
+const healthyUser = (gh: FakeFetch, expiry?: string) =>
+  gh.on('GET /user', 200, '{"login": "alice"}', expiry === undefined ? {} : { [EXPIRATION_HEADER]: expiry });
 const healthyRepo = (gh: FakeFetch, repo = 'own/repo') => gh.on(`GET /repos/${repo}`, 200, '{"id": 1}');
 
 describe('설치 점검 — GitHub', () => {
@@ -233,7 +234,13 @@ describe('설치 점검 — GitHub', () => {
   test('연결 실패는 fail + 네트워크 안내', async () => {
     const config = githubConfig(TOKEN, undefined);
     const failing = (() => Promise.reject(new TypeError('connect ECONNREFUSED'))) as unknown as typeof fetch;
-    const c = await githubCheck({ enabled: true, label: 'ai-fix' }, config, new GitHubClient(config, { fetch: failing }), ['own/repo'], NOW);
+    const c = await githubCheck(
+      { enabled: true, label: 'ai-fix' },
+      config,
+      new GitHubClient(config, { fetch: failing }),
+      ['own/repo'],
+      NOW,
+    );
     expect(c.status).toBe('fail');
     expect(c.detail).toContain('GitHub 접속 실패');
     expect(c.hint).toContain('네트워크');
@@ -248,7 +255,9 @@ describe('설치 점검 — GitHub', () => {
   });
 
   test('저장소가 401 이면 조회 실패로 싣고, 재발급 안내는 여러 저장소여도 한 번만', async () => {
-    const gh = new FakeFetch().on('GET /repos/own/a', 401, '{"message": "Bad credentials"}').on('GET /repos/own/b', 401, '{"message": "Bad credentials"}');
+    const gh = new FakeFetch()
+      .on('GET /repos/own/a', 401, '{"message": "Bad credentials"}')
+      .on('GET /repos/own/b', 401, '{"message": "Bad credentials"}');
     healthyUser(gh);
     const c = await run(gh, ['own/a', 'own/b']);
     expect(c.status).toBe('fail');
@@ -276,8 +285,23 @@ describe('설치 점검 — GitHub', () => {
     expect(parseExpiry('2026-12-31T03:46:04.250Z')?.getTime()).toBe(at + 250);
     expect(parseExpiry('2026-12-31 05:16:04 +01:30')?.getTime()).toBe(at);
     // 없는 날짜·시각, 범위 밖의 시간대는 다른 날짜로 넘기지 않고 null(Java OffsetDateTime 처럼)
-    const impossible = ['2026-02-30T00:00:00Z', '2026-12-31T24:00:00Z', '2026-12-31T03:60Z', '2026-12-31 03:46:04 +9999', '2026-12-31 03:46:04 +0960', '2026-12-31T03:46:04+19:00'];
-    for (const bad of ['몰라', '1', '2026-02-30 00:00:00 UTC', '2026-12-31 25:00:00 UTC', '2026-12-31 03:46:04 KST', '2026-12-31', ...impossible]) {
+    const impossible = [
+      '2026-02-30T00:00:00Z',
+      '2026-12-31T24:00:00Z',
+      '2026-12-31T03:60Z',
+      '2026-12-31 03:46:04 +9999',
+      '2026-12-31 03:46:04 +0960',
+      '2026-12-31T03:46:04+19:00',
+    ];
+    for (const bad of [
+      '몰라',
+      '1',
+      '2026-02-30 00:00:00 UTC',
+      '2026-12-31 25:00:00 UTC',
+      '2026-12-31 03:46:04 KST',
+      '2026-12-31',
+      ...impossible,
+    ]) {
       expect(parseExpiry(bad), bad).toBeNull();
     }
     expect(TOKEN_EXPIRY_WARN_DAYS).toBe(14);
@@ -285,7 +309,14 @@ describe('설치 점검 — GitHub', () => {
 });
 
 const OK_PROBE: Probe = { ok: true, status: 200, kind: null, message: '', tokenExpiration: null, acceptedPermissions: null };
-const NOT_FOUND_PROBE: Probe = { ok: false, status: 404, kind: 'NOT_ACCESSIBLE', message: 'GitHub 404', tokenExpiration: null, acceptedPermissions: null };
+const NOT_FOUND_PROBE: Probe = {
+  ok: false,
+  status: 404,
+  kind: 'NOT_ACCESSIBLE',
+  message: 'GitHub 404',
+  tokenExpiration: null,
+  acceptedPermissions: null,
+};
 
 interface CheckWithOptions {
   readonly prAutomation: boolean;
@@ -304,12 +335,21 @@ async function checkWith(o: CheckWithOptions): Promise<Check> {
     },
     probeRepo: async () => OK_PROBE,
   };
-  return githubCheck({ enabled: true, label: 'ai-fix' }, githubConfig(TOKEN, undefined), client, ['own/repo'], NOW, { prAutomation: o.prAutomation });
+  return githubCheck({ enabled: true, label: 'ai-fix' }, githubConfig(TOKEN, undefined), client, ['own/repo'], NOW, {
+    prAutomation: o.prAutomation,
+  });
 }
 
 describe('PR 뒤 자동화의 CI 읽기 권한', () => {
   const ok = OK_PROBE;
-  const denied = (perm: string): Probe => ({ ok: false, status: 403, kind: 'NOT_ACCESSIBLE', message: 'GitHub 403', tokenExpiration: null, acceptedPermissions: perm });
+  const denied = (perm: string): Probe => ({
+    ok: false,
+    status: 403,
+    kind: 'NOT_ACCESSIBLE',
+    message: 'GitHub 403',
+    tokenExpiration: null,
+    acceptedPermissions: perm,
+  });
   const all = {
     '/repos/own/repo/actions/workflows?per_page=1': ok,
     '/repos/own/repo/commits/HEAD/status': ok,
@@ -334,11 +374,14 @@ describe('PR 뒤 자동화의 CI 읽기 권한', () => {
   });
 
   test('더할 수 있는 권한(Actions·Commit statuses)이 빠졌으면 머리글의 이름으로 알리고 warn', async () => {
-    const c = await checkWith({ prAutomation: true, probes: {
-      '/repos/own/repo/actions/workflows?per_page=1': denied('actions=read'),
-      '/repos/own/repo/commits/HEAD/status': denied('statuses=read'),
-      '/repos/own/repo/commits/HEAD/check-runs?per_page=1': ok,
-    } });
+    const c = await checkWith({
+      prAutomation: true,
+      probes: {
+        '/repos/own/repo/actions/workflows?per_page=1': denied('actions=read'),
+        '/repos/own/repo/commits/HEAD/status': denied('statuses=read'),
+        '/repos/own/repo/commits/HEAD/check-runs?per_page=1': ok,
+      },
+    });
     expect(c.status).toBe('warn');
     expect(c.detail).toContain('CI 읽기 권한 부족: Actions(actions=read) · Commit statuses(statuses=read)');
     expect(c.hint).toContain('토큰 권한에 괄호 안의 권한(읽기)을 더하세요');
@@ -348,11 +391,14 @@ describe('PR 뒤 자동화의 CI 읽기 권한', () => {
   });
 
   test('체크 실행(Checks)만 못 읽으면 없는 권한을 더하라고 하지 않는다 — fine-grained 토큰에는 Checks 권한이 없다', async () => {
-    const c = await checkWith({ prAutomation: true, probes: {
-      '/repos/own/repo/actions/workflows?per_page=1': ok,
-      '/repos/own/repo/commits/HEAD/status': ok,
-      '/repos/own/repo/commits/HEAD/check-runs?per_page=1': denied('checks=read'),
-    } });
+    const c = await checkWith({
+      prAutomation: true,
+      probes: {
+        '/repos/own/repo/actions/workflows?per_page=1': ok,
+        '/repos/own/repo/commits/HEAD/status': ok,
+        '/repos/own/repo/commits/HEAD/check-runs?per_page=1': denied('checks=read'),
+      },
+    });
     expect(c.status).toBe('warn');
     expect(c.detail).toContain('이 토큰으로 체크 실행을 읽지 못함(Checks)');
     expect(c.detail).not.toContain('CI 읽기 권한 부족');
@@ -364,11 +410,14 @@ describe('PR 뒤 자동화의 CI 읽기 권한', () => {
   });
 
   test('둘 다 빠졌으면 따로 알린다', async () => {
-    const c = await checkWith({ prAutomation: true, probes: {
-      '/repos/own/repo/actions/workflows?per_page=1': denied('actions=read'),
-      '/repos/own/repo/commits/HEAD/status': ok,
-      '/repos/own/repo/commits/HEAD/check-runs?per_page=1': NOT_FOUND_PROBE,
-    } });
+    const c = await checkWith({
+      prAutomation: true,
+      probes: {
+        '/repos/own/repo/actions/workflows?per_page=1': denied('actions=read'),
+        '/repos/own/repo/commits/HEAD/status': ok,
+        '/repos/own/repo/commits/HEAD/check-runs?per_page=1': NOT_FOUND_PROBE,
+      },
+    });
     expect(c.status).toBe('warn');
     expect(c.detail).toContain('CI 읽기 권한 부족: Actions(actions=read) · 이 토큰으로 체크 실행을 읽지 못함(Checks)');
     expect(c.hint).toContain('토큰 권한에 괄호 안의 권한(읽기)을 더하세요');
@@ -376,18 +425,34 @@ describe('PR 뒤 자동화의 CI 읽기 권한', () => {
   });
 
   test('토큰 발급 안내는 설치 점검이 실제로 하는 것만 말한다', async () => {
-    const c = await githubCheck({ enabled: true, label: 'ai-fix' }, githubConfig('', undefined), { probe: async () => OK_PROBE, probeRepo: async () => OK_PROBE }, [], NOW);
+    const c = await githubCheck(
+      { enabled: true, label: 'ai-fix' },
+      githubConfig('', undefined),
+      { probe: async () => OK_PROBE, probeRepo: async () => OK_PROBE },
+      [],
+      NOW,
+    );
     expect(c.hint).toContain('Checks 권한은 fine-grained 토큰에 없습니다');
     expect(c.hint).not.toContain('Actions 로 충분한지');
   });
 
   test('머리글이 없으면 이름만, 403·404 가 아닌 실패(한도·연결)는 부족으로 치지 않는다', async () => {
-    const limited: Probe = { ok: false, status: 429, kind: 'RATE_LIMITED', message: 'GitHub 429', tokenExpiration: null, acceptedPermissions: null };
-    const c = await checkWith({ prAutomation: true, probes: {
-      '/repos/own/repo/actions/workflows?per_page=1': limited,
-      '/repos/own/repo/commits/HEAD/status': NOT_FOUND_PROBE,
-      '/repos/own/repo/commits/HEAD/check-runs?per_page=1': ok,
-    } });
+    const limited: Probe = {
+      ok: false,
+      status: 429,
+      kind: 'RATE_LIMITED',
+      message: 'GitHub 429',
+      tokenExpiration: null,
+      acceptedPermissions: null,
+    };
+    const c = await checkWith({
+      prAutomation: true,
+      probes: {
+        '/repos/own/repo/actions/workflows?per_page=1': limited,
+        '/repos/own/repo/commits/HEAD/status': NOT_FOUND_PROBE,
+        '/repos/own/repo/commits/HEAD/check-runs?per_page=1': ok,
+      },
+    });
     expect(c.detail).toContain('CI 읽기 권한 부족: Commit statuses');
     expect(c.detail).not.toContain('Actions(');
   });
@@ -401,7 +466,9 @@ describe('PR 뒤 자동화의 CI 읽기 권한', () => {
       },
       probeRepo: async () => NOT_FOUND_PROBE,
     };
-    const c = await githubCheck({ enabled: true, label: 'ai-fix' }, githubConfig(TOKEN, undefined), client, ['own/repo'], NOW, { prAutomation: true });
+    const c = await githubCheck({ enabled: true, label: 'ai-fix' }, githubConfig(TOKEN, undefined), client, ['own/repo'], NOW, {
+      prAutomation: true,
+    });
     expect(c.detail).not.toContain('CI 읽기');
     expect(calls).toEqual(['/user']);
   });

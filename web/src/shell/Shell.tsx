@@ -72,6 +72,8 @@ function ScreenBox({ shown, children }: { readonly shown: boolean; readonly chil
 export function Shell() {
   const st = useShell();
   // 화면을 옮기면 떠 있는 선택 상자 목록을 닫는다(목록은 문서 끝에 붙어 있어 화면과 함께 숨지 않는다)
+  // `st.current` 는 ref 가 아니라 셸 상태의 지금 화면 id 다(규칙이 이름만 보고 ref 로 읽는다)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => closeSelectPopup(), [st.current]);
   useEffect(() => {
     document.addEventListener('click', onDocumentClick);

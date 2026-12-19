@@ -1,6 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-
 import type { PlatformStatus } from '@api/peers.ts';
+import { describe, expect, test } from 'bun:test';
 
 import {
   DISCOVERY_OFF_NOTE,
@@ -17,7 +16,16 @@ import {
   switchView,
 } from '../src/ui/platform-switch.ts';
 
-const dev: PlatformStatus = { id: 'dev', name: 'Dev Agent', label: '개발', current: true, running: true, url: 'http://127.0.0.1:8777/', port: 8777, version: '3.8.0' };
+const dev: PlatformStatus = {
+  id: 'dev',
+  name: 'Dev Agent',
+  label: '개발',
+  current: true,
+  running: true,
+  url: 'http://127.0.0.1:8777/',
+  port: 8777,
+  version: '3.8.0',
+};
 const research: PlatformStatus = {
   id: 'research',
   name: 'Research Agent',
@@ -28,7 +36,16 @@ const research: PlatformStatus = {
   port: 8780,
   version: '0.2.0',
 };
-const video: PlatformStatus = { id: 'video', name: 'Video Agent', label: '영상', current: false, running: false, url: null, port: null, version: null };
+const video: PlatformStatus = {
+  id: 'video',
+  name: 'Video Agent',
+  label: '영상',
+  current: false,
+  running: false,
+  url: null,
+  port: null,
+  version: null,
+};
 const list = [dev, research, video];
 /** 화면을 연 주소. 포트는 지금 제품(dev)의 포트가 기본이다. */
 const at = (hostname: string, port = 8777): PageAddress => ({ hostname, port });
@@ -40,13 +57,24 @@ describe('플랫폼 전환 메뉴', () => {
     expect(v.retry).toBe(false);
     expect(v.rows).toEqual([
       { id: 'dev', name: 'Dev Agent', label: '개발', kind: 'current', href: null, dot: 'on', status: '떠 있음 · v3.8.0' },
-      { id: 'research', name: 'Research Agent', label: '연구', kind: 'go', href: 'http://127.0.0.1:8780/', dot: 'on', status: '떠 있음 · v0.2.0' },
+      {
+        id: 'research',
+        name: 'Research Agent',
+        label: '연구',
+        kind: 'go',
+        href: 'http://127.0.0.1:8780/',
+        dot: 'on',
+        status: '떠 있음 · v0.2.0',
+      },
       { id: 'video', name: 'Video Agent', label: '영상', kind: 'off', href: null, dot: 'off', status: OFF_TEXT },
     ]);
   });
 
   test('localhost 로 열면 같은 이름으로 옮겨 간다', () => {
-    expect(switchView({ kind: 'ok', platforms: list }, at('localhost')).rows[1]).toMatchObject({ kind: 'go', href: 'http://localhost:8780/' });
+    expect(switchView({ kind: 'ok', platforms: list }, at('localhost')).rows[1]).toMatchObject({
+      kind: 'go',
+      href: 'http://localhost:8780/',
+    });
   });
 
   test('이 PC 밖의 주소(허용 호스트, 터널)로 열면 다른 제품을 모두 비활성으로 두고 안내한다', () => {
@@ -76,7 +104,10 @@ describe('플랫폼 전환 메뉴', () => {
   });
 
   test('응답에 지금 줄이 없거나 그 포트가 없으면 이 PC 로 보지 않는다', () => {
-    for (const platforms of [[research, video], [{ ...dev, port: null }, research, video]]) {
+    for (const platforms of [
+      [research, video],
+      [{ ...dev, port: null }, research, video],
+    ]) {
       const v = switchView({ kind: 'ok', platforms }, at('127.0.0.1'));
       expect(v.notes).toEqual([{ cls: 'warn', text: REMOTE_NOTE }]);
       expect(v.rows.find((r) => r.id === 'research')).toMatchObject({ kind: 'blocked', href: null });
@@ -160,7 +191,9 @@ describe('옮겨 갈 주소', () => {
     expect(pageAddress({ hostname: 'localhost', port: '', protocol: 'http:' })).toEqual({ hostname: 'localhost', port: 80 });
     expect(pageAddress({ hostname: 'devbox', port: '', protocol: 'https:' })).toEqual({ hostname: 'devbox', port: 443 });
     // ADMIN_PORT=80 으로 띄우고 포트 없이 연 화면도 이 PC 다
-    expect(isLocalPage(pageAddress({ hostname: '127.0.0.1', port: '', protocol: 'http:' }), [{ ...dev, port: 80 }, research, video])).toBe(true);
+    expect(isLocalPage(pageAddress({ hostname: '127.0.0.1', port: '', protocol: 'http:' }), [{ ...dev, port: 80 }, research, video])).toBe(
+      true,
+    );
   });
 });
 

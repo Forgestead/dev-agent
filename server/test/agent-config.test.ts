@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -48,7 +49,15 @@ describe('에이전트 설정', () => {
       ISSUE_AGENT_TIMEOUT_MS: '60s',
       ISSUE_AGENT_FIX_MAX_TURNS: ' 50 ',
     });
-    expect(c).toMatchObject({ exeCommand: '/opt/claude', model: 'sonnet', verifyModel: 'haiku', idleTimeoutMs: 0, maxTurns: 80, timeoutMs: 3_600_000, fixMaxTurns: 50 });
+    expect(c).toMatchObject({
+      exeCommand: '/opt/claude',
+      model: 'sonnet',
+      verifyModel: 'haiku',
+      idleTimeoutMs: 0,
+      maxTurns: 80,
+      timeoutMs: 3_600_000,
+      fixMaxTurns: 50,
+    });
   });
 
   test('단계별 모델: 화면에서 바꾼 값이 먼저, 기획의 초기값은 개발 값', () => {
@@ -82,7 +91,14 @@ describe('에이전트 설정', () => {
     const agent = agentSettings(settings, config({ ISSUE_AGENT_MODEL: 'sonnet', ISSUE_VERIFY_MODEL: 'haiku', ISSUE_VERIFY_EFFORT: 'low' }));
     expect(agent.models()).toMatchObject({ verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'low' });
     // 화면에서 테스트 모델을 바꾸면 리뷰도 따라간다(리뷰를 정한 적이 없다)
-    const six = { designModel: 'opus', designEffort: 'high', devModel: 'opus', devEffort: 'high', verifyModel: 'sonnet', verifyEffort: 'medium' };
+    const six = {
+      designModel: 'opus',
+      designEffort: 'high',
+      devModel: 'opus',
+      devEffort: 'high',
+      verifyModel: 'sonnet',
+      verifyEffort: 'medium',
+    };
     agent.setModels(six);
     expect(agent.models()).toMatchObject({ reviewModel: 'sonnet', reviewEffort: 'medium' });
     expect(settings.get('agent_review_model')).toBeNull();

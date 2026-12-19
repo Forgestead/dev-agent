@@ -33,7 +33,11 @@ const ORDER: Readonly<Record<string, number>> = {
 const STEPS = ['ANALYZING', 'DESIGN_WAIT', 'FIXING', 'VERIFYING', 'REVIEW_WAIT', 'PUSHING', 'DONE'] as const;
 const isWait = (s: IssueSessionView) => s.state === 'DESIGN_WAIT' || s.state === 'REVIEW_WAIT' || s.state === 'MERGE_WAIT';
 /** 확인 대기 세션의 첫 버튼 글 */
-const REVIEW_LABEL: Readonly<Record<string, string>> = { DESIGN_WAIT: '설계안 검토하기', REVIEW_WAIT: '변경 내용 검토하기', MERGE_WAIT: '병합 검토하기' };
+const REVIEW_LABEL: Readonly<Record<string, string>> = {
+  DESIGN_WAIT: '설계안 검토하기',
+  REVIEW_WAIT: '변경 내용 검토하기',
+  MERGE_WAIT: '병합 검토하기',
+};
 
 export function IssueCard({ ov, reload }: { readonly ov: AgentOverview | null; readonly reload: () => void }) {
   const [cmd, setCmd] = useState('');
@@ -84,7 +88,8 @@ export function IssueCard({ ov, reload }: { readonly ov: AgentOverview | null; r
         <span className="ic">
           <Agent />
         </span>
-        이슈 에이전트<span className="sp" />
+        이슈 에이전트
+        <span className="sp" />
         <a className="more" href="/agent">
           대시보드 열기 <Arrow />
         </a>
@@ -105,7 +110,8 @@ export function IssueCard({ ov, reload }: { readonly ov: AgentOverview | null; r
                 <span>진행 중인 이슈 없음{ov.nextRef ? ` · 다음 대기 ${ov.nextRef}` : ''}</span>
               </div>
               <div className="hint" style={{ marginTop: 8 }}>
-                라벨 <code>ai-fix</code> 이슈가 등록되면 자동으로 시작합니다(동시 {ov.concurrency || 1}건). 아래 입력으로 수동 시작도 됩니다.
+                라벨 <code>ai-fix</code> 이슈가 등록되면 자동으로 시작합니다(동시 {ov.concurrency || 1}건). 아래 입력으로 수동 시작도
+                됩니다.
               </div>
             </div>
           </div>
@@ -173,7 +179,17 @@ export function IssueCard({ ov, reload }: { readonly ov: AgentOverview | null; r
   );
 }
 
-function ActiveSession({ s, busy, onAbort, onDone }: { readonly s: IssueSessionView; readonly busy: boolean; readonly onAbort: () => void; readonly onDone: () => void }) {
+function ActiveSession({
+  s,
+  busy,
+  onAbort,
+  onDone,
+}: {
+  readonly s: IssueSessionView;
+  readonly busy: boolean;
+  readonly onAbort: () => void;
+  readonly onDone: () => void;
+}) {
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const waiting = isWait(s);

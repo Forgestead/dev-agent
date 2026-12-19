@@ -4,7 +4,14 @@ import type { ResearchOverview, RoutineList, WorkspaceOverview, WorkspaceThreadR
 import type { MaintainOverview, MaintainStatus, MaintainSubmit, MaintainThread } from '@api/maintain.ts';
 import { PLATFORMS_PATH } from '@api/peers.ts';
 import type { PlatformInfo, TestResult } from '@api/platform.ts';
-import type { AttachResult, ResearchBranches, ResearchOptions, ResearchSubmitResult, ResearchThread, RoutineRunResult } from '@api/research.ts';
+import type {
+  AttachResult,
+  ResearchBranches,
+  ResearchOptions,
+  ResearchSubmitResult,
+  ResearchThread,
+  RoutineRunResult,
+} from '@api/research.ts';
 import type {
   AgentModels,
   AgentModelsInfo,
@@ -91,7 +98,10 @@ export async function postBytes<T>(url: string, body: Blob): Promise<T> {
 
 /** POST(JSON 본문) — 구성 묶음 가져오기. */
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
-  return readResult<T>(url, await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+  return readResult<T>(
+    url,
+    await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  );
 }
 
 async function readResult<T>(url: string, res: Response): Promise<T> {
@@ -111,7 +121,8 @@ export const api = {
   agentOverview: (limit = 1) => getJson<AgentOverview>(`/api/agent/overview?limit=${limit}`),
   agent: {
     /** 세션 상세 + `afterId` 다음 이벤트(본문 없이). 없는 세션이면 `session` 이 null. */
-    session: (id: number, afterId: number, limit: number) => getJson<AgentSessionDetail>(`/api/agent/sessions/${id}?afterId=${afterId}&limit=${limit}`),
+    session: (id: number, afterId: number, limit: number) =>
+      getJson<AgentSessionDetail>(`/api/agent/sessions/${id}?afterId=${afterId}&limit=${limit}`),
     diff: (id: number) => getJson<AgentDiff>(`/api/agent/sessions/${id}/diff`),
   },
   issues: {
@@ -126,7 +137,8 @@ export const api = {
     create: (project: string, title: string, description: string, start: boolean) =>
       postForm<CreateIssueResult>('/api/issues-create', { project, title, description, start }),
     /** 「이슈 목록」: 대상 프로젝트 또는 내 저장소의 열린 이슈 + 세션 상태 */
-    list: (project: string, signal?: AbortSignal) => getJson<OpenIssueList>(`/api/issues-list?project=${encodeURIComponent(project)}`, signal),
+    list: (project: string, signal?: AbortSignal) =>
+      getJson<OpenIssueList>(`/api/issues-list?project=${encodeURIComponent(project)}`, signal),
     /** 「이슈 목록」의 시작·다시 시작(대상이 아니면 검사 뒤 대상에 추가) */
     start: (project: string, number: number) => postForm<StartIssueResult>('/api/issues-start', { project, number }),
   },
@@ -193,8 +205,14 @@ export const api = {
       postForm<ActionResult>(`/api/workspaces/approvals/${approvalId}`, { allow, remember, message }),
     revert: (turnId: number) => postForm<ActionResult>(`/api/workspaces/turns/${turnId}/revert`),
     /** 등록(id 없음)·수정. MCP·스킬은 쉼표 구분 이름. */
-    save: (form: { readonly id: number | null; readonly path: string; readonly name: string; readonly mode: string; readonly mcp: string; readonly skills: string }) =>
-      postForm<WorkspaceSaveResult>('/api/workspaces', form),
+    save: (form: {
+      readonly id: number | null;
+      readonly path: string;
+      readonly name: string;
+      readonly mode: string;
+      readonly mcp: string;
+      readonly skills: string;
+    }) => postForm<WorkspaceSaveResult>('/api/workspaces', form),
     remove: (id: number) => postForm<ActionResult>(`/api/workspaces/${id}/delete`),
     browse: (dir: string) => getView<WorkspaceBrowse>(`/api/workspaces/browse?dir=${encodeURIComponent(dir)}`),
     tree: (id: number, dir: string) => getView<TreeResult>(`/api/workspaces/${id}/tree?dir=${encodeURIComponent(dir)}`),
@@ -202,7 +220,8 @@ export const api = {
     file: (id: number, path: string, ifMtime: number) =>
       getView<FileResult>(`/api/workspaces/${id}/file?path=${encodeURIComponent(path)}${ifMtime > 0 ? `&ifMtime=${ifMtime}` : ''}`),
     diff: (id: number, path: string) => getView<GitDiffResult>(`/api/workspaces/${id}/diff?path=${encodeURIComponent(path)}`),
-    turnDiff: (turnId: number, path: string) => getView<TurnDiffResult>(`/api/workspaces/turns/${turnId}/diff?path=${encodeURIComponent(path)}`),
+    turnDiff: (turnId: number, path: string) =>
+      getView<TurnDiffResult>(`/api/workspaces/turns/${turnId}/diff?path=${encodeURIComponent(path)}`),
     names: (id: number) => getView<NamesResult>(`/api/workspaces/${id}/names`),
     /** 그림 파일 주소(png·jpg·gif·webp 만 — 문서 미리보기·그림 보기). `v` 는 캐시를 피하는 수정 시각. */
     rawUrl: (id: number, path: string, v?: number) => `/api/workspaces/${id}/raw?path=${encodeURIComponent(path)}${v ? `&v=${v}` : ''}`,
@@ -220,15 +239,19 @@ export const api = {
   /** 「이슈 자동화」 구획: PR 전 두 확인(설계·리뷰)의 자동 통과 · PR 뒤 자동화 · 병합 뒤 브랜치 지우기. */
   issueAutomation: () => getJson<IssueAutomationView>('/api/issue-automation'),
   /** 「이슈 자동화」 구획: PR 전 두 확인의 자동 통과 · PR 뒤 자동화 · 병합 뒤 브랜치 지우기(켜고 끄기). */
-  setIssueAutomation: (which: 'design' | 'review' | 'pr' | 'deleteBranch', on: boolean) => postForm<ActionResult>('/api/issue-automation', { which, on }),
+  setIssueAutomation: (which: 'design' | 'review' | 'pr' | 'deleteBranch', on: boolean) =>
+    postForm<ActionResult>('/api/issue-automation', { which, on }),
   /**
    * 「이슈 자동화」 구획의 숫자 칸: CI 대기 상한 5~1440분 · CI 수정 반복 상한 0~10회 · 리뷰 수정 반복 상한 0~5회,
    * 자동 병합(3.7.0)의 하루 상한 0~100건 · 줄 수 상한 1~20000 · 파일 수 상한 1~500. 범위 밖이면 `ok:false`.
    */
-  setIssueAutomationValue: (which: 'ciTimeoutMin' | 'ciFixMax' | 'reviewFixMax' | 'mergeDailyCap' | 'maxDiffLines' | 'maxDiffFiles', value: number) =>
-    postForm<ActionResult>('/api/issue-automation', { which, value }),
+  setIssueAutomationValue: (
+    which: 'ciTimeoutMin' | 'ciFixMax' | 'reviewFixMax' | 'mergeDailyCap' | 'maxDiffLines' | 'maxDiffFiles',
+    value: number,
+  ) => postForm<ActionResult>('/api/issue-automation', { which, value }),
   /** PR 리뷰 수준(3.6.0): `which=reviewLevel` + `value=off|low|medium` */
-  setIssueReviewLevel: (value: IssueAutomationView['reviewLevel']) => postForm<ActionResult>('/api/issue-automation', { which: 'reviewLevel', value }),
+  setIssueReviewLevel: (value: IssueAutomationView['reviewLevel']) =>
+    postForm<ActionResult>('/api/issue-automation', { which: 'reviewLevel', value }),
   /** 자동 병합 모드(3.7.0): `which=autoMerge` + `value=off|observe|on` */
   setAutoMerge: (value: IssueAutomationView['autoMerge']) => postForm<ActionResult>('/api/issue-automation', { which: 'autoMerge', value }),
   /** 사용자가 더한 위험 경로(글 전체 — 빈 글이면 사용자 줄 없음). 받지 않는 줄이 있으면 `ok:false` 와 몇 번째 줄인지 */
@@ -261,11 +284,13 @@ export const api = {
     add: (path: string) => postForm<ResultText>('/api/issues-projects/add', { path }),
     remove: (path: string) => postForm<ResultText>('/api/issues-projects/remove', { path }),
     set: (paths: readonly string[]) => postForm<SetProjectsResult>('/api/issues-projects/set', { path: paths }),
-    repos: (refresh: boolean, signal?: AbortSignal) => getJson<RepoListResult>(`/api/issues-repos${refresh ? '?refresh=true' : ''}`, signal),
+    repos: (refresh: boolean, signal?: AbortSignal) =>
+      getJson<RepoListResult>(`/api/issues-repos${refresh ? '?refresh=true' : ''}`, signal),
   },
   skills: {
     list: () => getJson<SkillList>('/api/skills'),
-    save: (s: { name: string; description: string; body: string; stages: string; enabled: boolean }) => postForm<ActionResult>('/api/skills', s),
+    save: (s: { name: string; description: string; body: string; stages: string; enabled: boolean }) =>
+      postForm<ActionResult>('/api/skills', s),
     defaults: () => postForm<ActionResult>('/api/skills/defaults'),
     remove: (name: string) => postForm<ActionResult>('/api/skills/delete', { name }),
   },

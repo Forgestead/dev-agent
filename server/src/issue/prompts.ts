@@ -66,7 +66,12 @@ export class IssuePrompts {
   }
 
   /** CI 실패 수정(PR_FIXING, 같은 수정 세션을 잇는다). `failure` 는 `ci.ts` 의 `ciFailureText`(실패한 체크·검사 명령·로그 끝). */
-  ciFixPrompt(s: Pick<IssueSession, 'prNumber' | 'branchName' | 'baseBranch' | 'defaultBranch'>, failure: string, round: number, max: number): string {
+  ciFixPrompt(
+    s: Pick<IssueSession, 'prNumber' | 'branchName' | 'baseBranch' | 'defaultBranch'>,
+    failure: string,
+    round: number,
+    max: number,
+  ): string {
     return (
       `PR #${s.prNumber}(${s.branchName} → ${s.baseBranch ?? s.defaultBranch})의 CI 가 실패했습니다. 자동 수정 ${round}/${max}회차입니다.\n` +
       '아래 실패 내역을 보고 원인을 찾아 고치세요.\n' +
@@ -98,7 +103,8 @@ export class IssuePrompts {
     const ruleText = (rules ?? '').trim();
     const byRule = ruleText !== '' && must.some((f) => f.source === 'rules');
     const line = (f: PrReviewFindingView): string =>
-      `- ${byRule && f.source === 'rules' ? '[리뷰 규칙] ' : ''}${f.file}${f.line === null ? '' : `:${f.line}`} — ${oneLine(f.summary, 600)}` + (f.scenario === null || f.scenario.trim() === '' ? '' : ` — 실패하는 경우: ${oneLine(f.scenario, 400)}`);
+      `- ${byRule && f.source === 'rules' ? '[리뷰 규칙] ' : ''}${f.file}${f.line === null ? '' : `:${f.line}`} — ${oneLine(f.summary, 600)}` +
+      (f.scenario === null || f.scenario.trim() === '' ? '' : ` — 실패하는 경우: ${oneLine(f.scenario, 400)}`);
     return (
       `PR #${s.prNumber}(${s.branchName} → ${s.baseBranch ?? s.defaultBranch})을 리뷰한 결과 고쳐야 할 지적이 있습니다. 자동 수정 ${round}/${max}회차입니다.\n` +
       '아래 「고칠 지적」을 하나씩 코드에서 확인하고, 맞으면 고치세요.\n' +
@@ -126,7 +132,10 @@ export class IssuePrompts {
   }
 
   /** 이어 쓸 수정 세션이 없을 때(세션 기록이 지워짐) 새 세션에 주는 PR 맥락. 뒤에 본 요청(CI 실패·피드백)을 붙인다. */
-  prFreshPrompt(s: Pick<IssueSession, 'issueNumber' | 'issueTitle' | 'prNumber' | 'branchName' | 'baseBranch' | 'defaultBranch'>, rangeDiff: string): string {
+  prFreshPrompt(
+    s: Pick<IssueSession, 'issueNumber' | 'issueTitle' | 'prNumber' | 'branchName' | 'baseBranch' | 'defaultBranch'>,
+    rangeDiff: string,
+  ): string {
     return (
       `이 작업트리는 이슈 #${s.issueNumber}「${s.issueTitle}」을 고친 PR #${s.prNumber}(${s.branchName} → ${s.baseBranch ?? s.defaultBranch})의 브랜치입니다. ` +
       '앞의 수정 세션을 이어 쓸 수 없어 새 세션으로 시작합니다. 아래는 지금까지 PR 에 올린 변경입니다(생략될 수 있음).\n\n' +

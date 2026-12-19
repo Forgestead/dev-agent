@@ -2,9 +2,9 @@ import { log } from '@forgestead/agent-core/log.ts';
 import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 import { spyOn } from 'bun:test';
 
-import { CommandRouter, MessengerMenus } from '../../src/command/command-router.ts';
-import { ChoiceRouter } from '../../src/command/choice-router.ts';
 import { issueChannel } from '../../src/command/channels.ts';
+import { ChoiceRouter } from '../../src/command/choice-router.ts';
+import { CommandRouter, MessengerMenus } from '../../src/command/command-router.ts';
 import { type AppDatabase, openMemoryDatabase } from '../../src/db/open.ts';
 import type { IssueAgentService, ReplyOutcome } from '../../src/issue/agent-service.ts';
 import type { Issue } from '../../src/issue/github-client.ts';
@@ -180,7 +180,13 @@ export class FakeIssues implements IssuesPort {
     return this.outcomes.get(body) ?? 'NO_WAITING';
   }
 
-  replyFromChoice(sessionId: number, expectedState: string, expectedGeneration: number, reply: string, mergeSha: string | null = null): string | null {
+  replyFromChoice(
+    sessionId: number,
+    expectedState: string,
+    expectedGeneration: number,
+    reply: string,
+    mergeSha: string | null = null,
+  ): string | null {
     const key = replyKey(sessionId, expectedState, expectedGeneration, reply);
     this.choiceReplies.push(key);
     this.mergeShas.push(mergeSha);

@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { createHandler, type Handler } from '../src/http/app.ts';
 import { routineRoutes } from '../src/http/routine-routes.ts';
+import { dayKey, isDue, MAX_ROUTINES, nextRun, normalize, type Routine, type RoutineInput } from '../src/routine/routine.ts';
 import { RoutineService } from '../src/routine/routine-service.ts';
 import { RoutineStore } from '../src/routine/routine-store.ts';
-import { MAX_ROUTINES, type Routine, type RoutineInput, dayKey, isDue, nextRun, normalize } from '../src/routine/routine.ts';
 import { result } from './support/issue-harness.ts';
 import { DOC, type ResearchHarness, researchHarness } from './support/research-harness.ts';
 
@@ -80,7 +81,15 @@ describe('입력 정리', () => {
   const base: RoutineInput = { name: '주간 정리', question: '배치 잡 목록 정리', projects: 'grp/batch', runAt: '09:00' };
 
   test('요일·시각·프로젝트·모델을 정리한다', () => {
-    const v = normalize({ ...base, days: 'mon, FRI ,xyz', runAt: ' 09:30 ', projects: ' grp/batch , grp/api@develop ', model: ' ', name: ' 이름 ', question: ' 질문 ' });
+    const v = normalize({
+      ...base,
+      days: 'mon, FRI ,xyz',
+      runAt: ' 09:30 ',
+      projects: ' grp/batch , grp/api@develop ',
+      model: ' ',
+      name: ' 이름 ',
+      question: ' 질문 ',
+    });
     expect(v).toEqual({
       name: '이름',
       question: '질문',
@@ -139,7 +148,16 @@ describe('루틴 실행기', () => {
     return { status: res.status, body: await res.json() };
   }
 
-  const form = { name: '주간 정리', question: '배치 잡 목록 정리', projects: 'batch,api@develop', runAt: '09:00', days: 'MON,WED', model: '', effort: '', notify: 'true' };
+  const form = {
+    name: '주간 정리',
+    question: '배치 잡 목록 정리',
+    projects: 'batch,api@develop',
+    runAt: '09:00',
+    days: 'MON,WED',
+    model: '',
+    effort: '',
+    notify: 'true',
+  };
 
   test('예약 시각이 되면 질의로 접수하고, 같은 날 다시 접수하지 않는다', async () => {
     setup();
@@ -156,7 +174,13 @@ describe('루틴 실행기', () => {
     await service.tick();
     const jobs = h.jobs.findRoots(10);
     expect(jobs).toHaveLength(1);
-    expect([jobs[0]!.projects, jobs[0]!.requester, jobs[0]!.notify, jobs[0]!.model, jobs[0]!.verify]).toEqual(['grp/batch,grp/api@develop', 'routine', true, 'opus', false]);
+    expect([jobs[0]!.projects, jobs[0]!.requester, jobs[0]!.notify, jobs[0]!.model, jobs[0]!.verify]).toEqual([
+      'grp/batch,grp/api@develop',
+      'routine',
+      true,
+      'opus',
+      false,
+    ]);
     const r = store.findAll()[0]!;
     expect([r.lastJobId, r.lastRunAt]).toEqual([jobs[0]!.id, at(16, 9, 0, 30)]);
     expect(r.updatedAt).toEqual(at(10, 8, 0)); // 실행 기록은 고친 시각을 바꾸지 않는다
@@ -221,7 +245,10 @@ describe('루틴 실행기', () => {
     expect(list.routines[0]).toMatchObject({ enabled: false, verify: true, nextRunAt: null });
 
     expect((await call('POST', '/api/routines', { ...form, id: '9' })).body).toEqual({ ok: false, result: '루틴 #9 이 없습니다.' });
-    expect((await call('POST', '/api/routines', { ...form, runAt: '9시' })).body).toEqual({ ok: false, result: '실행 시각은 HH:mm 형식(예: 09:00)으로 입력하세요.' });
+    expect((await call('POST', '/api/routines', { ...form, runAt: '9시' })).body).toEqual({
+      ok: false,
+      result: '실행 시각은 HH:mm 형식(예: 09:00)으로 입력하세요.',
+    });
     expect((await call('POST', '/api/routines', { name: '이름만' })).status).toBe(400);
 
     expect((await call('POST', '/api/routines/delete', { id: '1' })).body).toEqual({ ok: true, result: '루틴을 삭제했습니다' });
@@ -234,7 +261,10 @@ describe('루틴 실행기', () => {
     for (let i = 0; i < MAX_ROUTINES; i++) {
       store.insert(normalize({ name: `루틴 ${i}`, question: '질문', projects: 'batch', runAt: '09:00' }));
     }
-    expect((await call('POST', '/api/routines', form)).body).toEqual({ ok: false, result: `루틴은 ${MAX_ROUTINES}개까지 등록할 수 있습니다.` });
+    expect((await call('POST', '/api/routines', form)).body).toEqual({
+      ok: false,
+      result: `루틴은 ${MAX_ROUTINES}개까지 등록할 수 있습니다.`,
+    });
   });
 
   test('지금 실행: 접수한 질의 id 를 돌려준다', async () => {
@@ -248,6 +278,9 @@ describe('루틴 실행기', () => {
 
     // 대상 프로젝트에서 빠진 루틴은 이유를 알린다
     store.update(1, normalize({ name: '주간 정리', question: '질문', projects: 'gone/repo', runAt: '09:00' }));
-    expect((await call('POST', '/api/routines/run', { id: '1' })).body).toMatchObject({ ok: false, result: expect.stringContaining('대상 프로젝트가 아닙니다') });
+    expect((await call('POST', '/api/routines/run', { id: '1' })).body).toMatchObject({
+      ok: false,
+      result: expect.stringContaining('대상 프로젝트가 아닙니다'),
+    });
   });
 });

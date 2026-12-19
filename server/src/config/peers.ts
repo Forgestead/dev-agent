@@ -1,10 +1,4 @@
-import {
-  ENV_PEERS,
-  ENV_RUN_DIR,
-  type PeerOptions,
-  type PlatformSelf,
-  peerOptionsFromEnv,
-} from '@forgestead/agent-core/platform/peers.ts';
+import { ENV_PEERS, ENV_RUN_DIR, type PeerOptions, peerOptionsFromEnv, type PlatformSelf } from '@forgestead/agent-core/platform/peers.ts';
 
 /**
  * 떠 있는 플랫폼 찾기(`FORGESTEAD_*`). dev·research·video 세 제품이 같은 키를 쓴다 — 세 제품에 같은 값을 줘야 서로 찾는다.

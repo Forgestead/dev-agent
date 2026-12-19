@@ -6,6 +6,7 @@ import {
   autoMergeNote,
   CI_FIX_MAX,
   CI_TIMEOUT_MIN,
+  issueAutomation,
   KEY_AUTO_MERGE,
   KEY_AUTO_MERGE_PAUSED,
   KEY_CI_FIX_MAX,
@@ -19,7 +20,6 @@ import {
   KEY_REVIEW_FIX_MAX,
   KEY_REVIEW_LEVEL,
   KEY_RISK_PATHS,
-  issueAutomation,
   MAX_DIFF_FILES,
   MAX_DIFF_LINES,
   MERGE_DAILY_CAP,
@@ -57,12 +57,12 @@ describe('PR 뒤 자동화 설정(§6-3)', () => {
     a.setDeleteBranch(false);
     expect(a.setCiTimeoutMin(30)).toBe(true);
     expect(a.setCiFixMax(0)).toBe(true);
-    expect([settings.get(KEY_PR_AUTOMATION), settings.get(KEY_DELETE_BRANCH), settings.get(KEY_CI_TIMEOUT_MIN), settings.get(KEY_CI_FIX_MAX)]).toEqual([
-      'true',
-      'false',
-      '30',
-      '0',
-    ]);
+    expect([
+      settings.get(KEY_PR_AUTOMATION),
+      settings.get(KEY_DELETE_BRANCH),
+      settings.get(KEY_CI_TIMEOUT_MIN),
+      settings.get(KEY_CI_FIX_MAX),
+    ]).toEqual(['true', 'false', '30', '0']);
     expect([a.prAutomation(), a.deleteBranch(), a.ciTimeoutMin(), a.ciFixMax()]).toEqual([true, false, 30, 0]);
     expect(a.setCiTimeoutMin(4)).toBe(false);
     expect(a.setCiTimeoutMin(1441)).toBe(false);
@@ -121,7 +121,12 @@ describe('PR 리뷰 설정(3.6.0)', () => {
     const { d, settings, a } = setup();
     expect([a.setReviewFixMax(0), a.reviewFixMax()]).toEqual([true, 0]);
     expect([a.setReviewFixMax(5), a.reviewFixMax()]).toEqual([true, 5]);
-    expect([a.setReviewFixMax(6), a.setReviewFixMax(-1), a.setReviewFixMax(1.5), a.setReviewFixMax(Number.NaN)]).toEqual([false, false, false, false]);
+    expect([a.setReviewFixMax(6), a.setReviewFixMax(-1), a.setReviewFixMax(1.5), a.setReviewFixMax(Number.NaN)]).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(settings.get(KEY_REVIEW_FIX_MAX)).toBe('5');
     settings.set(KEY_REVIEW_FIX_MAX, '99');
     settings.set(KEY_REVIEW_LEVEL, 'high'); // 옛 값·손으로 고친 값
@@ -147,7 +152,14 @@ describe('PR 리뷰 설정(3.6.0)', () => {
 describe('자동 병합 관문 설정(3.7.0) — 읽기와 기본값', () => {
   test('기본값: 모드 observe · 하루 10건 · 500줄 · 30파일 · 위험 경로 없음 · 멈춘 저장소 없음', () => {
     const { d, a } = setup();
-    expect([a.autoMerge(), a.mergeDailyCap(), a.maxDiffLines(), a.maxDiffFiles(), a.riskPaths(), a.mergePaused()]).toEqual(['observe', 10, 500, 30, '', []]);
+    expect([a.autoMerge(), a.mergeDailyCap(), a.maxDiffLines(), a.maxDiffFiles(), a.riskPaths(), a.mergePaused()]).toEqual([
+      'observe',
+      10,
+      500,
+      30,
+      '',
+      [],
+    ]);
     expect(AUTO_MERGE_DEFAULT).toBe('observe');
     expect([MERGE_DAILY_CAP, MAX_DIFF_LINES, MAX_DIFF_FILES]).toEqual([
       { def: 10, min: 0, max: 100 },
@@ -164,7 +176,13 @@ describe('자동 병합 관문 설정(3.7.0) — 읽기와 기본값', () => {
     settings.set(KEY_MAX_DIFF_LINES, '20000');
     settings.set(KEY_MAX_DIFF_FILES, '1');
     settings.set(KEY_RISK_PATHS, 'deploy/\n/infra/**');
-    expect([a.autoMerge(), a.mergeDailyCap(), a.maxDiffLines(), a.maxDiffFiles(), a.riskPaths()]).toEqual(['on', 0, 20000, 1, 'deploy/\n/infra/**']);
+    expect([a.autoMerge(), a.mergeDailyCap(), a.maxDiffLines(), a.maxDiffFiles(), a.riskPaths()]).toEqual([
+      'on',
+      0,
+      20000,
+      1,
+      'deploy/\n/infra/**',
+    ]);
     settings.set(KEY_AUTO_MERGE, 'yes');
     settings.set(KEY_MERGE_DAILY_CAP, '101');
     settings.set(KEY_MAX_DIFF_LINES, '0');
@@ -188,7 +206,13 @@ describe('자동 병합 관문 설정(3.7.0) — 읽기와 기본값', () => {
     settings.set(KEY_AUTO_MERGE_PAUSED, JSON.stringify([{ project: 'acme/shop', at, reason: '예상하지 못한 병합' }]));
     expect(a.mergePausedRead()).toEqual({ ok: true, list: [{ project: 'acme/shop', at, reason: '예상하지 못한 병합' }] });
     expect(a.mergePaused()).toEqual([{ project: 'acme/shop', at, reason: '예상하지 못한 병합' }]);
-    for (const broken of ['{', '{}', '"x"', JSON.stringify([{ project: 'acme/shop', at, reason: 'r' }, { project: 1 }]), JSON.stringify(['x'])]) {
+    for (const broken of [
+      '{',
+      '{}',
+      '"x"',
+      JSON.stringify([{ project: 'acme/shop', at, reason: 'r' }, { project: 1 }]),
+      JSON.stringify(['x']),
+    ]) {
       settings.set(KEY_AUTO_MERGE_PAUSED, broken);
       expect({ broken, read: a.mergePausedRead(), view: a.mergePaused() }).toEqual({ broken, read: { ok: false }, view: [] });
     }
@@ -253,23 +277,33 @@ describe('자동 병합 관문 설정(3.7.0) — 쓰기', () => {
     expect(a.autoMerge()).toBe('on');
     expect([a.setMergeDailyCap(0), a.setMaxDiffLines(20000), a.setMaxDiffFiles(1)]).toEqual([true, true, true]);
     expect([a.mergeDailyCap(), a.maxDiffLines(), a.maxDiffFiles()]).toEqual([0, 20000, 1]);
-    expect([a.setMergeDailyCap(101), a.setMergeDailyCap(-1), a.setMaxDiffLines(0), a.setMaxDiffLines(20001), a.setMaxDiffFiles(501), a.setMaxDiffFiles(2.5)]).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    expect([
+      a.setMergeDailyCap(101),
+      a.setMergeDailyCap(-1),
+      a.setMaxDiffLines(0),
+      a.setMaxDiffLines(20001),
+      a.setMaxDiffFiles(501),
+      a.setMaxDiffFiles(2.5),
+    ]).toEqual([false, false, false, false, false, false]);
     expect([a.mergeDailyCap(), a.maxDiffLines(), a.maxDiffFiles()]).toEqual([0, 20000, 1]);
     d.close();
   });
 
   test('위험 경로: 받을 수 없는 줄은 줄 번호와 함께 거부하고 저장하지 않는다, 빈 글은 사용자 줄 없음', () => {
     const { d, settings, a } = setup();
-    expect(a.setRiskPaths('# 배포\r\ndeploy/\r\n/infra/main.yml\n\n')).toEqual({ ok: true, count: 2, removed: 0, repaired: false, bareNames: 0 });
+    expect(a.setRiskPaths('# 배포\r\ndeploy/\r\n/infra/main.yml\n\n')).toEqual({
+      ok: true,
+      count: 2,
+      removed: 0,
+      repaired: false,
+      bareNames: 0,
+    });
     expect(settings.get(KEY_RISK_PATHS)).toBe('# 배포\ndeploy/\n/infra/main.yml'); // 줄바꿈은 \n, 끝의 빈 줄은 뗀다
-    expect(a.setRiskPaths('deploy/\n\n!docs/**')).toEqual({ ok: false, line: 3, why: '「!」로 빼는 줄은 쓸 수 없습니다 — 위험 경로는 더하기만 합니다' });
+    expect(a.setRiskPaths('deploy/\n\n!docs/**')).toEqual({
+      ok: false,
+      line: 3,
+      why: '「!」로 빼는 줄은 쓸 수 없습니다 — 위험 경로는 더하기만 합니다',
+    });
     expect(a.setRiskPaths('src/{a,b}/x')).toMatchObject({ ok: false, line: 1 });
     expect(a.setRiskPaths(Array.from({ length: 101 }, (_, i) => `p${i}/`).join('\n'))).toMatchObject({ ok: false, line: 101 });
     expect(a.riskPaths()).toBe('# 배포\ndeploy/\n/infra/main.yml');
@@ -357,7 +391,13 @@ describe('관문을 약하게 만든 변경의 기록(mergePolicyLog)', () => {
     policy.weakened('자동 병합 모드 관찰 → 켬');
     expect(a.policyAt()).toBe(at.getTime());
     expect(notices).toEqual([
-      { kind: 'system', level: 'warn', title: '자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬', body: POLICY_CHANGED_NOTE, link: '/settings#s=automation' },
+      {
+        kind: 'system',
+        level: 'warn',
+        title: '자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬',
+        body: POLICY_CHANGED_NOTE,
+        link: '/settings#s=automation',
+      },
     ]);
     expect(sent).toEqual([`[봇] 자동 병합 설정이 바뀜: 자동 병합 모드 관찰 → 켬\n${POLICY_CHANGED_NOTE}`]);
     d.close();
@@ -380,10 +420,16 @@ describe('관문을 약하게 만든 변경의 기록(mergePolicyLog)', () => {
     policy.projectsChanged([{ project: 'acme/shop', changes: ['개발 브랜치 (기본 브랜치) → develop'] }], 'detect');
     expect(a.policyAt()).not.toBeNull();
     expect([notices.length, sent.length]).toEqual([0, 0]);
-    policy.projectsChanged([{ project: 'acme/shop', changes: ['개발 브랜치 develop → main', '배포 브랜치로도 자동 병합 꺼짐 → 켬'] }], 'settings');
+    policy.projectsChanged(
+      [{ project: 'acme/shop', changes: ['개발 브랜치 develop → main', '배포 브랜치로도 자동 병합 꺼짐 → 켬'] }],
+      'settings',
+    );
     policy.projectsChanged([{ project: 'me/lib', changes: ['배포 브랜치 (자동) → release'] }], 'bundle');
     expect(notices.map((n) => [n.title, n.link])).toEqual([
-      ['자동 병합 설정이 바뀜: acme/shop 개발 브랜치 develop → main · 배포 브랜치로도 자동 병합 꺼짐 → 켬', '/settings#s=projects&p=acme%2Fshop'],
+      [
+        '자동 병합 설정이 바뀜: acme/shop 개발 브랜치 develop → main · 배포 브랜치로도 자동 병합 꺼짐 → 켬',
+        '/settings#s=projects&p=acme%2Fshop',
+      ],
       ['자동 병합 설정이 바뀜: 구성 묶음 가져오기 — me/lib 배포 브랜치 (자동) → release', '/settings#s=projects&p=me%2Flib'],
     ]);
     expect(sent).toHaveLength(2);

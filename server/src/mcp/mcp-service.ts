@@ -137,7 +137,9 @@ export class McpService {
       }
       if (refused > 0) {
         // 이름도 적지 않는다: 형식이 틀린 「이름」은 잘못 적어 넣은 비밀값일 수 있다
-        log.warn(`MCP 서버 '${s.name}' 의 자리표시자 ${refused}개는 허용되지 않아 값을 넘기지 않습니다(서버를 다시 저장하면 이유가 보입니다).`);
+        log.warn(
+          `MCP 서버 '${s.name}' 의 자리표시자 ${refused}개는 허용되지 않아 값을 넘기지 않습니다(서버를 다시 저장하면 이유가 보입니다).`,
+        );
       }
     }
     return out;

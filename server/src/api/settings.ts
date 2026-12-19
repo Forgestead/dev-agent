@@ -270,7 +270,13 @@ export interface IssueAutomationStats {
   readonly merged: { readonly auto: number; readonly humanButton: number; readonly humanGithub: number; readonly unexpected: number };
   /** 지금 병합 대기인 세션의 까닭(첫 구절로 묶음), 많은 순 10개 */
   readonly waiting: readonly { readonly reason: string; readonly count: number }[];
-  readonly reviews: { readonly rounds: number; readonly important: number; readonly other: number; readonly fixed: number; readonly rebutted: number };
+  readonly reviews: {
+    readonly rounds: number;
+    readonly important: number;
+    readonly other: number;
+    readonly fixed: number;
+    readonly rebutted: number;
+  };
   /**
    * 관찰 모드로 평가한 세션(첫 평가 `MergeGateView.first` 로 센다): 자동이었다면 병합 / 그중 사람이 실제로 병합함 / 자동이었다면 보류.
    * `held` 는 보류한 평가에서 걸린 항목 key(`MergeGateItemView.key`)별 수

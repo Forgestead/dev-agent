@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { type RunRequest, UsageLimitError } from '../src/agent/coding-agent.ts';
 import { openMemoryDatabase } from '../src/db/open.ts';
-import { KEY_AUTO_DESIGN, KEY_AUTO_REVIEW, issueAutomation } from '../src/issue/automation.ts';
+import { issueAutomation, KEY_AUTO_DESIGN, KEY_AUTO_REVIEW } from '../src/issue/automation.ts';
 import { Settings } from '../src/setting/settings.ts';
-import { DESIGN, type Harness, type HarnessOptions, harness, issue, result, SUMMARY } from './support/issue-harness.ts';
+import { DESIGN, type Harness, harness, type HarnessOptions, issue, result, SUMMARY } from './support/issue-harness.ts';
 
 /** PR 전 두 확인의 자동 통과(설계서 1-1): 설정과 상태 기계에서의 동작. */
 const PASS = result('## 판정\nPASS\n## 근거\n- 요구 사항을 충족한다');
@@ -88,7 +88,9 @@ describe('설계 확인 자동', () => {
     expect(design.wait).toBeNull();
     expect(design.text).toContain('## 브랜치 계획\nfix/1 ← develop 기준, PR → develop');
     expect(design.text).not.toContain("'작업 유형: refactor'");
-    expect(design.text).toContain('확인할 점이 없어 바로 수정을 시작합니다(설정 → 이슈 자동화). 멈추려면 http://localhost:8777/agent#s=1 에서 「중단」.');
+    expect(design.text).toContain(
+      '확인할 점이 없어 바로 수정을 시작합니다(설정 → 이슈 자동화). 멈추려면 http://localhost:8777/agent#s=1 에서 「중단」.',
+    );
     expect(h.sent.some((m) => m.text === '[이슈] 설계 확인 자동 — 코드 수정을 시작합니다. (수 분 소요)')).toBe(true);
     expect(h.log(1)).toContain('REPLY 자동 진행: 설계 확인 — 확인 필요 없음(설정 → 이슈 자동화)');
     expect(h.notifications.recent().find((n) => n.title.startsWith('설계안(자동 진행)'))!.level).toBe('info');
@@ -135,7 +137,13 @@ describe('설계 확인 자동', () => {
     // 1번이 끝나 자리가 난다
     await reply(h, '중단');
 
-    expect(states(h, 2)).toEqual(['NEW → PREPARING', 'PREPARING → READY', 'READY → FIXING', 'FIXING → VERIFYING', 'VERIFYING → REVIEW_WAIT']);
+    expect(states(h, 2)).toEqual([
+      'NEW → PREPARING',
+      'PREPARING → READY',
+      'READY → FIXING',
+      'FIXING → VERIFYING',
+      'VERIFYING → REVIEW_WAIT',
+    ]);
     expect(h.sent.some((m) => m.text.startsWith('[이슈] 설계안(자동 진행) acme/shop#2'))).toBe(true);
     expect(h.log(2)).toContain('INFO 선분석 결과 — 확인할 점이 없어 바로 수정합니다');
   });
@@ -258,7 +266,13 @@ describe('리뷰 확인 자동', () => {
     const h = setup();
     h.automation.setAutoReview(true);
     h.verifier.checks = [
-      { name: 'JSP 컴파일 1개', ok: true, skipped: true, output: 'JSP 컴파일 검사는 제공하지 않아 건너뜀 — 리뷰어가 코드로 확인', elapsedMs: 0 },
+      {
+        name: 'JSP 컴파일 1개',
+        ok: true,
+        skipped: true,
+        output: 'JSP 컴파일 검사는 제공하지 않아 건너뜀 — 리뷰어가 코드로 확인',
+        elapsedMs: 0,
+      },
       { name: '빌드: mvn compile', ok: true, skipped: true, output: '실행 불가(ENOENT) — 건너뜀', elapsedMs: 0 },
     ];
     await toDesignWait(h);
@@ -312,7 +326,9 @@ describe('리뷰 확인 자동', () => {
     h.agent.script.push(result(SUMMARY), PASS);
     h.service.injectReply('진행', 1, '주석도 고쳐 줘');
     await h.settle();
-    expect(h.log(1)).toContain('INFO 진행과 함께 온 코멘트 — 푸시 전에 반영합니다(수정·검증 뒤 통과·리뷰어 PASS 면 리뷰 확인 자동으로 바로 올림)');
+    expect(h.log(1)).toContain(
+      'INFO 진행과 함께 온 코멘트 — 푸시 전에 반영합니다(수정·검증 뒤 통과·리뷰어 PASS 면 리뷰 확인 자동으로 바로 올림)',
+    );
     expect(h.session(1).state).toBe('DONE');
     expect(h.github.pulls).toHaveLength(1);
   });

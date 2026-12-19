@@ -1,12 +1,13 @@
-import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
-import { isSecretKey } from '@forgestead/agent-core/platform/child-env.ts';
-import { isWindows } from '@forgestead/agent-core/platform/os.ts';
-import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ENV_FILE, ENV_TEMPLATE, ensureEnvFile } from '../src/boot/env-template.ts';
+import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
+import { isSecretKey } from '@forgestead/agent-core/platform/child-env.ts';
+import { isWindows } from '@forgestead/agent-core/platform/os.ts';
+import { afterAll, describe, expect, test } from 'bun:test';
+
+import { ensureEnvFile, ENV_FILE, ENV_TEMPLATE } from '../src/boot/env-template.ts';
 import { findLegacyKeys, legacyHints } from '../src/boot/legacy-env.ts';
 import { DEFAULT_PORT, loadConfig } from '../src/config/config.ts';
 import { openMemoryDatabase } from '../src/db/open.ts';

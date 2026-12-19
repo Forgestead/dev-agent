@@ -1,3 +1,7 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { makeShutdown } from '@forgestead/agent-core/boot/shutdown.ts';
 import { exitOnUnhandled, listenOrExit, openOrExit } from '@forgestead/agent-core/boot/startup.ts';
 import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
@@ -5,20 +9,17 @@ import { embeddedStatic } from '@forgestead/agent-core/http/embedded-static.ts';
 import { fileLogPath, log, startFileLog, stopFileLog } from '@forgestead/agent-core/log.ts';
 import { type AnnounceHandle, announcePlatform } from '@forgestead/agent-core/platform/peers.ts';
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { ENV_FILE, ensureEnvFile } from './boot/env-template.ts';
+import { ensureEnvFile, ENV_FILE } from './boot/env-template.ts';
 import { findLegacyKeys, legacyHints } from './boot/legacy-env.ts';
 import { createServices } from './boot/services.ts';
 import { loadConfig } from './config/config.ts';
 import { devSelf } from './config/peers.ts';
 import { openDatabase } from './db/open.ts';
 import { createHandler } from './http/app.ts';
+import { systemRoutes } from './http/system-routes.ts';
 import { runImport } from './importer/cli.ts';
 import { devProgram } from './maintain/program.ts';
-import { systemRoutes } from './http/system-routes.ts';
 
 /**
  * 진입점. 작업 디렉터리(홈)는 실행한 현재 디렉터리다. 로그는 표준 출력과 홈의 `logs/dev-agent.log`(`log.ts`)에 남긴다.
@@ -83,7 +84,11 @@ async function main(): Promise<void> {
     (code) => process.exit(code),
   );
   // 재시작·종료 API: 정리한 뒤 종료 코드로 끝낸다(10 이면 감시자가 다시 띄운다)
-  const system = systemRoutes({ supervised: supervised(live.runMode), busy: () => services.status.busy(), exit: (code) => void shutdown(code) });
+  const system = systemRoutes({
+    supervised: supervised(live.runMode),
+    busy: () => services.status.busy(),
+    exit: (code) => void shutdown(code),
+  });
   listener.serve(createHandler(live, { status: services.status, routes: [...services.routes, system] }));
   // 요청을 받기 시작했으니 알린다(research·video 의 전환 메뉴가 이 포트를 부른다). 바로 돌아오고 던지지 않는다.
   // 정리 단계를 거치지 않고 끝나도(처리되지 않은 오류) 지운다 — close() 는 동기이고 여러 번 불러도 된다
@@ -129,7 +134,9 @@ async function selfCheck(port: number): Promise<boolean> {
     const type = home.headers.get('content-type') ?? '';
     const page = await home.text();
     if (!home.ok || !type.startsWith('text/html') || !page.includes('id="root"')) {
-      log.error(`첫 화면이 뜨지 않습니다(${home.status} ${type}). 화면 앱을 넣지 않은 빌드이거나(web 에서 bun run build) 화면 폴더를 찾지 못했습니다.`);
+      log.error(
+        `첫 화면이 뜨지 않습니다(${home.status} ${type}). 화면 앱을 넣지 않은 빌드이거나(web 에서 bun run build) 화면 폴더를 찾지 못했습니다.`,
+      );
       return false;
     }
     console.log(`화면: ${new URL(home.url).pathname} (${page.length}자)`);

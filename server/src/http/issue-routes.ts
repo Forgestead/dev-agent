@@ -8,8 +8,8 @@ import type { ActionResult, IssueEventView } from '../api/common.ts';
 import type { ProjectList, RepoListResult, ResultText, SetProjectsResult } from '../api/settings.ts';
 import type { IssueAgentService } from '../issue/agent-service.ts';
 import type { IssueEventBus } from '../issue/event-bus.ts';
-import { sessionView } from '../issue/session-store.ts';
 import { sessionRef } from '../issue/session.ts';
+import { sessionView } from '../issue/session-store.ts';
 import type { LimitInfo } from '../usage/usage-log.ts';
 
 export interface IssueRouteDeps {
@@ -77,7 +77,9 @@ export function issueRoutes(deps: IssueRouteDeps): (app: Hono) => void {
 
     app.get('/api/agent/sessions/:id/events', async (c) => {
       const params = await Params.of(c.req.raw);
-      return c.json(service.events(pathId(c.req.param('id')), params.int('afterId', 0), params.int('limit', 1000)) satisfies readonly IssueEventView[]);
+      return c.json(
+        service.events(pathId(c.req.param('id')), params.int('afterId', 0), params.int('limit', 1000)) satisfies readonly IssueEventView[],
+      );
     });
 
     /** 이벤트 한 건 전체(본문 포함) — 목록은 본문 없이 내려가고 눌렀을 때 조회한다. */
@@ -94,7 +96,9 @@ export function issueRoutes(deps: IssueRouteDeps): (app: Hono) => void {
     });
 
     /** 특정 세션 중단(선분석·대기열 포함). */
-    app.post('/api/agent/sessions/:id/abort', async (c) => c.json({ result: await service.abortSession(pathId(c.req.param('id'))) } satisfies ResultText));
+    app.post('/api/agent/sessions/:id/abort', async (c) =>
+      c.json({ result: await service.abortSession(pathId(c.req.param('id'))) } satisfies ResultText),
+    );
 
     /** 실시간 이벤트(SSE). 모든 세션의 이벤트를 보내고 화면이 sessionId 로 거른다. */
     app.get('/api/agent/stream', () =>
@@ -117,20 +121,28 @@ export function issueRoutes(deps: IssueRouteDeps): (app: Hono) => void {
     );
 
     /** 이슈 에이전트 명령(메신저 `이슈 …` 와 같다). 예: cmd=상태 / cmd=owner/repo#12 / cmd=중단 */
-    app.post('/api/issues-command', async (c) => c.json({ result: await service.command((await Params.of(c.req.raw)).required('cmd')) } satisfies ResultText));
+    app.post('/api/issues-command', async (c) =>
+      c.json({ result: await service.command((await Params.of(c.req.raw)).required('cmd')) } satisfies ResultText),
+    );
 
     /** 대상 프로젝트 목록(항목마다 GitHub 조회 결과). */
     app.get('/api/issues-projects', async (c) =>
       c.json({ enabled: service.enabled(), projects: service.enabled() ? await service.projects.projectList() : [] } satisfies ProjectList),
     );
 
-    app.post('/api/issues-projects/add', async (c) => c.json({ result: await service.projects.addProject((await Params.of(c.req.raw)).required('path')) } satisfies ResultText));
+    app.post('/api/issues-projects/add', async (c) =>
+      c.json({ result: await service.projects.addProject((await Params.of(c.req.raw)).required('path')) } satisfies ResultText),
+    );
 
     /** 토큰의 내 GitHub 저장소 목록(화면 「GitHub에서 고르기」가 창을 열 때만 부른다). 실패해도 200 에 ok=false + reason. */
-    app.get('/api/issues-repos', async (c) => c.json((await service.projects.repoList((await Params.of(c.req.raw)).bool('refresh', false))) satisfies RepoListResult));
+    app.get('/api/issues-repos', async (c) =>
+      c.json((await service.projects.repoList((await Params.of(c.req.raw)).bool('refresh', false))) satisfies RepoListResult),
+    );
 
     /** 대상 프로젝트를 보낸 묶음(path 여러 개, 0개 허용)으로 한 번에 저장한다. */
-    app.post('/api/issues-projects/set', async (c) => c.json((await service.projects.setProjects((await Params.of(c.req.raw)).all('path'))) satisfies SetProjectsResult));
+    app.post('/api/issues-projects/set', async (c) =>
+      c.json((await service.projects.setProjects((await Params.of(c.req.raw)).all('path'))) satisfies SetProjectsResult),
+    );
 
     app.post('/api/issues-projects/remove', async (c) =>
       c.json({ result: await service.projects.removeProject((await Params.of(c.req.raw)).required('path')) } satisfies ResultText),
@@ -142,7 +154,9 @@ export function issueRoutes(deps: IssueRouteDeps): (app: Hono) => void {
      */
     app.post('/api/issues-reply', async (c) => {
       const params = await Params.of(c.req.raw);
-      return c.json({ result: service.injectReply(params.required('text'), params.optionalInt('sessionId'), params.text('note')) } satisfies ResultText);
+      return c.json({
+        result: service.injectReply(params.required('text'), params.optionalInt('sessionId'), params.text('note')),
+      } satisfies ResultText);
     });
 
     /**
@@ -160,7 +174,9 @@ export function issueRoutes(deps: IssueRouteDeps): (app: Hono) => void {
     });
 
     /** 대상 프로젝트 또는 내 저장소의 열린 이슈(최근 갱신 순 50건) + 세션 상태. */
-    app.get('/api/issues-list', async (c) => c.json((await service.openIssueList((await Params.of(c.req.raw)).required('project'))) satisfies OpenIssueList));
+    app.get('/api/issues-list', async (c) =>
+      c.json((await service.openIssueList((await Params.of(c.req.raw)).required('project'))) satisfies OpenIssueList),
+    );
 
     /** 이슈 목록의 시작·다시 시작. 검사를 모두 통과한 뒤에만 대상 프로젝트에 추가하고 시작한다. */
     app.post('/api/issues-start', async (c) => {
@@ -172,7 +188,12 @@ export function issueRoutes(deps: IssueRouteDeps): (app: Hono) => void {
     app.post('/api/issues-create', async (c) => {
       const params = await Params.of(c.req.raw);
       return c.json(
-        (await service.createIssue(params.required('project'), params.required('title'), params.text('description') ?? '', params.bool('start', true))) satisfies CreateIssueResult,
+        (await service.createIssue(
+          params.required('project'),
+          params.required('title'),
+          params.text('description') ?? '',
+          params.bool('start', true),
+        )) satisfies CreateIssueResult,
       );
     });
   };

@@ -1,4 +1,4 @@
-import { type TelegramConfig, isSafeApiUrl } from '../../config/telegram.ts';
+import { isSafeApiUrl, type TelegramConfig } from '../../config/telegram.ts';
 import { type TelegramApi, TelegramApiError } from './api.ts';
 
 /** 실패 글에 싣는 Telegram description 의 최대 글자 수. */

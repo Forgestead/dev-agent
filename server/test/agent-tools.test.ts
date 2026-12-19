@@ -1,11 +1,11 @@
-import { SECRET_READS as CORE_SECRET_READS } from '@forgestead/agent-core/claude/denied-tools.ts';
-import { describeTool, firstLines, parseResult, resultText } from '@forgestead/agent-core/claude/stream.ts';
-import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import type { Stage } from '../src/agent/coding-agent.ts';
+import { SECRET_READS as CORE_SECRET_READS } from '@forgestead/agent-core/claude/denied-tools.ts';
+import { describeTool, firstLines, parseResult, resultText } from '@forgestead/agent-core/claude/stream.ts';
+import { describe, expect, test } from 'bun:test';
+
 import {
   allowList,
   askFreeFileTools,
@@ -14,23 +14,24 @@ import {
   dirRules,
   disallowedTools,
   EDIT_TOOLS,
+  explicitRuleRoots,
   fileCallInScope,
   fileToolPaths,
   FORGESTEAD_HOME_READ,
   forgesteadReads,
   HOME_SECRET_READS,
   insideDirs,
-  explicitRuleRoots,
-  scopeGuardDecision,
   ownToolResult,
   permissionMode,
   READ_FILE_TOOLS,
   REVIEW_TOOLS,
   scopeFileTools,
+  scopeGuardDecision,
   skillStageKey,
   stageNote,
   WRITE_FILE_TOOLS,
 } from '../src/agent/claude/tools.ts';
+import type { Stage } from '../src/agent/coding-agent.ts';
 
 const STAGES: readonly Stage[] = ['ANALYZE', 'FIX', 'VERIFY', 'REVIEW'];
 const deny = (stage: Stage, maintain: boolean) => disallowedTools(stage, maintain, true, true);
@@ -145,7 +146,11 @@ describe('result 읽기', () => {
   });
 
   test('subtype 이 success 여도 is_error 면 오류다(모델 오류가 이렇게 온다)', () => {
-    const r = parseResult({ type: 'result', subtype: 'success', is_error: true, result: "There's an issue with the selected model (x)." }, 0, 0);
+    const r = parseResult(
+      { type: 'result', subtype: 'success', is_error: true, result: "There's an issue with the selected model (x)." },
+      0,
+      0,
+    );
     expect(r.error).toBe(true);
     expect(r.text).toContain('issue with the selected model');
   });
@@ -211,12 +216,21 @@ describe('금지 목록', () => {
 
   test('플랫폼 관리는 권한을 넓히는 API 만 막는다', () => {
     const d = deny('FIX', true);
-    for (const api of ['api/mcp-servers', 'api/agent-subagents', 'api/agent-teams', 'api/agent-models', 'api/issues-projects', 'api/issues-repos']) {
+    for (const api of [
+      'api/mcp-servers',
+      'api/agent-subagents',
+      'api/agent-teams',
+      'api/agent-models',
+      'api/issues-projects',
+      'api/issues-repos',
+    ]) {
       expect(d).toContain(`Bash(curl *${api}*)`);
     }
     expect(d.filter((p) => p.includes('api/skills') || p.includes('api/system/status'))).toEqual([]);
     // 구성 묶음 가져오기는 위의 것들을 한꺼번에 바꾼다(MCP 서버 등록·서브/팀 에이전트·모델·대상 프로젝트)
-    expect('curl -s -X POST http://127.0.0.1:8777/api/bundle/import --data @b.json').toContain(needle(d.find((p) => p.includes('api/bundle'))!));
+    expect('curl -s -X POST http://127.0.0.1:8777/api/bundle/import --data @b.json').toContain(
+      needle(d.find((p) => p.includes('api/bundle'))!),
+    );
   });
 
   test('플랫폼 관리는 프로젝트 설정·이슈 자동화도 바꾸지 못한다(3.4.0)', () => {
@@ -278,7 +292,15 @@ describe('금지 목록', () => {
     const d = deny('FIX', true);
     expect(d).not.toContain('Bash(curl:*)');
     expect(d).not.toContain('Bash(wget:*)');
-    for (const api of ['api/maintain', 'api/system/restart', 'api/system/shutdown', 'api/system/import', 'api/issues-reply', 'api/issues-create', 'api/issues-command']) {
+    for (const api of [
+      'api/maintain',
+      'api/system/restart',
+      'api/system/shutdown',
+      'api/system/import',
+      'api/issues-reply',
+      'api/issues-create',
+      'api/issues-command',
+    ]) {
       expect(d).toContain(`Bash(curl *${api}*)`);
     }
   });
@@ -313,7 +335,15 @@ describe('금지 목록', () => {
     for (const stage of STAGES) {
       for (const maintain of [false, true]) {
         expect(deny(stage, maintain)).toEqual(
-          expect.arrayContaining(['CronCreate', 'RemoteTrigger', 'ScheduleWakeup', 'PushNotification', 'PublishPlugin', 'EnterWorktree', 'AskUserQuestion']),
+          expect.arrayContaining([
+            'CronCreate',
+            'RemoteTrigger',
+            'ScheduleWakeup',
+            'PushNotification',
+            'PublishPlugin',
+            'EnterWorktree',
+            'AskUserQuestion',
+          ]),
         );
       }
     }
@@ -333,9 +363,20 @@ describe('PR 리뷰(REVIEW) 단계', () => {
     const d = deny('REVIEW', false);
     expect(d).toEqual(expect.arrayContaining([...EDIT_TOOLS]));
     expect(d).toEqual(
-      expect.arrayContaining(['WebFetch', 'WebSearch', 'Bash(gh:*)', 'Bash(git push:*)', 'Bash(git fetch:*)', 'Bash(git pull:*)', 'Bash(curl:*)', 'Bash(wget:*)']),
+      expect.arrayContaining([
+        'WebFetch',
+        'WebSearch',
+        'Bash(gh:*)',
+        'Bash(git push:*)',
+        'Bash(git fetch:*)',
+        'Bash(git pull:*)',
+        'Bash(curl:*)',
+        'Bash(wget:*)',
+      ]),
     );
-    expect(d).toEqual(expect.arrayContaining(['PowerShell', 'Read(**/.env)', 'Bash(cat *.env)', 'CronCreate', 'EnterWorktree', 'AskUserQuestion']));
+    expect(d).toEqual(
+      expect.arrayContaining(['PowerShell', 'Read(**/.env)', 'Bash(cat *.env)', 'CronCreate', 'EnterWorktree', 'AskUserQuestion']),
+    );
     // 다른 읽기 전용 단계에는 리뷰만의 금지가 붙지 않는다
     expect(deny('VERIFY', false)).not.toContain('WebFetch');
     expect(deny('ANALYZE', false)).not.toContain('Bash(git fetch:*)');
@@ -403,7 +444,14 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     for (const stage of STAGES) {
       for (const maintain of [false, true]) {
         const d = deny(stage, maintain);
-        expect(d).toEqual(expect.arrayContaining([...HOME_SECRET_READS, FORGESTEAD_HOME_READ, 'Bash(git diff --no-index:*)', 'Bash(git diff * --no-index*)']));
+        expect(d).toEqual(
+          expect.arrayContaining([
+            ...HOME_SECRET_READS,
+            FORGESTEAD_HOME_READ,
+            'Bash(git diff --no-index:*)',
+            'Bash(git diff * --no-index*)',
+          ]),
+        );
       }
     }
   });
@@ -412,7 +460,12 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     // Claude Code 의 Bash 규칙: `Bash(접두:*)` 는 접두, 그 밖의 `*` 는 아무 글자열(공백 포함)
     const rx = (rule: string) => {
       const body = rule.slice(5, -1);
-      const src = body.endsWith(':*') ? `${body.slice(0, -2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*` : body.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+      const src = body.endsWith(':*')
+        ? `${body.slice(0, -2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*`
+        : body
+            .split('*')
+            .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+            .join('.*');
       return new RegExp(`^${src}$`);
     };
     const bash = deny('REVIEW', false).filter((t) => t.startsWith('Bash(git '));
@@ -430,7 +483,13 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     ]) {
       expect(blocked(command), command).toBe(true);
     }
-    for (const command of ['git diff HEAD~1', 'git diff abc...HEAD -- src', 'git blame a.txt', 'git log --oneline -5', 'git show HEAD:a.txt']) {
+    for (const command of [
+      'git diff HEAD~1',
+      'git diff abc...HEAD -- src',
+      'git blame a.txt',
+      'git log --oneline -5',
+      'git show HEAD:a.txt',
+    ]) {
       expect(blocked(command), command).toBe(false);
     }
     // 모든 세션에 같은 금지
@@ -442,7 +501,9 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
   test('작업 폴더 안의 `.claude/settings.local.json` 은 어느 세션도 쓰지 못한다(PR #46 검수)', () => {
     for (const stage of STAGES) {
       for (const maintain of [false, true]) {
-        expect(deny(stage, maintain)).toEqual(expect.arrayContaining(['Edit(**/.claude/settings.local.json)', 'Write(**/.claude/settings.local.json)']));
+        expect(deny(stage, maintain)).toEqual(
+          expect.arrayContaining(['Edit(**/.claude/settings.local.json)', 'Write(**/.claude/settings.local.json)']),
+        );
       }
     }
     // 올라가는 settings.json 은 막지 않는다(PR diff 에 보이고 리뷰 설정 파일 가드가 사람에게 넘긴다)
@@ -456,7 +517,9 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
     // 이 OS 의 절대 경로 꼴(Windows 는 //c/…)
     expect(d).toContain(`Read(${denyDirRules(runDir)[0]})`);
     // 비우면 홈 아래만
-    expect(disallowedTools('FIX', false, true, true, { runDir: null }).filter((t) => t.startsWith('Read(//') && !t.includes('.env'))).toEqual([]);
+    expect(
+      disallowedTools('FIX', false, true, true, { runDir: null }).filter((t) => t.startsWith('Read(//') && !t.includes('.env')),
+    ).toEqual([]);
   });
 
   test('알림 폴더 경로에 문법 글자가 있어도 금지가 빠지지 않는다(PR #46 리뷰)', () => {
@@ -465,7 +528,10 @@ describe('모든 세션의 읽기 금지(3.8.2)', () => {
       // 홈 아래 금지 + 그 폴더의 절대 경로 금지가 적어도 하나
       expect(reads[0]).toBe(FORGESTEAD_HOME_READ);
       expect(reads.length, runDir).toBeGreaterThan(1);
-      expect(reads.slice(1).every((r) => r.startsWith('Read(//') && r.endsWith('/**)')), runDir).toBe(true);
+      expect(
+        reads.slice(1).every((r) => r.startsWith('Read(//') && r.endsWith('/**)')),
+        runDir,
+      ).toBe(true);
       for (const stage of STAGES) {
         expect(disallowedTools(stage, false, true, true, { runDir })).toEqual(expect.arrayContaining(reads));
       }
@@ -485,7 +551,12 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
       'mcp__db',
       'WebFetch',
     ]);
-    expect(scopeFileTools(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])).toEqual(['Edit(./**)', 'Write(./**)', 'MultiEdit(./**)', 'NotebookEdit(./**)']);
+    expect(scopeFileTools(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])).toEqual([
+      'Edit(./**)',
+      'Write(./**)',
+      'MultiEdit(./**)',
+      'NotebookEdit(./**)',
+    ]);
     expect(scopeFileTools(null)).toEqual([]);
   });
 
@@ -494,7 +565,17 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
     const tmp = resolve('/work/maintain-tmp');
     const [r, t] = [dirRules(ref)[0]!, dirRules(tmp)[0]!];
     const out = scopeFileTools(['Read', 'Grep', 'Write', 'Bash(git log:*)'], { readDirs: [ref], writeDirs: [tmp] });
-    expect(out).toEqual(['Read(./**)', `Read(${r})`, `Read(${t})`, 'Grep(./**)', `Grep(${r})`, `Grep(${t})`, 'Write(./**)', `Write(${t})`, 'Bash(git log:*)']);
+    expect(out).toEqual([
+      'Read(./**)',
+      `Read(${r})`,
+      `Read(${t})`,
+      'Grep(./**)',
+      `Grep(${r})`,
+      `Grep(${t})`,
+      'Write(./**)',
+      `Write(${t})`,
+      'Bash(git log:*)',
+    ]);
     // 참고 저장소에는 쓰지 못한다
     expect(out).not.toContain(`Write(${r})`);
   });
@@ -529,7 +610,10 @@ describe('파일 도구를 작업 폴더 안으로 묶기(3.8.2)', () => {
     expect(denyDirRules('/x/a*b?c', false)).toEqual(['//x/a\\*b\\?c/**', '//x/a?b?c/**']);
     // POSIX 이름 안의 역슬래시
     expect(denyDirRules('/x/a\\b', false)).toEqual(['//x/a\\\\b/**', '//x/a?b/**']);
-    expect(denyDirRules('C:\\Users\\kim\\fs [shared]\\run', true)).toEqual(['//c/Users/kim/fs \\[shared\\]/run/**', '//c/Users/kim/fs ?shared?/run/**']);
+    expect(denyDirRules('C:\\Users\\kim\\fs [shared]\\run', true)).toEqual([
+      '//c/Users/kim/fs \\[shared\\]/run/**',
+      '//c/Users/kim/fs ?shared?/run/**',
+    ]);
     // 어떤 꼴로도 비지 않는다 — 만들 수 없는 것은 절대 경로가 아닌 것과 네트워크 경로뿐(경고를 남긴다)
     for (const dir of ['/x/(a)', '/x/{b}', '/x/!c', '/x/*', '/x/[', '/x/]', '/x/?']) {
       expect(denyDirRules(dir, false).length, dir).toBeGreaterThan(0);
@@ -678,7 +762,10 @@ describe('범위 지킴 훅의 판단(3.8.2, PR #46 검수)', () => {
 
   test('설정에 일부러 적은 경로 규칙의 자리(고정된 앞부분)', () => {
     expect(
-      explicitRuleRoots(['Read(//opt/docs/**)', 'Write(//tmp/out/**)', 'Read(./src/**)', 'Read(/src/**)', 'Read', 'Bash(git log:*)', 'Read(!x)', 'mcp__a'], false),
+      explicitRuleRoots(
+        ['Read(//opt/docs/**)', 'Write(//tmp/out/**)', 'Read(./src/**)', 'Read(/src/**)', 'Read', 'Bash(git log:*)', 'Read(!x)', 'mcp__a'],
+        false,
+      ),
     ).toEqual({ readDirs: ['/opt/docs'], writeDirs: ['/tmp/out'] });
     // `~/` 는 이 PC 의 홈 아래(이 OS 의 경로 꼴)
     expect(explicitRuleRoots(['Grep(~/notes/*.md)']).readDirs).toEqual([join(homedir(), 'notes')]);

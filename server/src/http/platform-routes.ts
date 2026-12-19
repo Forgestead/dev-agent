@@ -24,7 +24,11 @@ export const NO_MESSENGER_STATUS: MessengerStatus = {
     details: {},
   }),
   selfTest: () =>
-    Promise.resolve({ ok: false, message: '메신저가 연결돼 있지 않습니다(PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 지정)', elapsedMs: 0 }),
+    Promise.resolve({
+      ok: false,
+      message: '메신저가 연결돼 있지 않습니다(PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 지정)',
+      elapsedMs: 0,
+    }),
 };
 
 export interface PlatformRoutesDeps {
@@ -63,7 +67,14 @@ export function platformRoutes(d: PlatformRoutesDeps): (app: Hono) => void {
       };
       return c.json({
         ports: [
-          entry('messenger', '메신저', '자기 대화 수신 · 알림·답 전송', 'PLATFORM_MESSENGER', d.messenger.health(), '자기방에 테스트 메시지 전송'),
+          entry(
+            'messenger',
+            '메신저',
+            '자기 대화 수신 · 알림·답 전송',
+            'PLATFORM_MESSENGER',
+            d.messenger.health(),
+            '자기방에 테스트 메시지 전송',
+          ),
           entry('agent', '코딩 에이전트', '이슈 분석 · 수정 · 검증, 질의', null, agentHealth, 'CLI 실행 확인(토큰 없음)'),
         ],
         // 예전 형식(이름만)도 유지

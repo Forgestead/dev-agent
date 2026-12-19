@@ -79,7 +79,9 @@ export function detectCodeReview(messages: readonly StreamMessage[], context: De
   const call = calls[0]!;
   const range = `${context.base}...HEAD`;
   if (call.input.args !== `${context.level} ${range}`) {
-    return fail(`/code-review 의 인자가 다릅니다: ${short(typeof call.input.args === 'string' ? call.input.args : JSON.stringify(call.input.args ?? null), 80)}`);
+    return fail(
+      `/code-review 의 인자가 다릅니다: ${short(typeof call.input.args === 'string' ? call.input.args : JSON.stringify(call.input.args ?? null), 80)}`,
+    );
   }
 
   // 3
@@ -91,7 +93,13 @@ export function detectCodeReview(messages: readonly StreamMessage[], context: De
   if (answer.isError || typeof forked === 'string') {
     return fail(`/code-review 가 오류로 끝났습니다: ${short(typeof forked === 'string' ? forked : answer.text, 160)}`);
   }
-  if (!isRecord(forked) || forked.success !== true || forked.commandName !== SKILL || forked.status !== 'forked' || typeof forked.result !== 'string') {
+  if (
+    !isRecord(forked) ||
+    forked.success !== true ||
+    forked.commandName !== SKILL ||
+    forked.status !== 'forked' ||
+    typeof forked.result !== 'string'
+  ) {
     return fail('/code-review 의 결과 모양이 다릅니다(포크 실행이 아님)');
   }
   const raw = forked.result;
@@ -116,7 +124,16 @@ export function detectCodeReview(messages: readonly StreamMessage[], context: De
   if (findings === null) {
     return fail('리뷰 결과를 읽지 못했습니다', raw);
   }
-  return { engine: 'code-review', ran: true, why: null, raw, findings, capped: isCapped(findings.length, 'code-review', context.level), denials, toolErrors };
+  return {
+    engine: 'code-review',
+    ran: true,
+    why: null,
+    raw,
+    findings,
+    capped: isCapped(findings.length, 'code-review', context.level),
+    denials,
+    toolErrors,
+  };
 }
 
 /**

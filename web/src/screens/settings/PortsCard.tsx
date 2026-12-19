@@ -100,7 +100,8 @@ export function PortsCard({ reload }: { readonly reload: number }) {
         <span className="ic">
           <Branch />
         </span>
-        연동<span className="sp" />
+        연동
+        <span className="sp" />
         <span className="hint" id="platSummary">
           {ports === null || ports === 'failed' ? '' : bad ? `${list.length - bad}/${list.length} 정상` : `${list.length}개 모두 정상`}
         </span>
@@ -127,7 +128,14 @@ export function PortsCard({ reload }: { readonly reload: number }) {
                     {x.provider}
                   </span>
                   <span className="sp" style={{ flex: 1 }} />
-                  <button type="button" className="btn sm" id={`platBtn-${x.port}`} title={x.testHint} disabled={testing.has(x.port)} onClick={() => void test(x.port)}>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    id={`platBtn-${x.port}`}
+                    title={x.testHint}
+                    disabled={testing.has(x.port)}
+                    onClick={() => void test(x.port)}
+                  >
                     {testing.has(x.port) ? '확인 중…' : '테스트'}
                   </button>
                 </div>
@@ -154,7 +162,8 @@ export function PortsCard({ reload }: { readonly reload: number }) {
         )}
       </div>
       <div className="hint" style={{ marginTop: 8 }}>
-        메신저와 LLM 은 포트(인터페이스) 뒤의 구현체로 연결됩니다. 구현체 전환은 <code>.env</code> 의 <code>PLATFORM_*</code> 값을 바꾸고 재시작합니다. 테스트 버튼은 실제 호출로 연결을 확인합니다.
+        메신저와 LLM 은 포트(인터페이스) 뒤의 구현체로 연결됩니다. 구현체 전환은 <code>.env</code> 의 <code>PLATFORM_*</code> 값을 바꾸고
+        재시작합니다. 테스트 버튼은 실제 호출로 연결을 확인합니다.
       </div>
     </section>
   );

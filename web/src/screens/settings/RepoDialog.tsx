@@ -79,7 +79,10 @@ export function RepoDialog({ open, onClose }: { readonly open: boolean; readonly
       }
     } else {
       const reason = rr.status === 'fulfilled' && !rr.value.ok ? rr.value.reason : '';
-      status = { kind: 'err', text: `${reason || '저장소 목록을 불러오지 못했습니다. 잠시 뒤 「새로고침」을 눌러 주세요.'} 직접 입력은 그대로 쓸 수 있습니다.` };
+      status = {
+        kind: 'err',
+        text: `${reason || '저장소 목록을 불러오지 못했습니다. 잠시 뒤 「새로고침」을 눌러 주세요.'} 직접 입력은 그대로 쓸 수 있습니다.`,
+      };
     }
     const inList = new Set((repos ?? []).map((r) => r.path.toLowerCase()));
     const cur = new Set(current.map((p) => p.toLowerCase()));
@@ -132,7 +135,11 @@ export function RepoDialog({ open, onClose }: { readonly open: boolean; readonly
     try {
       const r = await api.projects.set(paths);
       if (r.ok === false) {
-        setMsg({ text: typeof r.result === 'string' && r.result ? r.result : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', kind: 'err', rejected: [] });
+        setMsg({
+          text: typeof r.result === 'string' && r.result ? r.result : '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+          kind: 'err',
+          rejected: [],
+        });
         return;
       }
       const rej = Array.isArray(r.rejected) ? r.rejected : [];
@@ -157,7 +164,12 @@ export function RepoDialog({ open, onClose }: { readonly open: boolean; readonly
     const disabled = r !== null && r.archived && !(loaded?.initial.has(path) ?? false);
     const url = r !== null && typeof r.webUrl === 'string' && r.webUrl.startsWith(GH_URL_PREFIX) ? r.webUrl : '';
     return (
-      <label key={path} className={`rp-row${disabled ? ' off' : ''}`} data-n={path.toLowerCase()} hidden={q !== '' && !path.toLowerCase().includes(q)}>
+      <label
+        key={path}
+        className={`rp-row${disabled ? ' off' : ''}`}
+        data-n={path.toLowerCase()}
+        hidden={q !== '' && !path.toLowerCase().includes(q)}
+      >
         <input
           type="checkbox"
           data-p={path}
@@ -254,13 +266,21 @@ export function RepoDialog({ open, onClose }: { readonly open: boolean; readonly
         </div>
         <div className="rp-bar">
           <span className={`hint${over ? ' over' : ''}`} id="rpCount">
-            {over ? `${paths.length}개 선택 — 최대 ${max}개까지 저장할 수 있습니다. 체크를 줄여 주세요.` : `${paths.length}개 선택 (최대 ${max}개)`}
+            {over
+              ? `${paths.length}개 선택 — 최대 ${max}개까지 저장할 수 있습니다. 체크를 줄여 주세요.`
+              : `${paths.length}개 선택 (최대 ${max}개)`}
           </span>
           <div className="bc-btns">
             <button type="button" className="btn" onClick={cancel}>
               취소
             </button>
-            <button type="button" className="btn primary" id="rpSave" disabled={over || block !== '' || saving || loaded === null} onClick={() => void save()}>
+            <button
+              type="button"
+              className="btn primary"
+              id="rpSave"
+              disabled={over || block !== '' || saving || loaded === null}
+              onClick={() => void save()}
+            >
               {saving ? '저장 중…' : '저장'}
             </button>
           </div>

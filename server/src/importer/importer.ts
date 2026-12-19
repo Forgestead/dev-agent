@@ -75,7 +75,11 @@ export const DEFAULT_BATCH = 500;
  *
  * 원본 읽기는 `await` 하므로 그동안 이 연결로 다른 쓰기가 끼어들면 안 된다 — 앱이 돌지 않을 때(명령줄 `--import`)만 부른다.
  */
-export async function importInto(database: Pick<AppDatabase, 'sqlite'>, source: ImportSource, options: ImportOptions = {}): Promise<ImportReport> {
+export async function importInto(
+  database: Pick<AppDatabase, 'sqlite'>,
+  source: ImportSource,
+  options: ImportOptions = {},
+): Promise<ImportReport> {
   const sqlite = database.sqlite;
   const batch = options.batchSize ?? DEFAULT_BATCH;
 
@@ -229,7 +233,11 @@ async function carrySequence(database: Pick<AppDatabase, 'sqlite'>, source: Impo
   }
   const sqlite = database.sqlite;
   // 행을 넣으면 SQLite 가 가장 큰 id 로 이미 적어 둔다 — 원본 순번이 더 크면 올린다
-  const current = withStatement(sqlite, 'SELECT seq FROM sqlite_sequence WHERE name = ?', (s) => (s.get(table.name) as { seq: number } | null)?.seq);
+  const current = withStatement(
+    sqlite,
+    'SELECT seq FROM sqlite_sequence WHERE name = ?',
+    (s) => (s.get(table.name) as { seq: number } | null)?.seq,
+  );
   if (current === undefined) {
     sqlite.run('INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)', [table.name, last]);
   } else if (current < last) {

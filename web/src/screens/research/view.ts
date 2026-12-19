@@ -9,7 +9,13 @@ export { shortEntry };
  * 리서치 화면의 계산(순수 함수 — 시험한다). 옛 `research.html` 의 같은 이름 함수와 같은 규칙.
  */
 
-export const STATE_KO: Readonly<Record<string, string>> = { NEW: '대기열', RUNNING: '조사 중', DONE: '완료', FAILED: '실패', ABORTED: '중단' };
+export const STATE_KO: Readonly<Record<string, string>> = {
+  NEW: '대기열',
+  RUNNING: '조사 중',
+  DONE: '완료',
+  FAILED: '실패',
+  ABORTED: '중단',
+};
 export const STATE_CLS: Readonly<Record<string, string>> = { NEW: 'wait', RUNNING: 'run', DONE: 'ok', FAILED: 'err', ABORTED: 'err' };
 /** 2차 검증 결과: [배지 색, 이름, 설명] */
 export const VERIFY: Readonly<Record<string, readonly [string, string, string]>> = {
@@ -19,7 +25,16 @@ export const VERIFY: Readonly<Record<string, readonly [string, string, string]>>
   SKIPPED: ['gray', '검증 생략', '검증을 실행하지 못했거나 판정을 읽지 못했습니다'],
 };
 /** 활동 로그 줄 머리의 기호 */
-export const ICON: Readonly<Record<string, string>> = { STATE: '⇢', INFO: 'ℹ', CLAUDE: '✦', TOOL: '›', TOOL_RESULT: '↳', TEXT: '…', GIT: '⎇', ERROR: '✖' };
+export const ICON: Readonly<Record<string, string>> = {
+  STATE: '⇢',
+  INFO: 'ℹ',
+  CLAUDE: '✦',
+  TOOL: '›',
+  TOOL_RESULT: '↳',
+  TEXT: '…',
+  GIT: '⎇',
+  ERROR: '✖',
+};
 
 export const isActive = (st: string | null | undefined): boolean => st === 'NEW' || st === 'RUNNING';
 
@@ -98,7 +113,10 @@ export function branchInfo(d: ResearchBranches): BranchInfo {
 /** 칩의 브랜치 칸: 보이는 이름과 선택 목록(첫 항목 '' = 기본 브랜치, 마지막 `__add` = 같은 프로젝트의 다른 브랜치 추가). */
 export const ADD_BRANCH = '__add';
 
-export function branchChoices(e: Entry, c: BranchInfo | undefined): { readonly cur: string; readonly options: readonly { readonly value: string; readonly label: string }[] } {
+export function branchChoices(
+  e: Entry,
+  c: BranchInfo | undefined,
+): { readonly cur: string; readonly options: readonly { readonly value: string; readonly label: string }[] } {
   const def = c?.defaultBranch ?? null;
   const names = c ? [...c.branches] : [];
   if (e.b && !names.includes(e.b)) {
@@ -109,7 +127,11 @@ export function branchChoices(e: Entry, c: BranchInfo | undefined): { readonly c
   const first = { value: '', label: def ? `${def} (기본)` : failed ? '기본 브랜치' : '불러오는 중…' };
   return {
     cur,
-    options: [first, ...names.filter((n) => n !== def).map((n) => ({ value: n, label: n })), { value: ADD_BRANCH, label: '＋ 다른 브랜치도 함께 조사 (비교)' }],
+    options: [
+      first,
+      ...names.filter((n) => n !== def).map((n) => ({ value: n, label: n })),
+      { value: ADD_BRANCH, label: '＋ 다른 브랜치도 함께 조사 (비교)' },
+    ],
   };
 }
 
@@ -169,7 +191,9 @@ export function issuedMap(raw: unknown): Readonly<Record<string, string>> {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return {};
   }
-  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter((kv): kv is [string, string] => typeof kv[1] === 'string'));
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).filter((kv): kv is [string, string] => typeof kv[1] === 'string'),
+  );
 }
 
 // ---------------------------------------------------------------- 스레드 · 이벤트
@@ -236,7 +260,10 @@ export function addEvent(prev: ThreadData, e: IssueEventView): ThreadData {
 }
 
 /** 스레드의 합계: 토큰·턴·걸린 시간(진행 중인 마지막 항목은 지금까지). */
-export function threadTotals(items: readonly ResearchJobView[], now: number): { readonly tokIn: number; readonly tokOut: number; readonly turns: number; readonly elapsed: number } {
+export function threadTotals(
+  items: readonly ResearchJobView[],
+  now: number,
+): { readonly tokIn: number; readonly tokOut: number; readonly turns: number; readonly elapsed: number } {
   const last = items[items.length - 1];
   const running = last !== undefined && isActive(last.state) && last.startedAt ? now - new Date(last.startedAt).getTime() : 0;
   return {

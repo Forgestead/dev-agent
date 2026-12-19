@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 
@@ -44,7 +45,12 @@ describe('질의 설정', () => {
   });
 
   test('상한의 0 은 기본값이다(상한 없음이 아니다). 첨부 보관의 0 은 「지우지 않는다」', () => {
-    const c = load({ RESEARCH_TIMEOUT_MS: '0', RESEARCH_MAX_TURNS: '0', RESEARCH_MAX_RESULT_CHARS: '0', RESEARCH_ATTACHMENT_KEEP_DAYS: '0' });
+    const c = load({
+      RESEARCH_TIMEOUT_MS: '0',
+      RESEARCH_MAX_TURNS: '0',
+      RESEARCH_MAX_RESULT_CHARS: '0',
+      RESEARCH_ATTACHMENT_KEEP_DAYS: '0',
+    });
     expect(c.timeoutMs).toBe(1_800_000);
     expect(c.maxTurns).toBe(60);
     expect(c.maxResultChars).toBe(60_000);

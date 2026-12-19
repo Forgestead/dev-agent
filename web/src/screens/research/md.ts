@@ -32,7 +32,10 @@ export function inline(raw: string): string {
   // 맨 주소: 따옴표 바로 뒤(옛 규칙)·태그 바로 뒤(굵게 안의 주소 등 — 옛 규칙)·자리표시 바로 뒤는 링크로 바꾸지 않는다.
   // 글은 이미 이스케이프돼 있으므로 주소는 이스케이프한 따옴표·꺾쇠(&quot; &gt; &lt;) 앞에서 끝낸다 — "https://…" 나 <https://…> 의
   // 닫는 문자가 주소에 딸려 들어가지 않게(질의 문자열의 &amp; 는 주소의 일부다)
-  s = s.replace(/(^|[^'">\u0000])(https?:\/\/(?:(?!&quot;|&gt;|&lt;)[^\s<)\u0000])+)/g, (_m, pre: string, href: string) => pre + hold(link(href, href)));
+  s = s.replace(
+    /(^|[^'">\u0000])(https?:\/\/(?:(?!&quot;|&gt;|&lt;)[^\s<)\u0000])+)/g,
+    (_m, pre: string, href: string) => pre + hold(link(href, href)),
+  );
   const restore = (t: string): string => t.replace(SLOT_RE, (_m, i: string) => restore(slots[Number(i)] ?? ''));
   return restore(s);
 }

@@ -1,12 +1,14 @@
-import { describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { apiUrlPolicy, cloneUrl, githubConfig, repoUrl, webBase } from '../src/config/github.ts';
 import { parseBool } from '../src/config/issue.ts';
 
 const TOKEN = 'test-token-value-123'; // 시험용 가짜 값
-const load = (env: Record<string, string> = {}, file: Record<string, string> = {}) => loadConfig(env, new Map(Object.entries(file)), tmpdir());
+const load = (env: Record<string, string> = {}, file: Record<string, string> = {}) =>
+  loadConfig(env, new Map(Object.entries(file)), tmpdir());
 
 describe('GitHub 설정', () => {
   test('기본값: 공개 API, 토큰 없음, 신뢰 작성자 확인 켜짐', () => {
@@ -14,7 +16,11 @@ describe('GitHub 설정', () => {
   });
 
   test('토큰·주소는 앞뒤 공백과 끝 / 를 뗀다', () => {
-    const c = load({ GITHUB_TOKEN: ` ${TOKEN} `, GITHUB_API_URL: ' https://git.example.com/api/v3// ', GITHUB_TRUSTED_AUTHORS_ONLY: 'false' }).github;
+    const c = load({
+      GITHUB_TOKEN: ` ${TOKEN} `,
+      GITHUB_API_URL: ' https://git.example.com/api/v3// ',
+      GITHUB_TRUSTED_AUTHORS_ONLY: 'false',
+    }).github;
     expect(c).toEqual({ token: TOKEN, apiUrl: 'https://git.example.com/api/v3', trustedAuthorsOnly: false });
   });
 

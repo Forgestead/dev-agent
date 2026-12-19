@@ -34,7 +34,9 @@ interface Setup {
 }
 
 /** 메모리 DB 에 서버를 (검증을 거쳐) 넣고 서비스를 만든다. `env` 는 자리표시자 값(OS 환경 → .env 자리). */
-function setup(options: { enabled?: boolean; agentEnabled?: boolean; env?: Record<string, string>; servers?: McpServerInput[] } = {}): Setup {
+function setup(
+  options: { enabled?: boolean; agentEnabled?: boolean; env?: Record<string, string>; servers?: McpServerInput[] } = {},
+): Setup {
   const database = openMemoryDatabase();
   opened.push(database);
   let clock = 1_700_000_000_000;
@@ -176,7 +178,11 @@ describe('자리표시자 값은 세션 환경으로만, 앱 비밀은 넘기지
     expect(sel.env).toEqual({ HOST: 'h.example', TOKEN_A: 'a', ARG_B: 'b', TOOLS_DIR: '/opt/t' });
     expect(sel.servers).toEqual({
       files: { type: 'stdio', command: '${TOOLS_DIR}/srv', args: ['--b=${ARG_B}'] },
-      jira: { type: 'http', url: 'https://${HOST}/mcp', headers: { Authorization: 'Bearer ${TOKEN_A}', 'X-Empty': '${BLANK}', 'X-None': '${NOPE}' } },
+      jira: {
+        type: 'http',
+        url: 'https://${HOST}/mcp',
+        headers: { Authorization: 'Bearer ${TOKEN_A}', 'X-Empty': '${BLANK}', 'X-None': '${NOPE}' },
+      },
     });
     // 고른 서버의 값만
     expect(service.forSession(['files'])!.env).toEqual({ ARG_B: 'b', TOOLS_DIR: '/opt/t' });
@@ -219,7 +225,10 @@ describe('조립할 곳의 모양과 맞는다(형식 확인)', () => {
     const { service } = setup({ servers: [http('jira')] });
     // 아래 두 줄은 `bun run typecheck` 가 확인한다(기능 코드는 어댑터를 가져오지 않는다)
     const mcpFor: NonNullable<ClaudeAgentDeps['mcpFor']> = (picked) => service.forSession(picked);
-    const catalog: Pick<WorkspaceCatalog, 'mcpServers' | 'mcpNames'> = { mcpServers: () => service.choices(), mcpNames: () => service.serverNames() };
+    const catalog: Pick<WorkspaceCatalog, 'mcpServers' | 'mcpNames'> = {
+      mcpServers: () => service.choices(),
+      mcpNames: () => service.serverNames(),
+    };
     expect(mcpFor(null)?.tools).toEqual(['mcp__jira']);
     expect(catalog.mcpNames()).toEqual(['jira']);
   });

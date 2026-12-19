@@ -7,8 +7,8 @@ import { createRoot } from 'react-dom/client';
 
 import { WorkspacePop } from './screens/workspace/Pop.tsx';
 import { isPopHash } from './screens/workspace/view.ts';
-import { Shell } from './shell/Shell.tsx';
 import { shell } from './shell/shell.ts';
+import { Shell } from './shell/Shell.tsx';
 import { Guard } from './ui/Guard.tsx';
 import { installSelectPopup } from './ui/select-popup.ts';
 import { Toasts } from './ui/toast.tsx';

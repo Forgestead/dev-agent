@@ -1,7 +1,8 @@
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { type AppDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -31,7 +32,17 @@ describe('사용량 API', () => {
     databases.push(d);
     const now = Date.UTC(2026, 10, 12, 3, 0);
     const usage = new UsageLog(d.db, () => now - 60_000);
-    usage.record({ source: 'agent', stage: 'FIX', model: 'opus', ref: 'shop', inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheCreateTokens: 0, limitHit: false });
+    usage.record({
+      source: 'agent',
+      stage: 'FIX',
+      model: 'opus',
+      ref: 'shop',
+      inputTokens: 100,
+      outputTokens: 20,
+      cacheReadTokens: 0,
+      cacheCreateTokens: 0,
+      limitHit: false,
+    });
     const service = new UsageService({
       config: { windowBudgetTokens: 1000, planApi: true, credentialsFile: null },
       log: usage,

@@ -29,14 +29,18 @@ export function agentSettingsRoutes(agent: AgentSettings): (app: Hono) => void {
     app.post('/api/agent-subagents', async (c) => {
       const on = (await Params.of(c.req.raw)).requiredBool('on');
       agent.setSubagents(on);
-      return c.json({ result: on ? '서브 에이전트 허용 — 병렬로 토큰을 많이 쓸 수 있습니다 (다음 실행부터)' : '서브 에이전트 금지 (다음 실행부터)' } satisfies ResultText);
+      return c.json({
+        result: on ? '서브 에이전트 허용 — 병렬로 토큰을 많이 쓸 수 있습니다 (다음 실행부터)' : '서브 에이전트 금지 (다음 실행부터)',
+      } satisfies ResultText);
     });
 
     /** 팀 에이전트(실험 기능) 허용/금지. 서브 에이전트와 별개 — 서브는 두고 팀만 끌 수 있다. */
     app.post('/api/agent-teams', async (c) => {
       const on = (await Params.of(c.req.raw)).requiredBool('on');
       agent.setTeams(on);
-      return c.json({ result: on ? '팀 에이전트 허용 — 팀원 세션이 병렬로 토큰을 씁니다 (다음 실행부터)' : '팀 에이전트 금지 (다음 실행부터)' } satisfies ResultText);
+      return c.json({
+        result: on ? '팀 에이전트 허용 — 팀원 세션이 병렬로 토큰을 씁니다 (다음 실행부터)' : '팀 에이전트 금지 (다음 실행부터)',
+      } satisfies ResultText);
     });
 
     /** 모델 저장. 기획 값이 없으면 개발 값을 따른다. 리뷰 값이 없으면(옛 화면) 지금 값을 둔다. */

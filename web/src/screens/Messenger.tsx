@@ -1,3 +1,5 @@
+import './messenger.css';
+
 import type { MessengerNotify } from '@api/common.ts';
 import type { PortEntry } from '@api/platform.ts';
 import { useState } from 'react';
@@ -7,7 +9,6 @@ import { useEvery } from '../lib/awake.tsx';
 import type { ScreenProps } from '../shell/screen-views.tsx';
 import { Bell, Branch, Terminal } from '../ui/icons.tsx';
 import { toast } from '../ui/toast.tsx';
-import './messenger.css';
 
 /**
  * 메신저 화면: 메신저 연결 상태(`GET /api/platform` 의 messenger 포트), 메신저 알림 유형 켜고 끄기(`/api/messenger-notify`),
@@ -60,7 +61,8 @@ function ConnectionCard() {
         <span className="ic">
           <Branch />
         </span>
-        연결 상태<span className="sp" />
+        연결 상태
+        <span className="sp" />
         <span className="hint" id="msgrSummary">
           {badge?.[1] ?? ''}
         </span>
@@ -87,7 +89,8 @@ function ConnectionCard() {
             {x.provider === 'none' ? (
               <div className="callout info" style={{ marginTop: 10 }}>
                 <span>
-                  <b>메신저 없이 사용 중</b> — 알림은 알림함에 남습니다. 메신저를 붙이려면 <code>.env</code> 의 <code>PLATFORM_MESSENGER</code> 를 바꾸고 재시작하세요.
+                  <b>메신저 없이 사용 중</b> — 알림은 알림함에 남습니다. 메신저를 붙이려면 <code>.env</code> 의{' '}
+                  <code>PLATFORM_MESSENGER</code> 를 바꾸고 재시작하세요.
                 </span>
               </div>
             ) : null}
@@ -129,14 +132,15 @@ function NotifyCard() {
         <span className="ic">
           <Bell />
         </span>
-        메신저 알림<span className="sp" />
+        메신저 알림
+        <span className="sp" />
         <span className="hint" id="notifyCount">
           {count}
         </span>
       </h2>
       <div className="hint" style={{ marginBottom: 6 }}>
-        플랫폼이 <b>내 자기방</b>으로 보내는 알림을 유형별로 켜고 끕니다. 꺼도 내용은 화면(알림함·각 탭)에 그대로 남습니다. 메신저에서 <b>직접 보낸 명령의 답</b>은 알림이
-        아니라서 항상 보냅니다.
+        플랫폼이 <b>내 자기방</b>으로 보내는 알림을 유형별로 켜고 끕니다. 꺼도 내용은 화면(알림함·각 탭)에 그대로 남습니다. 메신저에서{' '}
+        <b>직접 보낸 명령의 답</b>은 알림이 아니라서 항상 보냅니다.
       </div>
       <div id="notifyKinds">
         {d === null ? (
@@ -191,7 +195,8 @@ function CommandsCard() {
         <span className="ic">
           <Terminal />
         </span>
-        메신저 명령<span className="sp" />
+        메신저 명령
+        <span className="sp" />
         <span className="hint">내 자기 대화에 보냅니다</span>
       </h2>
       <div className="hint" style={{ marginBottom: 6 }}>
@@ -220,7 +225,9 @@ function CommandsCard() {
           <code>작업 작업공간: 요청</code>
           <code>새작업 …</code>
         </div>
-        <span>등록한 작업 공간에 요청합니다(마지막 대화에 이어서 / 새 대화). 끝나면 답의 앞부분이 옵니다. 작업 공간이 하나면 이름은 생략합니다.</span>
+        <span>
+          등록한 작업 공간에 요청합니다(마지막 대화에 이어서 / 새 대화). 끝나면 답의 앞부분이 옵니다. 작업 공간이 하나면 이름은 생략합니다.
+        </span>
       </div>
       <div className="crow">
         <div className="ci">

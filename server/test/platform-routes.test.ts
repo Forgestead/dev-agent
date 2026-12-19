@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
+
+import { describe, expect, test } from 'bun:test';
 
 import { loadConfig } from '../src/config/config.ts';
 import { createHandler } from '../src/http/app.ts';
@@ -8,7 +9,16 @@ import { FakeAgent } from './support/issue-harness.ts';
 
 const config = loadConfig({}, new Map(), tmpdir());
 const BASE = `http://127.0.0.1:${config.port}`;
-const models = () => ({ designModel: 'opus', designEffort: 'high', devModel: 'sonnet', devEffort: 'medium', verifyModel: 'haiku', verifyEffort: 'low', reviewModel: 'haiku', reviewEffort: 'low' });
+const models = () => ({
+  designModel: 'opus',
+  designEffort: 'high',
+  devModel: 'sonnet',
+  devEffort: 'medium',
+  verifyModel: 'haiku',
+  verifyEffort: 'low',
+  reviewModel: 'haiku',
+  reviewEffort: 'low',
+});
 
 function handler(messenger: MessengerStatus = NO_MESSENGER_STATUS) {
   const agent = new FakeAgent();
@@ -16,7 +26,13 @@ function handler(messenger: MessengerStatus = NO_MESSENGER_STATUS) {
 }
 
 async function post(h: ReturnType<typeof handler>, form: Record<string, string>) {
-  const res = await h(new Request(`${BASE}/api/platform/test`, { method: 'POST', body: new URLSearchParams(form), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }));
+  const res = await h(
+    new Request(`${BASE}/api/platform/test`, {
+      method: 'POST',
+      body: new URLSearchParams(form),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    }),
+  );
   return { status: res.status, body: (await res.json()) as any };
 }
 
@@ -32,7 +48,8 @@ describe('연동 카드 API', () => {
           envKey: 'PLATFORM_MESSENGER',
           provider: 'none',
           status: 'warn',
-          summary: '메신저 미연결 — 알림·확인은 화면에서만. PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 넣으면 연결',
+          summary:
+            '메신저 미연결 — 알림·확인은 화면에서만. PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 넣으면 연결',
           details: {},
           testHint: '자기방에 테스트 메시지 전송',
         },
@@ -72,7 +89,11 @@ describe('연동 카드 API', () => {
       health: () => ({ provider: 'telegram', status: 'ok', summary: '연결됨', details: {} }),
       selfTest: async (text) => (sent.push(text), { ok: true, message: '자기방으로 테스트 메시지를 보냈습니다', elapsedMs: 12 }),
     };
-    expect((await post(handler(messenger), { port: 'messenger' })).body).toEqual({ ok: true, message: '자기방으로 테스트 메시지를 보냈습니다', elapsedMs: 12 });
+    expect((await post(handler(messenger), { port: 'messenger' })).body).toEqual({
+      ok: true,
+      message: '자기방으로 테스트 메시지를 보냈습니다',
+      elapsedMs: 12,
+    });
     expect(sent).toEqual(['[봇] 연동 테스트 — 2026-12-04 09:05:07']);
   });
 });

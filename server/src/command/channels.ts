@@ -21,7 +21,14 @@ import {
   WAIT_TTL_MS,
   WAIT_VERIFY,
 } from '../messenger/choices.ts';
-import { describe, type MessengerService, NOTICE_ISSUE, NOTICE_RESEARCH, NOTICE_SYSTEM, NOTICE_WORKSPACE } from '../messenger/messenger-service.ts';
+import {
+  describe,
+  type MessengerService,
+  NOTICE_ISSUE,
+  NOTICE_RESEARCH,
+  NOTICE_SYSTEM,
+  NOTICE_WORKSPACE,
+} from '../messenger/messenger-service.ts';
 import type { Choice } from '../messenger/port.ts';
 import type { ResearchChannel } from '../research/service.ts';
 import type { WorkspaceChannel } from '../workspace/service.ts';
@@ -85,7 +92,9 @@ export function issueChannel(messenger: Messenger, registry: ChoiceRegistry): Se
       const rows = waitRows(messenger, registry, wait);
       if (rows.length === 0 && wait?.confirmMerge === true) {
         // 버튼을 못 그린다: 확인 없이 병합하지 않는다(N1)
-        await messenger.sendToSelf(`${text}\n이 메신저는 버튼을 쓸 수 없어 여기서는 병합하지 않습니다 — 화면의 「병합」 버튼으로 병합하세요.`);
+        await messenger.sendToSelf(
+          `${text}\n이 메신저는 버튼을 쓸 수 없어 여기서는 병합하지 않습니다 — 화면의 「병합」 버튼으로 병합하세요.`,
+        );
       } else if (rows.length === 0) {
         await messenger.sendToSelf(text); // 버튼 없음: 보통 전송
       } else {

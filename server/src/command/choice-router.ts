@@ -222,9 +222,15 @@ export class ChoiceRouter {
       return;
     }
     const rows: Choice[][] = open.map((is) => [
-      { id: this.#d.registry.register(ISSUE_PICK, { [ARG_PROJECT]: project, [ARG_NUMBER]: String(is.iid) }, MENU_TTL_MS, true), label: issueLabel(is) },
+      {
+        id: this.#d.registry.register(ISSUE_PICK, { [ARG_PROJECT]: project, [ARG_NUMBER]: String(is.iid) }, MENU_TTL_MS, true),
+        label: issueLabel(is),
+      },
     ]);
-    await this.#d.messenger.sendWithChoices(`${ISSUE_PREFIX}${project} 열린 이슈 — 시작할 이슈를 고르세요. (직접: 이슈 ${project}#번호)`, rows);
+    await this.#d.messenger.sendWithChoices(
+      `${ISSUE_PREFIX}${project} 열린 이슈 — 시작할 이슈를 고르세요. (직접: 이슈 ${project}#번호)`,
+      rows,
+    );
   }
 
   // ③ 프로젝트 빼기
@@ -343,12 +349,15 @@ export class ChoiceRouter {
     const group = this.#d.registry.newGroup(); // [병합]/[취소] 중 먼저 누른 쪽만 처리
     const yes = this.#d.registry.register(WAIT_MERGE_CONFIRM, args, MENU_TTL_MS, true, group);
     const no = this.#d.registry.register(WAIT_MERGE_CANCEL, args, MENU_TTL_MS, true, group);
-    await this.#d.messenger.sendWithChoices(`${ISSUE_PREFIX}「${e.args[ARG_REF]}」 ${shortSha(e.args[ARG_SHA])} 를 ${e.args[ARG_BASE] ?? ''} 에 병합할까요?`, [
+    await this.#d.messenger.sendWithChoices(
+      `${ISSUE_PREFIX}「${e.args[ARG_REF]}」 ${shortSha(e.args[ARG_SHA])} 를 ${e.args[ARG_BASE] ?? ''} 에 병합할까요?`,
       [
-        { id: yes, label: '병합' },
-        { id: no, label: '취소' },
+        [
+          { id: yes, label: '병합' },
+          { id: no, label: '취소' },
+        ],
       ],
-    ]);
+    );
   }
 
   /**

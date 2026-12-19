@@ -60,7 +60,11 @@ function rangePathOf(file: string, range: ReadonlySet<string>): string | null {
  * - 어느 차례든 범위 밖 지적이 있고 출력 상한에 닿았으면(`capped`) `none` — 범위 안 지적이 상한에 밀려났을 수 있다.
  * - 그 밖: 범위 안 important 가 있으면 `fail`, 없으면 `pass`.
  */
-export function judgeReview(passes: readonly ReviewPass[], rangeFiles: readonly string[], options: { readonly rulesExpected?: boolean } = {}): ReviewJudgement {
+export function judgeReview(
+  passes: readonly ReviewPass[],
+  rangeFiles: readonly string[],
+  options: { readonly rulesExpected?: boolean } = {},
+): ReviewJudgement {
   const range = new Set(rangeFiles.map(normalizePath));
   const main = passes.find((p) => p.engine !== 'rules') ?? null;
   const rules = passes.find((p) => p.engine === 'rules') ?? null;
@@ -82,7 +86,8 @@ export function judgeReview(passes: readonly ReviewPass[], rangeFiles: readonly 
       });
     }
   }
-  const joined = main === null ? '' : [main.raw ?? '', ...(rules !== null ? [`--- rules ---\n${rules.raw ?? ''}`] : [])].join('\n\n').trim();
+  const joined =
+    main === null ? '' : [main.raw ?? '', ...(rules !== null ? [`--- rules ---\n${rules.raw ?? ''}`] : [])].join('\n\n').trim();
   const raw = joined === '' ? null : abbreviate(joined, RAW_MAX);
   const engine: ReviewEngine = main?.engine ?? 'code-review';
   const important = findings.filter((f) => f.inRange && f.severity === 'important').length;
@@ -111,7 +116,15 @@ export function judgeReview(passes: readonly ReviewPass[], rangeFiles: readonly 
     ...(denials > 0 ? [`권한 거부 ${denials}건`] : []),
     ...(toolErrors > 0 ? [`도구 오류 ${toolErrors}건`] : []),
   ];
-  return { verdict: important > 0 ? 'fail' : 'pass', engine, ranOk: true, why: notes.length === 0 ? null : notes.join(' · '), findings, raw, important };
+  return {
+    verdict: important > 0 ? 'fail' : 'pass',
+    engine,
+    ranOk: true,
+    why: notes.length === 0 ? null : notes.join(' · '),
+    findings,
+    raw,
+    important,
+  };
 }
 
 type FindingKey = Pick<PrReviewFindingView, 'file' | 'line' | 'summary'>;
@@ -200,7 +213,11 @@ export function reviewCommentBody(i: ReviewCommentInput): string {
   const note = i.verdict !== 'none' && i.why !== null ? `\n\n_${commentSafe(i.why, i.roots, 300)}_` : '';
   const foot = `\n\n_지적의 전체 내용은 Dev Agent 화면의 PR 탭에 있습니다 · ${commentSafe(i.agentName, i.roots, 60)} 이슈 에이전트_`;
   const sorted = [...i.findings].sort(
-    (a, b) => Number(!a.inRange) - Number(!b.inRange) || (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9) || a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0),
+    (a, b) =>
+      Number(!a.inRange) - Number(!b.inRange) ||
+      (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9) ||
+      a.file.localeCompare(b.file) ||
+      (a.line ?? 0) - (b.line ?? 0),
   );
   let body = `${head}\n\n${verdict}${note}`;
   if (sorted.length > 0) {

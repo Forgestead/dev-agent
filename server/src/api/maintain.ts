@@ -89,4 +89,5 @@ export type MaintainStatus =
     };
 
 /** `POST /api/maintain` */
-export type MaintainSubmit = { readonly ok: true; readonly id: number; readonly threadId: number } | { readonly ok: false; readonly result: string };
+export type MaintainSubmit =
+  { readonly ok: true; readonly id: number; readonly threadId: number } | { readonly ok: false; readonly result: string };

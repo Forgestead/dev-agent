@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+
+import { describe, expect, test } from 'bun:test';
 
 /** `Bun.serve(` 를 부르는 글(사이 공백 무관). */
 const SERVE = /\bBun\s*\.\s*serve\s*\(/;

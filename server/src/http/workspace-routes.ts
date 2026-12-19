@@ -1,8 +1,9 @@
+import { basename } from 'node:path';
+
 import { fromPage } from '@forgestead/agent-core/http/access-control.ts';
 import { Params, pathId } from '@forgestead/agent-core/http/params.ts';
 import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 import type { Context, Hono } from 'hono';
-import { basename } from 'node:path';
 
 import type { ActionResult } from '../api/common.ts';
 import type { WorkspaceOverview, WorkspaceThreadRow } from '../api/lists.ts';
@@ -63,7 +64,9 @@ export function workspaceRoutes(service: WorkspaceService): (app: Hono) => void 
     app.get('/api/workspaces', (c) => c.json(service.overview() satisfies WorkspaceOverview));
 
     /** 모든 작업 공간의 최근 대화(홈 화면 요약). */
-    app.get('/api/workspaces/recent', async (c) => c.json(service.recent((await Params.of(c.req.raw)).int('limit', 6)) satisfies readonly WorkspaceThreadRow[]));
+    app.get('/api/workspaces/recent', async (c) =>
+      c.json(service.recent((await Params.of(c.req.raw)).int('limit', 6)) satisfies readonly WorkspaceThreadRow[]),
+    );
 
     /** 등록할 폴더 고르기: 이 PC 의 폴더 한 단계(하위 폴더 이름만). */
     app.get('/api/workspaces/browse', async (c) => {
@@ -106,7 +109,10 @@ export function workspaceRoutes(service: WorkspaceService): (app: Hono) => void 
         return c.json({ ok: false, result: FOREIGN } satisfies ActionResult);
       }
       const ok = service.decide(id, allow, remember, params.text('message'));
-      return c.json({ ok, result: ok ? (allow ? '허용했습니다.' : '거부했습니다.') : '이미 처리되었거나 끝난 확인입니다.' } satisfies ActionResult);
+      return c.json({
+        ok,
+        result: ok ? (allow ? '허용했습니다.' : '거부했습니다.') : '이미 처리되었거나 끝난 확인입니다.',
+      } satisfies ActionResult);
     });
 
     /** 그 차례에서 이 파일이 바뀐 내용(요청 전 → 요청 후, 되돌리기 지점에서). */
@@ -126,7 +132,9 @@ export function workspaceRoutes(service: WorkspaceService): (app: Hono) => void 
       return action(c, async () => ({ ok: true, result: await service.revert(id) }) as const satisfies ActionResult);
     });
 
-    app.post('/api/workspaces/turns/:id/abort', (c) => c.json({ ok: true, result: service.abort(pathId(c.req.param('id'))) } satisfies ActionResult));
+    app.post('/api/workspaces/turns/:id/abort', (c) =>
+      c.json({ ok: true, result: service.abort(pathId(c.req.param('id'))) } satisfies ActionResult),
+    );
 
     app.get('/api/workspaces/:id/threads', async (c) => {
       const id = pathId(c.req.param('id'));

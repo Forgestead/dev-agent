@@ -213,7 +213,11 @@ export function Detail({
             );
           })}
           <span className={`badge ${STATE_CLS[last.state] ?? 'gray'}`}>{STATE_KO[last.state] ?? last.state}</span>
-          {root.requester === 'messenger' ? <span className="badge gray">메신저 접수</span> : root.requester === 'routine' ? <span className="badge gray">루틴 실행</span> : null}
+          {root.requester === 'messenger' ? (
+            <span className="badge gray">메신저 접수</span>
+          ) : root.requester === 'routine' ? (
+            <span className="badge gray">루틴 실행</span>
+          ) : null}
         </div>
         <h1 id="dTitle">{root.question}</h1>
         <Stats items={items} />
@@ -236,7 +240,15 @@ export function Detail({
       <div className={`pane ${tab === 'res' ? 'sel' : ''}`} id="p-res">
         <div id="items">
           {items.map((j, i) => (
-            <Item key={j.id} j={j} index={i} isLast={i === items.length - 1} verifyShown={verifyOpen.has(j.id)} issuedUrl={issued[String(j.id)]} h={handlers} />
+            <Item
+              key={j.id}
+              j={j}
+              index={i}
+              isLast={i === items.length - 1}
+              verifyShown={verifyOpen.has(j.id)}
+              issuedUrl={issued[String(j.id)]}
+              h={handlers}
+            />
           ))}
         </div>
         <div className={`follow ${active ? '' : 'on'}`} id="follow">
@@ -264,7 +276,14 @@ export function Detail({
                 <Send />
                 이어서 질문 <span className="kbd">⏎</span>
               </button>
-              <button type="button" className="btn clip" id="fuClip" disabled={active} onClick={fuAtts.pick} title="이미지 첨부(최대 6장). 입력칸에 붙여넣기·끌어놓기도 됩니다.">
+              <button
+                type="button"
+                className="btn clip"
+                id="fuClip"
+                disabled={active}
+                onClick={fuAtts.pick}
+                title="이미지 첨부(최대 6장). 입력칸에 붙여넣기·끌어놓기도 됩니다."
+              >
                 <ImageIcon />
               </button>
               {active ? (
@@ -288,7 +307,17 @@ export function Detail({
   );
 }
 
-function Stat({ label, value, unit, title }: { readonly label: string; readonly value: string | number; readonly unit?: string; readonly title?: string }) {
+function Stat({
+  label,
+  value,
+  unit,
+  title,
+}: {
+  readonly label: string;
+  readonly value: string | number;
+  readonly unit?: string;
+  readonly title?: string;
+}) {
   return (
     <div className="stat" title={title}>
       <div className="l">{label}</div>
@@ -322,7 +351,15 @@ function Stats({ items }: { readonly items: readonly ResearchJobView[] }) {
 }
 
 /** 지금 이 스레드를 돌리는 모델(또는 대기열 안내) */
-function Runner({ rootId, last, overview }: { readonly rootId: number; readonly last: ResearchJobView; readonly overview: ResearchOverview | null }) {
+function Runner({
+  rootId,
+  last,
+  overview,
+}: {
+  readonly rootId: number;
+  readonly last: ResearchJobView;
+  readonly overview: ResearchOverview | null;
+}) {
   const r = overview?.running;
   const mine = r !== undefined && r.rootId === rootId;
   const now = useNow(1000, mine);
@@ -400,14 +437,24 @@ const Item = memo(function Item({
             등록됨 ↗
           </a>
         ) : null}
-        <button type="button" className={`btn sm ${registered ? '' : 'primary'}`} onClick={() => h.register(j)} title="이 초안을 GitHub 이슈로 등록합니다(등록 전에 고칠 수 있음)">
+        <button
+          type="button"
+          className={`btn sm ${registered ? '' : 'primary'}`}
+          onClick={() => h.register(j)}
+          title="이 초안을 GitHub 이슈로 등록합니다(등록 전에 고칠 수 있음)"
+        >
           이슈로 등록
         </button>
       </>
     );
   } else if (isLast) {
     buttons = (
-      <button type="button" className="btn sm" onClick={() => h.draft(j.id)} title="같은 세션에 이어서, 지금까지 조사한 내용을 이슈 본문 형식으로 다시 씁니다">
+      <button
+        type="button"
+        className="btn sm"
+        onClick={() => h.draft(j.id)}
+        title="같은 세션에 이어서, 지금까지 조사한 내용을 이슈 본문 형식으로 다시 씁니다"
+      >
         이슈 초안으로
       </button>
     );
@@ -422,7 +469,13 @@ const Item = memo(function Item({
           </span>
           <span className="sp" />
           {v !== undefined ? (
-            <button type="button" className={`badge ${v[0]}`} style={{ cursor: 'pointer' }} title={`${v[2]} — 눌러서 검증 내역 보기`} onClick={() => h.toggleVerify(j.id)}>
+            <button
+              type="button"
+              className={`badge ${v[0]}`}
+              style={{ cursor: 'pointer' }}
+              title={`${v[2]} — 눌러서 검증 내역 보기`}
+              onClick={() => h.toggleVerify(j.id)}
+            >
               {v[1]}
             </button>
           ) : j.verify ? null : (

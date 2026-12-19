@@ -1,10 +1,11 @@
-import { type Listener, listen } from '@forgestead/agent-core/http/listen.ts';
-import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
-import { defaultRunDir } from '@forgestead/agent-core/platform/peers.ts';
-import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { listen, type Listener } from '@forgestead/agent-core/http/listen.ts';
+import { cleanEnv } from '@forgestead/agent-core/platform/child-env.ts';
+import { defaultRunDir } from '@forgestead/agent-core/platform/peers.ts';
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 
 import pkg from '../package.json' with { type: 'json' };
 import { createServices, type Services } from '../src/boot/services.ts';
@@ -162,7 +163,12 @@ describe('기동과 종료의 알림 파일', () => {
     const port = probe.port;
     await probe.server.stop(true);
     const shell = Object.fromEntries(
-      Object.entries(cleanEnv()).filter(([k]) => !/^(ADMIN_|ACCESS_|CLAUDE_|DEV_AGENT_|GITHUB_|ISSUE_|MAINTAIN_|MCP_|PLATFORM_|RESEARCH_|TELEGRAM_|USAGE_|WORKSPACE_|FORGESTEAD_)/i.test(k)),
+      Object.entries(cleanEnv()).filter(
+        ([k]) =>
+          !/^(ADMIN_|ACCESS_|CLAUDE_|DEV_AGENT_|GITHUB_|ISSUE_|MAINTAIN_|MCP_|PLATFORM_|RESEARCH_|TELEGRAM_|USAGE_|WORKSPACE_|FORGESTEAD_)/i.test(
+            k,
+          ),
+      ),
     );
     const env = {
       ...shell,
@@ -175,7 +181,12 @@ describe('기동과 종료의 알림 파일', () => {
       USAGE_PLAN_API: 'false',
       FORGESTEAD_RUN_DIR: dir,
     };
-    const app = Bun.spawn([...wrap, process.execPath, '--no-env-file', 'run', join(import.meta.dir, '../src/main.ts'), ...args], { cwd: home, env, stdout: 'ignore', stderr: 'ignore' });
+    const app = Bun.spawn([...wrap, process.execPath, '--no-env-file', 'run', join(import.meta.dir, '../src/main.ts'), ...args], {
+      cwd: home,
+      env,
+      stdout: 'ignore',
+      stderr: 'ignore',
+    });
     return { app, home, port };
   }
 
@@ -212,31 +223,35 @@ describe('기동과 종료의 알림 파일', () => {
 
   // 터미널 창을 닫으면 SIGHUP 이 온다. nohup 으로 띄운 서버는 이 신호를 무시하고 살아 있어야 한다.
   // main.ts 가 SIGHUP 처리기를 달면 nohup 의 무시 설정을 덮어써 이 시험이 실패한다(Windows 는 이 신호를 보낼 수 없다)
-  test.skipIf(process.platform === 'win32')('nohup 으로 띄우면 SIGHUP 뒤에도 살아 있고 dev.json 이 남는다', async () => {
-    const nohup = Bun.which('nohup');
-    expect(nohup, 'nohup 이 PATH 에 없습니다').not.toBeNull();
-    const dir = runDir();
-    const { app, home, port } = await startMain(dir, [], [nohup ?? 'nohup']);
-    const file = join(dir, 'dev.json');
-    try {
-      await waitAnnounced(file, home);
-      app.kill('SIGHUP');
-      // 처리기가 있으면 정리 단계가 돌아 2초 안에 끝난다
-      await Promise.race([app.exited, Bun.sleep(2000)]);
-      expect(app.exitCode).toBeNull();
-      expect(existsSync(file)).toBe(true);
-      const self = await fetch(`http://127.0.0.1:${port}/api/platforms/self`);
-      expect(self.status).toBe(200);
+  test.skipIf(process.platform === 'win32')(
+    'nohup 으로 띄우면 SIGHUP 뒤에도 살아 있고 dev.json 이 남는다',
+    async () => {
+      const nohup = Bun.which('nohup');
+      expect(nohup, 'nohup 이 PATH 에 없습니다').not.toBeNull();
+      const dir = runDir();
+      const { app, home, port } = await startMain(dir, [], [nohup ?? 'nohup']);
+      const file = join(dir, 'dev.json');
+      try {
+        await waitAnnounced(file, home);
+        app.kill('SIGHUP');
+        // 처리기가 있으면 정리 단계가 돌아 2초 안에 끝난다
+        await Promise.race([app.exited, Bun.sleep(2000)]);
+        expect(app.exitCode).toBeNull();
+        expect(existsSync(file)).toBe(true);
+        const self = await fetch(`http://127.0.0.1:${port}/api/platforms/self`);
+        expect(self.status).toBe(200);
 
-      // SIGTERM 은 그대로 정리 단계를 돈다
-      app.kill('SIGTERM');
-      expect(await app.exited).toBe(0);
-      expect(existsSync(file)).toBe(false);
-    } finally {
-      app.kill();
-      await app.exited;
-    }
-  }, 60_000);
+        // SIGTERM 은 그대로 정리 단계를 돈다
+        app.kill('SIGTERM');
+        expect(await app.exited).toBe(0);
+        expect(existsSync(file)).toBe(false);
+      } finally {
+        app.kill();
+        await app.exited;
+      }
+    },
+    60_000,
+  );
 
   // --check 는 임시 인스턴스다. 알리면 사용자의 알림을 덮어쓸 수 있다(끝날 때 지우므로 끝난 뒤의 파일로는 알 수 없다).
   // 알림 폴더를 미리 만들지 않는다 — 알리려 했다면 폴더를 만든다

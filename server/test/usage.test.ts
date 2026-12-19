@@ -18,7 +18,17 @@ afterEach(() => {
 
 // 한도 안내 문구와 리셋 시각 읽기는 core 의 시험(limit-text)이 본다.
 describe('사용량 기록', () => {
-  const entry = { source: 'agent', stage: 'FIX', model: 'opus', ref: 'shop', inputTokens: 1, outputTokens: 2, cacheReadTokens: 3, cacheCreateTokens: 4, limitHit: false };
+  const entry = {
+    source: 'agent',
+    stage: 'FIX',
+    model: 'opus',
+    ref: 'shop',
+    inputTokens: 1,
+    outputTokens: 2,
+    cacheReadTokens: 3,
+    cacheCreateTokens: 4,
+    limitHit: false,
+  };
 
   test('한 줄을 남긴다. 모델이 비면 default', () => {
     const d = memory();
@@ -27,7 +37,17 @@ describe('사용량 기록', () => {
     usage.record({ ...entry, model: ' ', limitHit: true });
     const rows = d.db.select().from(claudeUsage).all();
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ source: 'agent', stage: 'FIX', model: 'opus', ref: 'shop', inputTokens: 1, outputTokens: 2, cacheRead: 3, cacheCreate: 4, limitHit: false });
+    expect(rows[0]).toMatchObject({
+      source: 'agent',
+      stage: 'FIX',
+      model: 'opus',
+      ref: 'shop',
+      inputTokens: 1,
+      outputTokens: 2,
+      cacheRead: 3,
+      cacheCreate: 4,
+      limitHit: false,
+    });
     expect(rows[0]!.at).toEqual(new Date(1_800_000_000_000));
     expect(rows[1]).toMatchObject({ model: 'default', limitHit: true });
   });

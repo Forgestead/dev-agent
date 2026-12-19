@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, test } from 'bun:test';
 
 /**
  * 글자 색 토큰의 대비(WCAG 2.x AA, 본문 4.5:1). `ui.css` 의 두 테마 블록에서 토큰을 읽어, 글자가 놓이는 모든 바탕에서 잰다.

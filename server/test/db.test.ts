@@ -1,12 +1,13 @@
-import { DB_BACKUP_FILE, DB_FILE } from '@forgestead/agent-core/db/database.ts';
-import type { Database } from 'bun:sqlite';
-import { afterAll, describe, expect, test } from 'bun:test';
-import { eq, is } from 'drizzle-orm';
-import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import { type DrizzleSQLiteSnapshotJSON, generateSQLiteDrizzleJson, generateSQLiteMigration } from 'drizzle-kit/api';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+import { DB_BACKUP_FILE, DB_FILE } from '@forgestead/agent-core/db/database.ts';
+import type { Database } from 'bun:sqlite';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { type DrizzleSQLiteSnapshotJSON, generateSQLiteDrizzleJson, generateSQLiteMigration } from 'drizzle-kit/api';
+import { eq, is } from 'drizzle-orm';
+import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import { MIGRATIONS } from '../src/db/migrations/index.ts';
 import { openDatabase, openMemoryDatabase } from '../src/db/open.ts';
@@ -99,7 +100,10 @@ describe('스키마', () => {
     const row = { projectPath: 'a/b', issueNumber: 7, state: 'NEW' };
     d.db.insert(issueSession).values(row).run();
     expect(() => d.db.insert(issueSession).values(row).run()).toThrow();
-    d.db.insert(issueSession).values({ ...row, issueNumber: 8 }).run();
+    d.db
+      .insert(issueSession)
+      .values({ ...row, issueNumber: 8 })
+      .run();
     d.close();
   });
 
@@ -123,7 +127,10 @@ describe('스키마', () => {
 
   test('고치면 updated_at 이 바뀐다', async () => {
     const d = openMemoryDatabase();
-    d.db.insert(workspace).values({ name: 'w', path: '/p', updatedAt: new Date(1000) }).run();
+    d.db
+      .insert(workspace)
+      .values({ name: 'w', path: '/p', updatedAt: new Date(1000) })
+      .run();
     d.db.update(workspace).set({ name: 'w2' }).where(eq(workspace.id, 1)).run();
     expect(d.db.select().from(workspace).get()!.updatedAt.getTime()).toBeGreaterThan(1000);
     d.close();

@@ -1,3 +1,7 @@
+import { existsSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+
 import { type EnvMap, readEnvFile } from '@forgestead/agent-core/config/env.ts';
 import { log } from '@forgestead/agent-core/log.ts';
 import { capture } from '@forgestead/agent-core/platform/capture.ts';
@@ -5,21 +9,18 @@ import { osName } from '@forgestead/agent-core/platform/os.ts';
 import type { PortHealth } from '@forgestead/agent-core/platform/port-health.ts';
 import { realPathOr } from '@forgestead/agent-core/platform/real-path.ts';
 import { sql } from 'drizzle-orm';
-import { existsSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import type { CodingAgent } from '../agent/coding-agent.ts';
 import type { DoctorReport, DoctorSummary } from '../api/settings.ts';
 import { ENV_FILE } from '../boot/env-template.ts';
-import { type LegacyKeys, findLegacyKeys, legacyHints } from '../boot/legacy-env.ts';
+import { findLegacyKeys, legacyHints, type LegacyKeys } from '../boot/legacy-env.ts';
 import type { GitHubConfig } from '../config/github.ts';
 import type { IssueConfig } from '../config/issue.ts';
 import type { AppDatabase } from '../db/open.ts';
 import { IMPORTED_KEY } from '../importer/importer.ts';
 import { EMBEDDED_DATA_DIR } from '../importer/legacy-home.ts';
-import { type Check, type CheckStatus, check } from './check.ts';
-import { type GitHubProbe, githubCheck } from './github-check.ts';
+import { type Check, check, type CheckStatus } from './check.ts';
+import { githubCheck, type GitHubProbe } from './github-check.ts';
 
 /**
  * 설치 점검: 이 PC 에서 플랫폼이 제대로 돌 준비가 됐는지 항목별로 확인한다(설정 탭 「시스템」 구획의 「설치 점검」, 새 PC 에 설치했을 때의 길잡이).
@@ -140,15 +141,30 @@ export class Doctor {
       this.#safe('login', 'Claude 로그인', () => this.#login()),
       this.#safe('git', 'Git', () => toolCheck(this.#run, 'git', 'Git', ['git', '--version'], 'fail', gitHint(this.#os))),
       this.#safe('messenger', '메신저', () => messengerCheck(d.messenger.health())),
-      this.#safe('github', 'GitHub', () => githubCheck(d.issue, d.github, d.githubClient, d.projects(), new Date(this.#now()), { prAutomation: d.prAutomation() })),
+      this.#safe('github', 'GitHub', () =>
+        githubCheck(d.issue, d.github, d.githubClient, d.projects(), new Date(this.#now()), { prAutomation: d.prAutomation() }),
+      ),
       this.#safe('review', 'PR 리뷰', () => reviewCheck(d.agent, d.reviewWanted?.() ?? false, () => agent.selfTest())),
-      this.#safe('legacyEnv', '옛 설정 키', () => legacyEnvCheck(findLegacyKeys(readEnvFile(join(d.home, ENV_FILE)).keys(), Object.keys(env)))),
+      this.#safe('legacyEnv', '옛 설정 키', () =>
+        legacyEnvCheck(findLegacyKeys(readEnvFile(join(d.home, ENV_FILE)).keys(), Object.keys(env))),
+      ),
       this.#safe('workdir', '작업 디렉터리', () => workDirCheck(resolve(d.home, d.issue.workDir || 'work'), this.#isFile)),
       ...(d.workPlaces === undefined
         ? []
-        : [this.#safe('readScope', '세션 읽기 범위', () => readScopeCheck(d.workPlaces!(), blockedReadRoots(d.runDir, this.#userHome), this.#userHome))]),
+        : [
+            this.#safe('readScope', '세션 읽기 범위', () =>
+              readScopeCheck(d.workPlaces!(), blockedReadRoots(d.runDir, this.#userHome), this.#userHome),
+            ),
+          ]),
       this.#safe('node', 'Node.js', () =>
-        toolCheck(this.#run, 'node', 'Node.js', ['node', '--version'], 'warn', 'JS 문법 검사(node --check)와 npx 기반 MCP 서버에 필요합니다. 없으면 그 검사만 생략됩니다.'),
+        toolCheck(
+          this.#run,
+          'node',
+          'Node.js',
+          ['node', '--version'],
+          'warn',
+          'JS 문법 검사(node --check)와 npx 기반 MCP 서버에 필요합니다. 없으면 그 검사만 생략됩니다.',
+        ),
       ),
     ];
     if (windows) {
@@ -171,7 +187,13 @@ export class Doctor {
       return await work();
     } catch (e) {
       log.warn(`설치 점검 항목 오류(${key}): ${e instanceof Error ? e.name : typeof e}`);
-      return check(key, name, 'fail', `점검 중 오류(${e instanceof Error ? e.name : typeof e})`, '다시 점검해 보고, 계속되면 기동 로그를 확인하세요.');
+      return check(
+        key,
+        name,
+        'fail',
+        `점검 중 오류(${e instanceof Error ? e.name : typeof e})`,
+        '다시 점검해 보고, 계속되면 기동 로그를 확인하세요.',
+      );
     }
   }
 }
@@ -414,7 +436,8 @@ export function readScopeOverlaps(places: readonly WorkPlace[], blocked: readonl
 /** 설치 점검 「세션 읽기 범위」: 작업 자리가 막는 폴더 안이면 알린다. 화면 글의 홈 경로는 `~` 로 줄인다(계정 이름을 싣지 않는다). */
 export function readScopeCheck(places: readonly WorkPlace[], blocked: readonly string[], userHome: string = homedir()): Check {
   const hits = readScopeOverlaps(places, blocked);
-  const show = (p: string) => (p === userHome || p.startsWith(`${userHome}/`) || p.startsWith(`${userHome}\\`) ? `~${p.slice(userHome.length)}` : p);
+  const show = (p: string) =>
+    p === userHome || p.startsWith(`${userHome}/`) || p.startsWith(`${userHome}\\`) ? `~${p.slice(userHome.length)}` : p;
   if (hits.length === 0) {
     return check('readScope', '세션 읽기 범위', 'ok', `작업 자리가 막는 폴더(${blocked.map(show).join(', ')}) 밖입니다`);
   }
@@ -457,7 +480,14 @@ export function gitBashCheck(env: EnvMap, userHome: string, isFile: (path: strin
 }
 
 /** 도구 하나: 버전이 나오면 ok, 아니면 `missing` 상태와 고치는 방법. */
-export async function toolCheck(run: ToolRunner, key: string, name: string, cmd: readonly string[], missing: CheckStatus, hint: string): Promise<Check> {
+export async function toolCheck(
+  run: ToolRunner,
+  key: string,
+  name: string,
+  cmd: readonly string[],
+  missing: CheckStatus,
+  hint: string,
+): Promise<Check> {
   const out = await run(cmd);
   return out === null ? check(key, name, missing, '찾지 못했습니다', hint) : check(key, name, 'ok', out);
 }

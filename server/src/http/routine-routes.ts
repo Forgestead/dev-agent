@@ -5,7 +5,7 @@ import type { Hono } from 'hono';
 import type { ActionResult } from '../api/common.ts';
 import type { RoutineList } from '../api/lists.ts';
 import type { RoutineRunResult } from '../api/research.ts';
-import { DAYS, dayList, nextRun, projectList } from '../routine/routine.ts';
+import { dayList, DAYS, nextRun, projectList } from '../routine/routine.ts';
 import type { RoutineService } from '../routine/routine-service.ts';
 
 /**

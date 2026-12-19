@@ -2,7 +2,7 @@ import { log } from '@forgestead/agent-core/log.ts';
 import { InputError } from '@forgestead/agent-core/platform/input-error.ts';
 
 import type { IssueAgentService } from '../issue/agent-service.ts';
-import { ASK_PROJECT, ISSUE_REPO, MENU_TTL_MS, type ChoiceRegistry, REMOVE_PICK, ARG_PROJECT } from '../messenger/choices.ts';
+import { ARG_PROJECT, ASK_PROJECT, type ChoiceRegistry, ISSUE_REPO, MENU_TTL_MS, REMOVE_PICK } from '../messenger/choices.ts';
 import { describe, type MessengerService } from '../messenger/messenger-service.ts';
 import type { Choice } from '../messenger/port.ts';
 import type { ResearchService } from '../research/service.ts';
@@ -42,7 +42,11 @@ export class MessengerMenus {
   readonly #registry: ChoiceRegistry;
   readonly #projects: () => readonly string[];
 
-  constructor(messenger: Pick<MessengerService, 'supportsChoices' | 'sendWithChoices'>, registry: ChoiceRegistry, projects: () => readonly string[]) {
+  constructor(
+    messenger: Pick<MessengerService, 'supportsChoices' | 'sendWithChoices'>,
+    registry: ChoiceRegistry,
+    projects: () => readonly string[],
+  ) {
     this.#messenger = messenger;
     this.#registry = registry;
     this.#projects = projects;
@@ -133,7 +137,11 @@ export class CommandRouter {
   /** 인자 없는 `이슈`·`이슈 프로젝트 삭제` 는 대상 프로젝트 고르기 버튼을 붙인다. 못 붙이면 글만. */
   async #issue(rest: string): Promise<void> {
     const { menus, issues, messenger } = this.#d;
-    if (menus !== null && REMOVE_PROJECT_NO_ARG.test(rest.replace(/\s+/g, ' ')) && (await menus.sendWithProjects(REMOVE_PICK_GUIDE, REMOVE_PICK))) {
+    if (
+      menus !== null &&
+      REMOVE_PROJECT_NO_ARG.test(rest.replace(/\s+/g, ' ')) &&
+      (await menus.sendWithProjects(REMOVE_PICK_GUIDE, REMOVE_PICK))
+    ) {
       return;
     }
     const text = ISSUE_PREFIX + (await issues.command(rest));
