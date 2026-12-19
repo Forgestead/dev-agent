@@ -92,6 +92,8 @@ paths:
 
 **릴리스 워크플로**는 `release.yml` 이다.
 `v3.*` 태그에 돈다. v2.* 는 옛 판이다.
+태그는 `tag.yml` 이 만든다. main 의 server CI 가 통과하고 그 버전의 태그가 없으면 태그와 릴리스(글은 병합한 PR)를
+만들고 `release.yml` 을 그 태그로 부른다(`workflow_dispatch`, ref 가 태그면 아래 4 까지 한다).
 
 1. 다섯 실행기가 각자 시험, 빌드, `--check` 를 한다.
    실행기는 ubuntu-latest/ubuntu-24.04-arm/macos-latest/macos-15-intel/windows-latest 다.
@@ -100,7 +102,7 @@ paths:
    - 재시작: 코드 10 으로 끝나면 다시 뜨는지 본다.
    - 종료: 코드 0 으로 끝나면 안 뜨는지 본다.
 3. 태그가 `server/package.json` 버전과 같아야 한다.
-4. 릴리스가 없으면 **초안**으로 만들어 올린다.
+4. 릴리스가 없으면 **초안**으로 만들어 올린다(손으로 태그를 밀었을 때만 생긴다).
    노트는 사람이 PR 의 요약/변경/주의를 옮겨 적고 공개한다.
 
 올리는 파일:
@@ -113,7 +115,7 @@ paths:
 - `LICENSE.txt`, `NOTICE.txt`: 이 제품은 Apache-2.0 이라 배포할 때 함께 준다.
 
 릴리스 파일을 바꾸는 PR 에서는 빌드/확인까지만 한다.
-손으로 돌릴 때도 같다. 손으로 돌리는 것은 `workflow_dispatch` 다.
+main 에서 손으로 돌릴 때(`workflow_dispatch`)도 같다.
 
 ## 설치 안내
 

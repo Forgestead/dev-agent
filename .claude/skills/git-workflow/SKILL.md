@@ -322,20 +322,13 @@ QA 홈 위치:
 
 ## 버전 태그와 릴리스
 
-버전을 올린 PR 을 병합하면 그 병합 커밋에 `v<버전>` 태그를 달고 GitHub 릴리스를 만든다.
-사람이 병합을 시키면 이 단계까지 함께 한다.
+버전을 올린 PR 을 병합하면 태그와 릴리스는 Action 이 만든다. 손으로 태그나 릴리스를 만들지 않는다.
 
-```bash
-gh release create v<버전> --target <병합 커밋 SHA> --title "v<버전>" --notes-file <노트 파일>
-```
-
-- **노트**는 한국어로 쓴다.
-  - PR 의 요약 / 변경 내용 / 주의 절을 옮긴다.
-  - PR 링크를 단다.
-- `v3.*` 태그가 생기면 릴리스 워크플로가 돈다.
-  - 파일: `.github/workflows/release.yml`.
-  - 실행 파일을 빌드하고 확인해 그 태그의 릴리스에 올린다.
-  - 자세한 내용은 `.claude/rules/release.md` 에 있다.
+- `.github/workflows/tag.yml`: main 의 server CI 가 통과하고 `v<버전>` 태그가 없으면 그 커밋에 태그와 릴리스를 만든다.
+  - 릴리스 글은 그 커밋을 병합한 PR 의 제목과 본문이다. 그래서 PR 본문의 요약 / 변경 내용 / 주의를 한국어로 잘 쓴다.
+  - 이어서 `release.yml` 을 그 태그로 부른다(GITHUB_TOKEN 이 만든 태그는 push 이벤트를 내지 않는다).
+- `release.yml` 이 실행 파일을 빌드하고 확인해 그 태그의 릴리스에 올린다. 자세한 내용은 `.claude/rules/release.md` 에 있다.
+- 태그가 안 생겼으면 Actions 의 「tag」를 Run workflow 로 다시 돌린다.
 - 태그는 `server/package.json` 의 버전과 같아야 한다.
 - 버전을 올리지 않은 PR 은 태그를 달지 않는다. 예: 문서/내부 정리.
 - 같은 버전 태그가 이미 있으면 만들지 않는다.
