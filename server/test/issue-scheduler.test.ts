@@ -5,6 +5,16 @@ import { IssueScheduler } from '../src/issue/scheduler.ts';
 
 describe('주기 작업', () => {
   const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** 조건이 참이 될 때까지 기다린다(느린 CI 에서도 깨지지 않게 시간 대신 조건으로). 상한을 넘으면 던진다. */
+  const until = async (ready: () => boolean, limitMs = 5000) => {
+    const end = Date.now() + limitMs;
+    while (!ready()) {
+      if (Date.now() > end) {
+        throw new Error(`${limitMs}ms 안에 조건이 맞지 않았다`);
+      }
+      await tick(2);
+    }
+  };
 
   test('앞 실행이 끝난 뒤에 다음 실행을 건다(겹치지 않는다), 예외가 나도 계속 돈다', async () => {
     let running = 0;
@@ -24,11 +34,11 @@ describe('주기 작업', () => {
       },
       { initialDelayMs: 0, delayMs: 1 },
     );
-    await tick(80);
+    await until(() => runs >= 3);
     stop();
     const seen = runs;
-    expect(seen).toBeGreaterThanOrEqual(2);
     expect(maxRunning).toBe(1);
+    await until(() => running === 0);
     await tick(40);
     expect(runs).toBeLessThanOrEqual(seen + 1); // 멈춘 뒤에는 돌던 한 번까지만
   });
@@ -58,10 +68,8 @@ describe('주기 작업', () => {
     const on = new IssueScheduler(service(true), config, delays);
     on.start();
     on.start(); // 두 번 불러도 한 벌만
-    await tick(40);
+    await until(() => calls.scan >= 2 && calls.remind >= 2 && calls.pr >= 1);
     on.stop();
-    expect(calls.scan).toBeGreaterThanOrEqual(2);
-    expect(calls.remind).toBeGreaterThanOrEqual(2);
     expect(calls.pr).toBe(1); // 주기는 1분(PR_CHECK_MS) — 처음 한 번만 돈다
     const after = { ...calls };
     await tick(30);

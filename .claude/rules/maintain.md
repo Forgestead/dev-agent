@@ -200,3 +200,25 @@ package.json 의 `test` 스크립트를 돌린다. PR #23 검수에서 실측했
 - 중단.
 
 토큰을 쓰므로 CI 에는 없다. 1~3분 걸린다.
+
+## 한글 인자와 로컬 API
+
+Windows 에서 Claude 의 Bash->curl **인자에 한글을 넣으면 서버가 깨진 바이트를 받는다**.
+검색어는 heredoc 으로 stdin 에 넣는다(`--data-urlencode "q@-"`).
+응답의 한글은 정상이다.
+
+Claude Code WebFetch 는 localhost 를 거부하고, 세션에 따라 도구 자체가 없을 수 있다.
+로컬 API 는 curl 로 부른다.
+
+Git Bash `curl` 로 한글 폼을 보내면 깨진다. 테스트 클라이언트 문제다.
+API 검증은 Python urllib 로 한다.
+
+디버그 출력에서 `python -I` 로 한글을 print 하면 깨져 보인다.
+바이트로 확인하거나, 파일로 저장해 UTF-8 로 읽는다.
+
+로컬 API 시간 재기:
+
+로컬 API 시간을 `localhost` 로 재면 IPv6 시도 때문에 2초가 더 붙는다.
+서버는 127.0.0.1 에만 붙는다.
+
+`127.0.0.1` 로 잴 것. 파일 조회 0.09초를 3.9초로 오판한 적이 있다.

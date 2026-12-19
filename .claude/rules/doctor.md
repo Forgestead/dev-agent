@@ -88,7 +88,7 @@ PR 리뷰 항목은 먼저 의존 `reviewWanted()` 를 본다.
 |----------------------------|------|-------------------------------------|
 | `reviewWanted()` 가 false  | off  | 「PR 뒤 자동화의 리뷰가 꺼져 있음」 |
 | `reviewSupport()` 가 true  | ok   | 「/code-review 사용 가능」          |
-| `reviewSupport()` 가 false | warn | 「없음 — 내장 리뷰어로 대신합니다」 |
+| `reviewSupport()` 가 false | warn | 「없음 - 내장 리뷰어로 대신합니다」 |
 | `reviewSupport()` 가 null  | warn | 「확인하지 못함」                   |
 
 포트 상태의 두 버전을 비교한다.
@@ -129,7 +129,7 @@ PR 뒤 자동화를 켰으면 CI 읽기 권한을 탐침한다.
 
 - `repo` 범위의 OAuth 토큰은 비공개 저장소에서 셋 다 읽혔다.
   쓴 토큰은 `gh auth token` 이다.
-- 이때 설명은 「CI 읽기 권한 확인됨(Actions · Commit statuses · Checks)」이다.
+- 이때 설명은 「CI 읽기 권한 확인됨(Actions, Commit statuses, Checks)」이다.
 - fine-grained PAT 의 응답은 아직 실측 전이다.
 
 ## 재는 방식

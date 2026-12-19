@@ -4,7 +4,7 @@
   --mono: "JetBrains Mono", "Cascadia Code", "D2Coding", ui-monospace, Consolas, monospace;
   --bg: #0a0d14; --bg2: #0f131c; --surface: #141925; --surface2: #1a2030; --raised: #1f2637;
   --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.12);
-  --text: #e6e9f0; --text2: #aab2c5; --muted: #6f7890;
+  --text: #e6e9f0; --text2: #aab2c5; --muted: #868ea4;
   --accent: #7c7ff5; --accent2: #a78bfa; --accent-ink: #fff;
   --ok: #34d399; --okbg: rgba(52,211,153,.12);
   --warn: #fbbf24; --warnbg: rgba(251,191,36,.12);
@@ -18,7 +18,7 @@
 :root[data-theme="light"] {
   --bg: #f4f5f9; --bg2: #eef0f5; --surface: #ffffff; --surface2: #f7f8fb; --raised: #ffffff;
   --line: #e6e8ef; --line2: #d7dbe6;
-  --text: #0f1422; --text2: #3f4759; --muted: #7b8498;
+  --text: #0f1422; --text2: #3f4759; --muted: #646c80;
   --accent: #5b5fe8; --accent2: #7c3aed; --accent-ink: #fff;
   --ok: #059669; --okbg: #ecfdf5; --warn: #b45309; --warnbg: #fffbeb; --err: #dc2626; --errbg: #fef2f2;
   --info: #2563eb; --infobg: #eff6ff; --run: #6d28d9; --runbg: #f3f0ff;
@@ -232,7 +232,7 @@ a.nitem:hover { background: var(--surface2); }
 /* ---------- 플랫폼 전환(브랜드 옆 격자 단추 + 작은 메뉴 — ui/PlatformSwitcher.tsx). 줄: 상태 점 · 이름·라벨 · 상태/버전 · 「지금」 ---------- */
 .pswitch { position: relative; flex: none; margin-left: -8px; }
 #platformBtn.on { color: var(--text); background: var(--surface2); border-color: var(--line2); }
-/* --ps-muted: 메뉴의 보조 글(라벨, 상태). 앱의 --muted 는 이 바탕에서 3.8~4.0:1 이라 메뉴 안에서만 본문색을 섞어 4.5:1 위로(앱 토큰은 그대로) */
+/* --ps-muted: 메뉴의 보조 글(라벨, 상태). research, video 와 같은 꼴로 메뉴 안에서만 본문색을 섞는다(앱 --muted 도 이제 모든 바탕에서 4.5:1 위다, test/contrast.test.ts) */
 .pswitch-pop { --ps-muted: color-mix(in srgb, var(--muted) 80%, var(--text)); position: absolute; left: 0; top: 42px; width: 320px; max-width: calc(100vw - 24px); background: var(--surface); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 18px 44px -12px rgba(0,0,0,.55); z-index: 60; overflow: hidden; animation: pop .13s ease-out; }
 .pswitch-pop[hidden] { display: none; }
 .pswitch-pop .pshead { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; font-weight: 700; }
