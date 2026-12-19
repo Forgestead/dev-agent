@@ -1,6 +1,7 @@
+import { makeShutdown } from '@forgestead/agent-core/boot/shutdown.ts';
+import { exitOnUnhandled, listenOrExit, openOrExit } from '@forgestead/agent-core/boot/startup.ts';
 import { readEnvFile } from '@forgestead/agent-core/config/env.ts';
 import { embeddedStatic } from '@forgestead/agent-core/http/embedded-static.ts';
-import { type Listener, PortInUseError, listen } from '@forgestead/agent-core/http/listen.ts';
 import { fileLogPath, log, startFileLog, stopFileLog } from '@forgestead/agent-core/log.ts';
 import { type AnnounceHandle, announcePlatform } from '@forgestead/agent-core/platform/peers.ts';
 import { supervised } from '@forgestead/agent-core/platform/run-mode.ts';
@@ -11,10 +12,9 @@ import { join } from 'node:path';
 import { ENV_FILE, ensureEnvFile } from './boot/env-template.ts';
 import { findLegacyKeys, legacyHints } from './boot/legacy-env.ts';
 import { createServices } from './boot/services.ts';
-import { makeShutdown } from './boot/shutdown.ts';
 import { loadConfig } from './config/config.ts';
 import { devSelf } from './config/peers.ts';
-import { type AppDatabase, openDatabase } from './db/open.ts';
+import { openDatabase } from './db/open.ts';
 import { createHandler } from './http/app.ts';
 import { runImport } from './importer/cli.ts';
 import { devProgram } from './maintain/program.ts';
@@ -47,8 +47,7 @@ async function main(): Promise<void> {
   // 홈이 정해졌으니 파일 로그를 켠다(실패하면 경고만 내고 표준 출력으로 계속 간다)
   startFileLog(home);
   // 처리되지 않은 오류도 스택을 로그 파일에 남긴다. 전처럼 1 로 끝낸다(처리기가 없을 때 Bun 도 1 로 끝낸다 — 실측).
-  process.on('uncaughtException', (e) => fatal('처리되지 않은 예외', e));
-  process.on('unhandledRejection', (reason) => fatal('처리되지 않은 거부', reason));
+  exitOnUnhandled();
 
   ensureEnvFile(home);
   const fileEnv = readEnvFile(join(home, ENV_FILE));
@@ -59,8 +58,8 @@ async function main(): Promise<void> {
 
   // 포트를 먼저 잡고 나서 DB 를 연다. 같은 홈에서 이미 도는 인스턴스가 있으면 포트에서 멈추므로,
   // 그 인스턴스가 쓰는 DB 를 새 버전이 먼저 올려 버리는 일이 없다.
-  const listener = listenOrExit(checkOnly ? 0 : config.port);
-  const database = openOrExit(home);
+  const listener = listenOrExit(checkOnly ? 0 : config.port, { inUseHint: '실행 중인 Dev Agent 를 끄거나 ADMIN_PORT 를 바꾸세요.' });
+  const database = openOrExit(() => openDatabase(home));
 
   // 접근 보호가 믿는 Origin 은 실제로 연 포트로 정한다(`--check` 는 빈 포트를 받는다).
   // --check 는 다른 플랫폼에 알리지도 찾지도 않는다(임시 인스턴스가 사용자의 알림 ~/.forgestead/run/dev.json 을 덮어쓰지 않게)
@@ -105,38 +104,6 @@ async function main(): Promise<void> {
   log.info(`Dev Agent ${config.version} — http://127.0.0.1:${listener.port}/ (홈: ${home}${logFile === null ? '' : `, 로그: ${logFile}`})`);
   if (config.staticDir === null && embeddedStatic() === null) {
     log.warn('화면 파일 폴더를 찾지 못했습니다. API 만 동작합니다.');
-  }
-}
-
-/** 처리되지 않은 오류: 스택(없으면 글)을 로그에 남기고 1 로 끝낸다. 남기다 실패해도 끝낸다(처리기 안에서 던지지 않는다). */
-function fatal(kind: string, reason: unknown): never {
-  try {
-    const detail = reason instanceof Error ? (reason.stack ?? `${reason.name}: ${reason.message}`) : String(reason);
-    log.error(`${kind}로 끝냅니다: ${detail}`);
-  } catch {
-    // 끝내는 것이 먼저다
-  }
-  process.exit(1);
-}
-
-function openOrExit(home: string): AppDatabase {
-  try {
-    return openDatabase(home);
-  } catch (e) {
-    log.error(`DB 를 열지 못했습니다: ${(e as Error).message}`);
-    process.exit(1);
-  }
-}
-
-function listenOrExit(port: number): Listener {
-  try {
-    return listen(port);
-  } catch (e) {
-    if (e instanceof PortInUseError) {
-      log.error(`포트 ${port} 을 이미 쓰고 있습니다. 실행 중인 Dev Agent 를 끄거나 ADMIN_PORT 를 바꾸세요.`);
-      process.exit(1);
-    }
-    throw e;
   }
 }
 

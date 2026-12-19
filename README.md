@@ -109,7 +109,7 @@
 
 - **LLM 접근**: Claude Agent SDK 로 이 PC 에 설치된 **Claude Code** 를 띄웁니다(구독 로그인 또는 API 키 — 아래 「Claude 계정과 약관」). 코딩은 저장소 worktree 에서 세션을 만들거나 이어 씁니다(세션 id 를 이슈·대화마다 기억).
 - **안정성**: 서버로 쓸 때는 systemd 가 감시합니다(`Restart=on-failure` — 종료 코드 10 은 다시 뜨고 0 은 다시 뜨지 않음). 감시자 없이 직접 실행하면 화면의 「재시작」이 거부됩니다. 운영 알림(시작/오류)은 알림함과 자기방으로.
-- **공통 코어**: 분야와 무관한 기반(로그 · 설정 읽기 · DB 열기와 마이그레이션 · 서버 띄우기 · 접근 보호 · SSE · 정적 화면 · OS · 자식 프로세스 · Claude 부품)은 [`@forgestead/agent-core`](https://github.com/Forgestead/agent-core) 에 있고, `server/package.json` 이 태그(`#v0.1.3`)로 받습니다. 실행 파일에는 함께 묶입니다.
+- **공통 코어**: 분야와 무관한 기반(로그 · 설정 읽기 · DB 열기와 마이그레이션 · 서버 띄우기 · 접근 보호 · SSE · 정적 화면 · OS · 자식 프로세스 · Claude 부품)은 [`@forgestead/agent-core`](https://github.com/Forgestead/agent-core) 에 있고, `server/package.json` 이 태그(`#v0.2.0`)로 받습니다. 실행 파일에는 함께 묶입니다.
 
 ### 포트와 어댑터 (메신저 · 코딩 에이전트 교체)
 
