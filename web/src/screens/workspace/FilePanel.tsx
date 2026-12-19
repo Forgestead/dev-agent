@@ -481,8 +481,7 @@ function DiffView({ d }: { readonly d: Loaded<GitDiffResult> | Loaded<TurnDiffRe
         <div className="m">표시할 줄이 없습니다(바이너리이거나 내용 변경 없음)</div>
       ) : (
         rows.map((r, i) => (
-          // 줄은 순서가 곧 정체다(diff 가 바뀌면 통째로 다시 그린다)
-          // eslint-disable-next-line react/no-array-index-key
+          // 줄은 순서가 곧 정체다(diff 가 바뀌면 통째로 다시 그린다) — 그래서 key 가 줄 번호다
           <div key={i} className={r.k === '' ? undefined : r.k}>
             {r.text || ' '}
           </div>
